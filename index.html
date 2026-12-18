@@ -588,12 +588,17 @@ body.forceLand .divChip{display:block}
 body.forceLand #commentary{display:none}
 body.forceLand #hint{max-width:94dvh}
 body.bigscreen #clearbox{top:calc(max(10px,env(safe-area-inset-top)) + 96px)}
-.miniCard{background-image:linear-gradient(180deg,rgba(10,22,40,.88),rgba(7,16,30,.55) 55%,rgba(5,12,22,.92)),url(assets/0cc897d7b3b4.webp);
+.miniCard{background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/0cc897d7b3b4.webp);
   background-size:cover;background-position:center 18%}
-body[data-division="women"] .miniCard{background-image:linear-gradient(180deg,rgba(10,22,40,.88),rgba(7,16,30,.55) 55%,rgba(5,12,22,.92)),url(assets/7fcb26e434b5.webp)}
-.miniCard:nth-child(2){background-position:center 30%}
-.miniCard:nth-child(3){background-position:center 8%}
-.miniCard:nth-child(4){background-position:center 42%}
+body[data-division="women"] .miniCard{background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/7fcb26e434b5.webp)}
+.miniCard:nth-child(1){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/aa2f3a16613b.webp)}
+.miniCard:nth-child(2){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/1bfdac7dcf4c.webp)}
+.miniCard:nth-child(3){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/fc1996aa5c94.webp)}
+.miniCard:nth-child(4){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/15cb44a9e7f7.webp)}
+body[data-division="women"] .miniCard:nth-child(1){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/682db11c80db.webp)}
+body[data-division="women"] .miniCard:nth-child(2){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/3e40c114f93a.webp)}
+body[data-division="women"] .miniCard:nth-child(3){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/1be806068438.webp)}
+body[data-division="women"] .miniCard:nth-child(4){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/24febd129c70.webp)}
 @media(max-height:500px){
   #commentary{display:none}
   .sbTeam .sc{font-size:24px}.sbClock .t,.sbShot .t{font-size:21px}
@@ -684,7 +689,7 @@ body[data-division="women"] .miniBg{background-image:url(assets/7fcb26e434b5.web
   width:min(1240px,100%);margin:0 auto;padding:clamp(12px,2.6vh,26px) clamp(14px,3vw,40px);gap:14px}
 .miniCards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(10px,1.5vw,18px)}
 .miniCard{position:relative;border-radius:22px;padding:18px;text-align:left;overflow:hidden;
-  background:linear-gradient(165deg,rgba(20,40,66,.85),rgba(7,16,30,.88));
+  background-color:rgba(7,16,30,.88);
   border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:var(--shadow);
   display:flex;flex-direction:column;gap:9px;transition:transform .18s,border-color .18s}
 .miniCard::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,var(--gold),var(--red))}
@@ -2060,7 +2065,7 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
       <div><b>稽核通過（照 World Lacrosse Sixes）</b>：6v6（5＋守門員）；球場 70×36m、球門距中線 25m、門後 10m；crease 半徑 3m；球門 1.83×1.83m；4 節 × 8 分鐘、延長 3 分鐘＋黃金進球、進球 1 分；30 秒 shot clock；10 秒 clear 過中線；over-and-back 回場違例；守門員不越中線、crease 內持球 5 秒；進球後守門員快速重啟、不回中場；draw 僅每節／延長開始，男子貼地、女子空中背對背上揮；男女皆禁止身體衝撞；區域防守僅人數劣勢罰時；術語 cradle／scoop／clear／ride／check／dodge／pick／slide／switch／X／empty crease／GLE 中英對照。</div>
       <div><b>本次修正</b>：GLE 以下出手打中門柱／被守門員彈回不再重置 shot clock（有效射門才重置，進攻方搶回反彈球時鐘續走）；守門員帶球離開 crease 後 5 秒計時歸零、再入圈重新計；新增慢哨 Flag Down——危險抄截丟旗、進攻繼續，球權易主或進球後執行 30 秒罰時形成 man-up。</div>
       <div><b>戰術對照</b>：進攻用國家／職業 Sixes 常見系統——自由流動 cycling、雙人遊戲 two-man game、invert 反打、skip pass 打弱邊、X 牽動；防守人盯人＋slide／recover、掩護 switch／stay、ride 前場壓迫；區域僅罰時人數劣勢。</div>
-      <div><b>比例對照表（單一比例尺）</b>：球場 70×36m；球門 1.83×1.83m、距中線 25m（門後 10m）；crease 半徑 3m／直徑 6m，球門寬約圈直徑 30.5%，門柱遠在圈內；draw 圈半徑 5m；球員身高約 1.81m、裁判約 1.78m（長褲）；球棍男子 1.06m（100–110cm）、女子 1.02m（90–110cm）、守門員 1.28m；球徑 6.4cm；場地線寬約 10cm。主賽人物不相對場地放大，靠預設近距離 tracking 約 13.6–14.2m 視野（持球近景約 10.2m、全場戰術才看全場）保持動作清晰；僅球標記、光圈、標籤與 HUD 為可讀性放大（球標記約真實 2 倍），小遊戲透視壓縮深度但保持球門／crease／守門員相對寬度。</div>
+      <div><b>比例對照表（單一比例尺）</b>：球場 70×36m；球門 1.83×1.83m、距中線 25m（門後 10m）；crease 半徑 3m／直徑 6m，球門寬約圈直徑 30.5%，門柱遠在圈內；draw 圈半徑 5m；球員身高約 1.81m、裁判約 1.78m（長褲）；球棍男子 1.06m（100–110cm）、女子 1.02m（90–110cm）、守門員 1.28m；球徑 6.4cm；場地線寬約 10cm。主賽人物不相對場地放大，靠預設近距離 tracking 約 12.2–12.6m 視野（持球近景約 10.2m、全場戰術才看全場）保持動作清晰；僅球標記、光圈、標籤與 HUD 為可讀性放大（球標記約真實 2 倍），小遊戲透視壓縮深度但保持球門／crease／守門員相對寬度。</div>
       <div><b>遊戲化簡化（標明非正式規則）</b>：計時器約 2 倍速（顯示照正式 4×8 分鐘、30 秒 shot clock）；一般犯規多以球權易主處理，罰時以 30 秒計；抄截／撲救機率判定；蓄力慢動作、體力條、指針射門為遊戲設定；換人滾動進行。</div>
     </div>
   </div>
@@ -2092,7 +2097,7 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
    line width ~0.10 · referee height ~1.78 in long trousers.
    Main match: eff = field px per metre exactly (no athlete inflation);
    players stay readable because the default tracking camera frames
-   ~13.6-14.2m (close view ~10.2m); full-field is opt-in only. */
+   ~12.2-12.6m (close view ~10.2m); full-field is opt-in only. */
 var FIELD_L=70, FIELD_W=36;
 var GOAL_X=25, GOAL_W=1.83, GOAL_H=1.83;
 var GOAL_HALF=GOAL_W/2;
@@ -2448,7 +2453,8 @@ function updateIntro(g,dt){
     pl.x=nx;pl.y=ny;
     advanceAnim(pl,dt);
     if(len(pl.vx,pl.vy)>.5)pl.face=dampAngle(pl.face,Math.atan2(pl.vy,pl.vx),9,dt,7);
-    else pl.face=dampAngle(pl.face,pl.team===0?0:Math.PI,6,dt,5);
+    else{var away=isWomen()&&pl.idx===1&&t>2.0;
+      pl.face=dampAngle(pl.face,(pl.team===0)==away?Math.PI:0,6,dt,5)}
     pl.pose=(pl.idx===1&&t>2.5)?(isWomen()?"drawWomen":"drawMen"):null;
   });
   var refP=easeIO(clamp((t-1.4)/1.2,0,1));
@@ -2469,7 +2475,7 @@ function finishIntro(g){
   g.freeze=1.1;g.drawT=1.1;g.drawPending=true;g.drawBoost=-1;g.transitionT=5;
   g.refPos={x:4.4,y:-2.0};                        // official clear of the draw circle
   g.players.forEach(function(pl){pl.pose=(pl.idx===1)?(isWomen()?"drawWomen":"drawMen"):null;
-    pl.face=pl.team===0?0:Math.PI;pl.vx=pl.vy=0});
+    pl.face=(pl.idx===1&&isWomen())?(pl.team===0?Math.PI:0):(pl.team===0?0:Math.PI);pl.vx=pl.vy=0});
   switchBoth(g);
 }
 function updateEndgame(g,dt){
@@ -2531,7 +2537,7 @@ function startQuarter(g,q){
   g.possTeam=-1;g.shotClock=SHOT_CLOCK;g.clearTimer=-1;g.crossed=false;
   g.freeze=1.25;g.drawT=1.25;g.drawPending=true;g.cradleT=0;g.refPos={x:4.4,y:-2.0};
   g.players.forEach(function(pl){pl.pose=(pl.idx===1)?(isWomen()?"drawWomen":"drawMen"):null;
-    pl.face=pl.team===0?0:Math.PI});
+    pl.face=(pl.idx===1&&isWomen())?(pl.team===0?Math.PI:0):(pl.team===0?0:Math.PI)});
   triggerCloseup(0,0,1.2,2.45);
   if(q===1&&!g.introDone&&!g.ot){beginIntro(g);syncHud(g);return}
   showBanner(g,(g.ot?"延長賽":"第 "+q+" 節")+"開始",
@@ -3457,7 +3463,8 @@ function update(g,dt){
       whistle("draw");g.refGesture={kind:"chop",dir:0,until:performance.now()+700};
       g.ball._air=isWomen()?1:0.55;                // women: ball flies above heads
       g.refPos={x:0,y:-FIELD_W/2+1.2};             // official retreats to the sideline
-      g.players.forEach(function(pl){pl.pose=null});
+      g.players.forEach(function(pl){pl.pose=null;
+        if(pl.idx===1)pl.face=pl.team===0?0:Math.PI}); // turn back to play
       if(g.ball.state==="loose"){
         if(g.drawBoost!==undefined&&g.drawBoost>=0){
           var dt2=teamPlayers(g,g.drawBoost)[1];
@@ -3994,20 +4001,20 @@ function draw(g){
   camWideW=damp(camWideW,(b.state==="pass"||b.state==="shot")?1:0,5,dtF);
   var camViewW=null;
   if(settings.camera===1){
-    /* CLOSE tracking default (~13.6m phone / ~14.2m desktop across):
+    /* CLOSE tracking default (~12.2m phone / ~12.6m desktop across):
        a 1.86m player is ~30% of a landscape phone's height, so cradle,
        grip slides, checks and shot wind-up are actually readable.
        True scale kept - the camera moved, the players did not grow.
        Widening is earned by real sprint speed only: transitionT alone
        (set for seconds on every possession change) must NOT widen, or
        the effective view sits ~22m and the close-up never happens. */
-    var viewW=smallScr?13.6:14.2;
+    var viewW=smallScr?12.2:12.6;
     var hSpeed=holder?len(holder.vx||0,holder.vy||0):0;
     viewW+=2.3*clamp((hSpeed-4.6)/3.4,0,1)*clamp((g.transitionT||0)/1.2,0,1); // true fast break
     viewW+=0.8*camWideW;                           // pass/shot in flight: breathe out a little
     viewW-=1.1*smooth01((Math.abs(b.x)-15)/6);      // attacking third: tighten
     if(holder)viewW-=0.9*smooth01((Math.abs(holder.x)-20)/5); // crease battle
-    viewW=clamp(viewW,11.0,16.8);
+    viewW=clamp(viewW,10.2,15.4);
     camViewW=viewW;
     zoom=clamp((W/viewW)/scale,1.05,7.5);
   }
@@ -4015,7 +4022,7 @@ function draw(g){
   if(g.introT>0){var ip=clamp(1-g.introT/(g.introDur||6),0,1);
     /* ceremony starts ~20.5m and pushes in to ~15.7m at the draw, so
        play begins already close instead of gliding in from full-field */
-    camViewW=20.5-3.2*Math.sin(ip*Math.PI)-4.8*smooth01(ip);
+    camViewW=18.5-3.0*Math.sin(ip*Math.PI)-5.3*smooth01(ip);
     zoom=clamp((W/camViewW)/scale,1,7.5);
     focus={x:0,y:0}}
   if(g.endT>0){camViewW=19;zoom=clamp((W/19)/scale,1.6,7.5);focus={x:0,y:0}}
@@ -5145,11 +5152,13 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   }else if(p.pose==="drawMen"){
     // low crouch, head flat on the turf at centre, shaft on the ground,
     // both hands down clamping the ball; whistle pops it out
-    throat={x:x+dir*u*.58,y:ground-u*.10};vx=dir*.98;vy=-.12;
+    throat={x:x+dir*u*.54,y:ground-u*.20};vx=dir*.97;vy=-.24;
   }else if(p.pose==="drawWomen"){
-    // back-to-back at centre: heads together above hip level, shafts
-    // angled down-out to the hands; whistle flicks the ball overhead
-    throat={x:x+dir*u*.62,y:ground-u*1.02};vx=dir*.95;vy=-.31;
+    // back-to-back at centre: bodies face their own goal, stick heads
+    // pressed together behind the back above hip level, ball clamped
+    // between them; whistle flicks it overhead
+    var cd=p.team===0?1:-1;
+    throat={x:x+cd*u*.60,y:ground-u*1.04};vx=cd*.94;vy=-.34;
   }else if(sad){
     throat={x:x+dir*u*.46,y:hip.y+u*.02};vx=dir*.86;vy=-.51;
   }else if(chargeC>0){ // shooting wind-up: stick back and up
@@ -5229,7 +5238,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
       throat={x:x+dir*u*.62,y:ground-u*.10};vx=dir*.94;vy=-.34}
   }
   /* stick side: carried left/right of the body, crosses on switch */
-  throat.x+=sideS*dir*u*.24*(holding?1:.55);
+  if(p.pose!=="drawWomen"&&p.pose!=="drawMen")throat.x+=sideS*dir*u*.24*(holding?1:.55);
   throat.y+=Math.abs(sideS)*u*.02;
   if(holding&&(p.switchT||0)>0)throat.y-=Math.sin(clamp(p.switchT/.34,0,1)*Math.PI)*u*.16;
   var vl=len(vx,vy)||1;vx/=vl;vy/=vl;
@@ -6615,7 +6624,8 @@ function startScenario(id){
     setFormation(g,true);g.ball.state="loose";g.ball.holder=null;
     g.ball.x=0;g.ball.y=0;g.ball.vx=g.ball.vy=0;g.possTeam=-1;
     g.freeze=1.4;g.drawPending=true;g.drawBoost=-1;
-    g.players.forEach(function(pl){pl.pose=pl.idx===1?(isWomen()?"drawWomen":"drawMen"):null});
+    g.players.forEach(function(pl){pl.pose=pl.idx===1?(isWomen()?"drawWomen":"drawMen"):null;
+      pl.face=(pl.idx===1&&isWomen())?(pl.team===0?Math.PI:0):(pl.team===0?0:Math.PI)});
   }
   g.scenario={id:id,title:title,obj:obj,t:0,done:false,
     startShots:g.stats[0].shots,startScore:g.score.slice()};
@@ -7333,14 +7343,20 @@ function miniBackground(W,H){
   sky.addColorStop(0,"#060f1e");sky.addColorStop(.7,"#0c1d33");sky.addColorStop(1,"#10283f");
   c.fillStyle=sky;c.fillRect(0,0,W,horizon+2);
   for(var tier=0;tier<3;tier++){
-    c.fillStyle="rgba(255,255,255,"+(.03+tier*.015)+")";
-    c.fillRect(0,horizon*(.18+tier*.26),W,horizon*.20);
+    var tg=c.createLinearGradient(0,horizon*(.14+tier*.27),0,horizon*(.14+tier*.27)+horizon*.24);
+    tg.addColorStop(0,"rgba(70,100,140,.34)");tg.addColorStop(1,"rgba(16,32,54,.10)");
+    c.fillStyle=tg;
+    c.fillRect(0,horizon*(.14+tier*.27),W,horizon*.24);
+    c.fillStyle="rgba(0,0,0,.35)";
+    c.fillRect(0,horizon*(.14+tier*.27)+horizon*.24,W,Math.max(2,H*.004));
   }
   var crowdN=perfTier>=2?500:1400;
   for(var i=0;i<crowdN;i++){
     var cx=rnd()*W,cy=rnd()*horizon*.88;
-    c.fillStyle="rgba("+(150+rnd()*105|0)+","+(160+rnd()*80|0)+","+(185+rnd()*65|0)+","+(.10+rnd()*.26)+")";
-    c.fillRect(cx,cy,2.2,2.2);
+    c.fillStyle="rgba("+(105+rnd()*85|0)+","+(118+rnd()*72|0)+","+(145+rnd()*70|0)+","+(.10+rnd()*.20)+")";
+    var cs=2.0+rnd()*2.0;
+    c.beginPath();c.arc(cx,cy,cs*.62,0,7);c.fill();
+    c.fillRect(cx-cs*.55,cy+cs*.5,cs*1.1,cs*.8);
   }
   [[W*.06,0],[W*.94,0]].forEach(function(pt){
     var rg=c.createRadialGradient(pt[0],pt[1],0,pt[0],pt[1],W*.42);
@@ -7391,8 +7407,8 @@ function miniBackground(W,H){
 function miniSceneParams(W,H,view){
   var rect=miniGoalRect(W,H,view);
   if(view==="gk")return{rect:rect,shX:W*.50,shGround:H*.80,shEff:H*.205,shFace:1.25,gkInGoal:false};
-  if(view==="broadcast")return{rect:rect,shX:W*.21,shGround:H*.95,shEff:H*.225,shFace:.42,gkInGoal:true};
-  return{rect:rect,shX:W*.16,shGround:H*.955,shEff:H*.218,shFace:.42,gkInGoal:true};
+  if(view==="broadcast")return{rect:rect,shX:W*.20,shGround:H*.97,shEff:H*.255,shFace:.42,gkInGoal:true};
+  return{rect:rect,shX:W*.15,shGround:H*.975,shEff:H*.262,shFace:.42,gkInGoal:true};
 }
 function drawMiniGoal(c,rect,view,W,H){
   var netAge=(mini&&mini.outcome==="goal"&&mini.phase==="wait")?
@@ -7450,8 +7466,7 @@ function drawMiniGoal(c,rect,view,W,H){
   /* dimension labels (scale QC, kept small) */
   c.font="700 "+Math.max(10,H*.016)+"px sans-serif";c.textAlign="center";
   c.fillStyle="rgba(255,255,255,.82)";
-  c.fillStyle="rgba(5,13,24,.72)";c.fillRect(rect.x+rect.w/2-rect.w*.17,rect.y+6,rect.w*.34,Math.max(18,H*.028));
-  c.fillStyle="rgba(255,255,255,.92)";c.fillText("球門 1.83m",rect.x+rect.w/2,rect.y+6+Math.max(13,H*.02));
+  /* goal-mouth label removed: clean broadcast frame */
   c.fillStyle="rgba(255,255,255,.62)";
   c.fillText("crease Ø6m",rect.x+rect.w/2+rect.w*1.18,rect.y+rect.h+H*.032);
 }
@@ -7672,7 +7687,7 @@ function drawMiniGkView(c,W,H,animR,extra){
   var lean=(mini.telegraph-1);
   if(mini.fake&&phase==="windup"&&windP>.55) /* late snap to the real side */
     lean=lean+( (mini.shooterCell%3-1)-lean)*smooth01((windP-.55)/.45);
-  var shEff=H*.228,shGround=H*.765;
+  var shEff=H*.252,shGround=H*.78;
   var shX=W*.5+lean*W*.022*(phase==="windup"?smooth01(windP):1);
   c.fillStyle="rgba(0,0,0,.36)";
   c.beginPath();c.ellipse(shX,shGround+shEff*.03,shEff*.42,shEff*.09,0,0,7);c.fill();
@@ -7828,7 +7843,7 @@ function drawMini(){
       {kind:row===0?"dive":row===2?"kneel":(gkC.col===1?"body":"stick"),
        t:divePh*.7,dur:.7,side:(gkC.col-1)||1,high:row===0}:null;
     gkP.swing=0;gkP.chargeT=-1;gkP.pose=null;
-    drawPlayer(gkP,gkX,gkGround,rect.h/1.83,false,false,null);
+    drawPlayer(gkP,gkX,gkGround,rect.h/1.83*.90,false,false,null);
   }
   drawMiniGrid(c,rect,view);
   /* shooter foreground */
