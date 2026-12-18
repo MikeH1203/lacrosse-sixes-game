@@ -3179,6 +3179,90 @@ function advanceAnim(pl,dt){
   pl.anim+=strideRate(len(pl.vx||0,pl.vy||0))*dt;
   pl._idleT=(pl._idleT||0)+dt;pl._poseT=(pl._poseT||0)+dt}
 var perfTier=0,perfLow=false;              // 0 full / 1 reduced decor / 2 low (DPR+detail)
+/* ===== crash hardening (閃退除錯) =====
+   A mid-match exception must never freeze the rAF chain or bounce the
+   player home: log it in a capped ring, shed decor/particles, repair
+   sim state, keep playing. Weak devices start one tier down instead
+   of discovering it by crashing; tier never climbs back mid-match
+   (canvas realloc oscillation is itself a crash vector). */
+(function(){
+  try{
+    var mem=navigator.deviceMemory||0,cores=navigator.hardwareConcurrency||0;
+    var small=Math.min(screen.width||9999,screen.height||9999)<820;
+    if((mem&&mem<=3)||(cores&&cores<=4&&small))perfTier=2;
+    else if((mem&&mem<=4)||small)perfTier=1;
+    perfLow=perfTier>=1;
+  }catch(e){}
+})();
+var crashLog=[],crashCount=0,lastRecoverAt=0,frameAliveAt=performance.now();
+window.__crashLog=crashLog;
+function degradePerf(to){
+  to=Math.max(perfTier,Math.min(2,to));
+  if(to===perfTier)return;
+  perfTier=to;perfLow=perfTier>=1;
+  try{document.body.dataset.perfTier=perfTier}catch(e){}
+  try{if(typeof fitCanvas==="function")fitCanvas()}catch(e){}
+  try{if(typeof mode!=="undefined"&&mode==="miniplay"&&typeof fitMiniCanvas==="function")fitMiniCanvas()}catch(e){}
+}
+function recoverFromError(kind,err){
+  crashCount++;
+  try{
+    crashLog.push({kind:kind,msg:String(err&&err.message||err).slice(0,160),
+      at:Date.now(),mode:(typeof mode!=="undefined"?mode:null),
+      started:(typeof started!=="undefined"?!!started:false)});
+    while(crashLog.length>30)crashLog.shift();
+    window.__lastRecovered=crashLog[crashLog.length-1];
+  }catch(e){}
+  /* shed the likeliest culprits first, cheapest first */
+  try{if(typeof confetti!=="undefined"&&confetti.length>40)confetti.length=40}catch(e){}
+  try{if(typeof ballTrail!=="undefined")ballTrail.length=0}catch(e){}
+  if(crashCount>=3)degradePerf(2);else if(crashCount>=2)degradePerf(1);
+  try{if(typeof camInit!=="undefined")camInit=false}catch(e){}
+  try{if(typeof G!=="undefined"&&G&&typeof repairSimState==="function")repairSimState(G)}catch(e){}
+  try{if(typeof S!=="undefined"&&S&&typeof repairSimState==="function")repairSimState(S)}catch(e){}
+  try{if(typeof ctx!=="undefined"&&ctx)ctx.setTransform(1,0,0,1,0,0)}catch(e){}
+  var now=Date.now();
+  if(now-lastRecoverAt>9000&&typeof started!=="undefined"&&started){
+    lastRecoverAt=now;
+    try{toast("已自動復原，比賽繼續")}catch(e){}
+  }
+}
+window.addEventListener("error",function(e){
+  if(e&&e.message)recoverFromError("window",e.error||e.message);
+});
+window.addEventListener("unhandledrejection",function(e){
+  try{e.preventDefault()}catch(x){}
+  recoverFromError("promise",e&&e.reason);
+});
+/* housekeeping: every long-lived array/connection list stays capped,
+   memory pressure sheds decor before the OS kills the tab. */
+setInterval(function(){
+  try{
+    if(typeof audioLog!=="undefined")while(audioLog.length>60)audioLog.shift();
+    if(typeof confetti!=="undefined"&&confetti.length>240)confetti.splice(0,confetti.length-240);
+    if(typeof ballTrail!=="undefined"&&ballTrail.length>24)ballTrail.splice(0,ballTrail.length-24);
+    if(typeof replayBuf!=="undefined"&&replayBuf.length>170)replayBuf.splice(0,replayBuf.length-170);
+    if(typeof frameRing!=="undefined"&&frameRing.length>240)frameRing.splice(0,frameRing.length-240);
+    if(typeof net!=="undefined"&&net.spectators)
+      net.spectators=net.spectators.filter(function(c){return c&&c.open!==false});
+    if(window.__connQC&&window.__connQC.history&&window.__connQC.history.length>20)
+      window.__connQC.history.splice(0,window.__connQC.history.length-20);
+    var pm=performance.memory;
+    if(pm&&pm.jsHeapSizeLimit&&pm.usedJSHeapSize/pm.jsHeapSizeLimit>.82){
+      degradePerf(2);
+      if(typeof replayBuf!=="undefined")replayBuf.length=0;
+      if(typeof confetti!=="undefined")confetti.length=0;
+      recoverFromError("memory",new Error("heap "+Math.round(pm.usedJSHeapSize/1048576)+"MB"));
+    }
+    /* rAF watchdog: a stalled chain restarts in place, never home */
+    if(!document.hidden&&typeof mode!=="undefined"&&mode&&
+       performance.now()-frameAliveAt>3500&&typeof frame==="function"){
+      frameAliveAt=performance.now();
+      recoverFromError("watchdog",new Error("rAF stall"));
+      requestAnimationFrame(frame);
+    }
+  }catch(e){}
+},2000);
 function dist(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.hypot(dx,dy)}
 function len(x,y){return Math.hypot(x,y)}
 function escHtml(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){
@@ -3446,7 +3530,7 @@ function switchBoth(g){autoSwitch(g,0);autoSwitch(g,1)}
 function autoSwitch(g,team){
   if(humanSlots.indexOf(team)<0)return;
   var ps=teamPlayers(g,team),best=null,bs=1e9;
-  if(g.ball.state==="held"&&g.ball.holder.team===team&&g.ball.holder.role!=="gk"){
+  if(g.ball.state==="held"&&g.ball.holder&&g.ball.holder.team===team&&g.ball.holder.role!=="gk"){
     g.activeIdx[team]=g.ball.holder.idx;return;
   }
   if(g.ball.state==="pass"&&g.ball.target&&g.ball.target.team===team&&g.ball.target.role!=="gk"){
@@ -3977,7 +4061,7 @@ function doCheck(g,p,isAI,inp){
   if(b.state==="loose"){ // scoop boost: wider pickup handled in update via flag
     p.scoopT=.35;p.bend=1;return;
   }
-  if(b.state==="held"&&b.holder.team!==p.team&&dist(p,b.holder)<2.3){
+  if(b.state==="held"&&b.holder&&b.holder.team!==p.team&&dist(p,b.holder)<2.3){
     var expo=stickExposure(g,b.holder,p);
     p.checkKind=expo>.68?"poke":expo<.34?"reach":"slap"; // 伸桿抄截 / 敲桿打落
     var chance=((isAI?diffFor(p.team).check:.66)+(p.hipT>0?.14:0))*(0.55+expo*.85);
@@ -4645,7 +4729,7 @@ function update(g,dt){
     else{endGame(g,g.score[0]>g.score[1]?0:1);return}
   }
   // women's illegal cradle: ball held high in front of face under close marking
-  if(isWomen()&&g.ball.state==="held"&&g.ball.holder.role!=="gk"){
+  if(isWomen()&&g.ball.state==="held"&&g.ball.holder&&g.ball.holder.role!=="gk"){
     var hd=g.ball.holder,ndc=1e9,oppC=teamPlayers(g,1-hd.team);
     for(var ci=1;ci<=5;ci++)ndc=Math.min(ndc,dist(hd,oppC[ci]));
     var humanHd=humanSlots.indexOf(hd.team)>=0&&g.activeIdx[hd.team]===hd.idx;
@@ -4857,7 +4941,12 @@ function handleHumanButtons(g,p,inp,dt){
 }
 function updateBall(g,dt){
   var b=g.ball;
-  if(b.state==="held"){
+  if(b.state==="held"&&!b.holder&&g.introT<=0){
+    /* held-by-referee is only valid during the intro; anywhere else
+       it is a corrupt state that used to throw every frame */
+    b.state="loose";b.vx=b.vy=0;g.possTeam=-1;
+  }
+  if(b.state==="held"&&b.holder){
     var h=b.holder;b._catchAge=(b._catchAge||1)+dt;
     b.x=h.x+Math.cos(h.face)*.75;b.y=h.y+Math.sin(h.face)*.75;
     if(g.possTeam===h.team){
@@ -5016,20 +5105,24 @@ function receiveBall(g,p){
 var cv=$("cv"),ctx=cv.getContext("2d");
 var cvDpr=1;
 function fitCanvas(){
-  var dpr=Math.min(window.devicePixelRatio||1,perfTier>=2?.85:perfTier===1?1.15:1.5);
+  var dpr=Math.min(window.devicePixelRatio||1,perfTier>=2?.8:perfTier===1?1.05:1.35);
   /* clientWidth/Height are the stage-local size even when the stage is
      CSS-rotated (forceLand); bounding rect would report swapped axes. */
   var w=cv.clientWidth,h=cv.clientHeight;
   if(!w||!h||w<50||h<50)return;
   /* cap backing-store pixels: huge canvases on old laptop GPUs can
      composite as a black rectangle while DOM HUD still paints */
-  var pxCap=perfTier>=2?1150000:perfTier===1?1700000:2200000;
+  var pxCap=perfTier>=2?950000:perfTier===1?1400000:1900000;
   while(w*h*dpr*dpr>pxCap&&dpr>.55)dpr-=.05;
   cvDpr=dpr;
   var W=Math.round(w*dpr),H=Math.round(h*dpr);
   if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
 }
 window.addEventListener("resize",function(){fieldKey="";fitCanvas()});
+cv.addEventListener("contextlost",function(e){e.preventDefault();
+  degradePerf(2);recoverFromError("canvas",new Error("context lost"))});
+cv.addEventListener("contextrestored",function(){fieldKey="";camInit=false;
+  fitCanvas();try{if(G&&started)draw(G)}catch(e){}});
 document.addEventListener("fullscreenchange",function(){
   fieldKey="";camInit=false;fitCanvas();
   setTimeout(function(){fitCanvas();
@@ -5059,7 +5152,7 @@ function drawFieldWorld(c,X,Y,scale,vis){
     c.fillStyle=bg}
   rect(vis.x0,vis.y0,vis.x1,vis.y1);
   var ps=Math.max(1.6,scale*.10);
-  var crowdStep=perfTier>=2?9:perfTier===1?3:1;
+  var crowdStep=perfTier>=2?10:perfTier===1?4:2;
   var crowdVis=!(vis.x0>-38.4&&vis.x1<38.4&&vis.y0>-21.4&&vis.y1<21.4);
   for(var i=0;crowdVis&&i<crowdPts.length;i+=crowdStep){var cp=crowdPts[i];
     if(cp.x<vis.x0||cp.x>vis.x1||cp.y<vis.y0||cp.y>vis.y1)continue;
@@ -5108,7 +5201,7 @@ function drawFieldWorld(c,X,Y,scale,vis){
     sheen.addColorStop(.76,"rgba(255,250,215,.045)");
     sheen.addColorStop(1,"rgba(0,25,8,.10)");
     c.fillStyle=sheen;c.fillRect(X(-35),Y(-18),70*scale,36*scale);}
-  var grassStep=perfTier>=2?9:perfTier===1?3:1;
+  var grassStep=perfTier>=2?10:perfTier===1?4:2;
   for(var gl2=0;gl2<2;gl2++){
     c.fillStyle=gl2?"rgba(255,255,220,.07)":"rgba(6,40,14,.12)";
     for(var gi=0;gi<grassPts.length;gi+=grassStep){var gp=grassPts[gi];
@@ -7107,6 +7200,7 @@ function roundRect(x,y,w,h,r){ctx.beginPath();
 /* goal celebration confetti */
 var confetti=[];
 function spawnConfetti(team){
+  if(confetti.length>200)confetti.splice(0,confetti.length-200);
   var colors=[TEAM_COLOR[team],TEAM_DARK[team],"#ffffff","#f5c542"];
   for(var i=0;i<(perfTier>=2?36:perfTier===1?70:130);i++)confetti.push({x:Math.random(),y:-.05-Math.random()*.35,
     vx:(Math.random()-.5)*.12,vy:.22+Math.random()*.3,r:Math.random()*Math.PI,
@@ -7171,16 +7265,48 @@ function syncHud(g){
    not a sine beep. Patterns: draw 1 short, foul/out 2 short,
    quarter end 1 long, final 3 blasts. */
 var AC=null,masterGain=null,soundOn=true,audioLog=[];
+var audioVoices=0,audioCueAt={};
+function pushAudioLog(cue){audioLog.push({cue:cue,at:Date.now()});
+  while(audioLog.length>60)audioLog.shift();window.__audioLog=audioLog}
+function audioGate(cue,minMs,maxVoices){
+  var now=performance.now();
+  if(audioCueAt[cue]&&now-audioCueAt[cue]<minMs)return false;
+  if(audioVoices>=(maxVoices||24))return false;
+  audioCueAt[cue]=now;audioVoices++;
+  setTimeout(function(){audioVoices=Math.max(0,audioVoices-1)},900);
+  return true;
+}
+var _noiseCache={};
+function noiseBuffer(ac,dur){
+  var key=Math.round(dur*20);
+  if(_noiseCache[key]&&_noiseCache[key].sampleRate===ac.sampleRate)
+    return _noiseCache[key];
+  var buf=ac.createBuffer(1,Math.max(1,Math.ceil(ac.sampleRate*dur)),ac.sampleRate);
+  var ch=buf.getChannelData(0);
+  for(var i=0;i<ch.length;i++)ch[i]=Math.random()*2-1;
+  _noiseCache[key]=buf;return buf;
+}
 function audioCtx(){
   if(!soundOn)return null;
   try{
+    if(AC&&AC.state==="closed"){AC=null;masterGain=null;_noiseCache={}}
     if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();
       masterGain=AC.createGain();masterGain.gain.value=.8;
-      masterGain.connect(AC.destination)}
-    if(AC.state==="suspended")AC.resume();
+      masterGain.connect(AC.destination);
+      AC.onstatechange=function(){
+        if(AC&&(AC.state==="interrupted"||AC.state==="suspended")&&
+           soundOn&&!document.hidden)AC.resume().catch(function(){})}}
+    if(AC.state==="suspended"||AC.state==="interrupted")
+      AC.resume().catch(function(){});
     return AC;
   }catch(e){return null}
 }
+document.addEventListener("visibilitychange",function(){
+  try{
+    if(document.hidden){if(AC&&AC.state==="running")AC.suspend().catch(function(){})}
+    else if(soundOn&&AC)AC.resume().catch(function(){});
+  }catch(e){}
+});
 ["pointerdown","keydown","touchstart"].forEach(function(ev){
   window.addEventListener(ev,function(){if(soundOn)audioCtx()},{passive:true})});
 function setSound(on){
@@ -7188,15 +7314,17 @@ function setSound(on){
   if(masterGain)masterGain.gain.value=soundOn?.8:0;
   if(soundOn)audioCtx();
   var b=$("pauseSound");if(b)b.textContent=soundOn?"音效：開（哨音／歡呼）":"音效：靜音";
-  audioLog.push({cue:"mute",on:soundOn,at:Date.now()});
+  pushAudioLog("mute");
 }
 function buzz(ms){try{if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
-function beep(f,dur){var ac=audioCtx();if(!ac)return;try{
+function beep(f,dur){if(!audioGate("beep"+f,25,24))return;
+  var ac=audioCtx();if(!ac)return;try{
   var o=ac.createOscillator(),gn=ac.createGain();
   o.frequency.value=f;o.type="sine";gn.gain.value=.05;
   o.connect(gn);gn.connect(masterGain);o.start();
   gn.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+dur);
-  o.stop(ac.currentTime+dur+.02);}catch(e){}}
+  o.stop(ac.currentTime+dur+.02);
+  o.onended=function(){try{o.disconnect();gn.disconnect()}catch(e){}};}catch(e){}}
 function whistleBlast(ac,t0,dur){
   var o=ac.createOscillator();o.type="triangle";
   o.frequency.setValueAtTime(2350,t0);
@@ -7219,9 +7347,8 @@ function whistleBlast(ac,t0,dur){
   ns.connect(bp);bp.connect(ng);ng.connect(masterGain);ns.start(t0);
 }
 function whistle(kind){
-  audioLog.push({cue:"whistle:"+kind,at:Date.now()});
-  if(audioLog.length>60)audioLog.shift();
-  window.__audioLog=audioLog;
+  pushAudioLog("whistle:"+kind);
+  if(!audioGate("whistle",120,24))return;
   var ac=audioCtx();if(!ac)return;
   try{
     var t=ac.currentTime+.01;
@@ -7230,17 +7357,14 @@ function whistle(kind){
     seq.forEach(function(d){whistleBlast(ac,t,d);t+=d+.14});
   }catch(e){}
 }
-function stickClack(){audioLog.push({cue:"check",at:Date.now()});window.__audioLog=audioLog;
+function stickClack(){pushAudioLog("check");if(!audioGate("clack",90,20))return;
   var ac=audioCtx();if(!ac)return;try{
-  var dur=.07,nb=ac.createBuffer(1,Math.ceil(ac.sampleRate*dur),ac.sampleRate);
-  var ch=nb.getChannelData(0);
-  for(var i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.pow(1-i/ch.length,2);
-  var ns=ac.createBufferSource();ns.buffer=nb;
+  var ns=ac.createBufferSource();ns.buffer=noiseBuffer(ac,.07);
   var hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.value=1400;
   var gn=ac.createGain();gn.gain.value=.16;
   ns.connect(hp);hp.connect(gn);gn.connect(masterGain);ns.start();
   beep(740,.06);}catch(e){}}
-function postPing(){audioLog.push({cue:"post",at:Date.now()});window.__audioLog=audioLog;
+function postPing(){pushAudioLog("post");if(!audioGate("post",200,20))return;
   var ac=audioCtx();if(!ac)return;try{
   [2093,2960,4186].forEach(function(f,i){
     var o=ac.createOscillator(),gn=ac.createGain();
@@ -7249,7 +7373,7 @@ function postPing(){audioLog.push({cue:"post",at:Date.now()});window.__audioLog=
     gn.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.55);
     o.stop(ac.currentTime+.6)});}catch(e){}}
 var crowdGain=null;
-function goalHorn(){audioLog.push({cue:"horn",at:Date.now()});window.__audioLog=audioLog;
+function goalHorn(){pushAudioLog("horn");if(!audioGate("horn",900,20))return;
   var ac=audioCtx();if(!ac)return;try{
     [196,247,294].forEach(function(f){
       var o=ac.createOscillator();o.type="sawtooth";o.frequency.value=f;
@@ -7263,11 +7387,9 @@ function goalHorn(){audioLog.push({cue:"horn",at:Date.now()});window.__audioLog=
       o.start(t);o.stop(t+1.3)});
   }catch(e){}}
 function uiTick(){beep(1180,.035)}
-function shotWhoosh(){var ac=audioCtx();if(!ac)return;try{
-  var dur=.22,nb=ac.createBuffer(1,Math.ceil(ac.sampleRate*dur),ac.sampleRate);
-  var ch=nb.getChannelData(0);
-  for(var i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/ch.length);
-  var ns=ac.createBufferSource();ns.buffer=nb;
+function shotWhoosh(){if(!audioGate("whoosh",120,20))return;var ac=audioCtx();if(!ac)return;try{
+  var dur=.22;
+  var ns=ac.createBufferSource();ns.buffer=noiseBuffer(ac,dur);
   var bp=ac.createBiquadFilter();bp.type="bandpass";bp.Q.value=1.1;
   bp.frequency.setValueAtTime(500,ac.currentTime);
   bp.frequency.exponentialRampToValueAtTime(2600,ac.currentTime+dur);
@@ -7275,13 +7397,10 @@ function shotWhoosh(){var ac=audioCtx();if(!ac)return;try{
   ns.connect(bp);bp.connect(gn);gn.connect(masterGain);ns.start();
 }catch(e){}}
 function crowdSwell(level){
-  audioLog.push({cue:"cheer",at:Date.now()});window.__audioLog=audioLog;
+  pushAudioLog("cheer");if(!audioGate("cheer",800,16))return;
   var ac=audioCtx();if(!ac)return;
   try{
-    var dur=1.6,buf=ac.createBuffer(1,ac.sampleRate*dur,ac.sampleRate);
-    var ch=buf.getChannelData(0);
-    for(var i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/ch.length);
-    var src=ac.createBufferSource();src.buffer=buf;
+    var src=ac.createBufferSource();src.buffer=noiseBuffer(ac,1.6);
     var f=ac.createBiquadFilter();f.type="bandpass";f.frequency.value=900;f.Q.value=.6;
     var gn=ac.createGain();gn.gain.value=clamp(level,0,1.2)*.05;
     src.connect(f);f.connect(gn);gn.connect(masterGain);src.start();
@@ -7539,13 +7658,16 @@ function mqttMini(url,clientId,onMsg,onState){
   ws.onopen=function(){sendRaw(pkt(0x10,
     encStr("MQTT").concat([4,2,0,30],encStr(clientId))))};
   ws.onmessage=function(ev){
+    if(!ev.data||ev.data.byteLength>262144)return; /* oversize: drop */
     var chunk=new Uint8Array(ev.data);
+    if(buf.length+chunk.length>262144){buf=new Uint8Array(0);return}
     var nb=new Uint8Array(buf.length+chunk.length);
     nb.set(buf);nb.set(chunk,buf.length);buf=nb;
     while(buf.length>=2){
       var type=buf[0],mul=1,len=0,i=1;
       while(i<buf.length){var d=buf[i++];len+=(d&127)*mul;mul*=128;
         if(!(d&128))break}
+      if(len>262144){buf=new Uint8Array(0);break}
       if(i+len>buf.length)break;
       var body=buf.slice(i,i+len);buf=buf.slice(i+len);
       if(type===0x20){
@@ -7631,7 +7753,7 @@ function connectHostBroker(rh,url,idx,fails){
       if(env.m.type==="__bye"){
         delete rh.conns[tok];conn.open=false;hostOnClose(conn);return}
       if(env.m.type==="__ping")return;
-      hostOnData(conn,env.m);
+      try{hostOnData(conn,env.m)}catch(e){recoverFromError("relay-host",e)}
     },
     function(up){
       if(net.relayHost!==rh)return;
@@ -7670,7 +7792,7 @@ function connectGuestBroker(rg){
       if(env.m.type==="__closed"){
         if(net.welcomed&&net.transport==="relay")guestLost("relay");
         return}
-      guestOnData(env.m,"relay");
+      try{guestOnData(env.m,"relay")}catch(e){recoverFromError("relay-guest",e)}
     },
     function(up){
       if(net.relayGuest!==rg)return;
@@ -7868,7 +7990,7 @@ function hostRoom(keepCode,prewarm){
         /* prewarmed peer only: room not created yet, never auto-create one */
         try{conn.send({type:"notReady"})}catch(e){}
         setTimeout(function(){try{conn.close()}catch(e){}},150);return}
-      hostOnData(conn,msg)});
+      try{hostOnData(conn,msg)}catch(e){recoverFromError("rtc-host",e)}});
     conn.on("close",function(){hostOnClose(conn)});
     conn.on("error",function(){hostOnClose(conn)});
   });
@@ -7938,7 +8060,9 @@ function hostOnData(conn,msg){
     }
     if(msg.view==="spectate"){
       conn._spectate=true;conn._token=token;conn._name=name;conn._view="spectate";conn._ready=!!msg.ready;
-      net.spectators=net.spectators.filter(function(c){return c._token!==token});
+      net.spectators=net.spectators.filter(function(c){return c._token!==token&&c.open!==false});
+      if(net.spectators.length>=24){try{conn.send({type:"full",text:"觀戰席已滿"})}catch(e){}
+        setTimeout(function(){try{conn.close()}catch(e){}},200);return}
       net.spectators.push(conn);
       conn.send({type:"welcome",slot:-1,spectate:true,mode:roomState.mode,division:settings.division,
         kits:vsState.kit.slice(),room:serializeRoom(-1,"spectate"),started:started,activity:roomState.activity});
@@ -9129,7 +9253,7 @@ function dialRtc(attempt){
       if(connQC.joinT0)connQC.connMs=Math.round(performance.now()-connQC.joinT0);
       if(!net.welcomed)joinProgress("直連通道建立，加入房間中…",82);
       conn.send(helloMsg())});
-    conn.on("data",function(m){guestOnData(m,"rtc")});
+    conn.on("data",function(m){try{guestOnData(m,"rtc")}catch(e){recoverFromError("rtc-guest",e)}});
     conn.on("close",function(){
       if(opened&&net.rtcConn===conn)guestLost("rtc")});
     conn.on("error",function(){
@@ -11280,6 +11404,8 @@ function pkHostRoom(){
     $("pkMsg").textContent="建立房間失敗，可先對 AI。";return}
   pkNet.peer.on("connection",function(conn){
     conn.on("data",function(msg){
+      if(!msg||typeof msg!=="object")return;
+      try{
       if(msg.type==="hello"){
         if(msg.view==="spectate"){pkNet.spectators.push(conn);
           conn.send({type:"pkWelcome",spectate:true});
@@ -11292,6 +11418,7 @@ function pkHostRoom(){
       if(msg.type==="pkChoice")pkHostChoice(1,msg.choice,msg.shot);
       if(msg.type==="pkRematch"){mini.pk=newPkState(0,false);mini.over=false;
         setMiniBtns([]);pkBroadcast({type:"pkStart"});pkNextTurn()}
+      }catch(e){recoverFromError("pk-host",e)}
     });
   });
 }
@@ -11307,6 +11434,8 @@ function pkJoinRoom(view){
     pkNet.conn=conn;
     conn.on("open",function(){conn.send({type:"hello",view:view})});
     conn.on("data",function(msg){
+      if(!msg||typeof msg!=="object")return;
+      try{
       if(msg.type==="full"){$("pkMsg").textContent="對戰位置已滿，可改觀戰。";return}
       if(msg.type==="pkWelcome"){
         startMini("pk",{pk:newPkState(msg.spectate?-1:1,false)});
@@ -11324,6 +11453,7 @@ function pkJoinRoom(view){
       }
       if(msg.type==="pkAck"&&mini&&mini.pk&&msg.shot===mini.pk.shot)
         mini.pk.acked=true;
+      }catch(e){recoverFromError("pk-guest",e)}
     });
     conn.on("close",function(){toast("PK 連線中斷，可回小遊戲區重開")});
   });
@@ -11342,9 +11472,13 @@ var miniCvEl=null,miniCtx=null;
 function fitMiniCanvas(){
   miniCvEl=$("miniCv");if(!miniCvEl)return;
   var el=miniCvEl.parentElement;
-  var dpr=Math.min(window.devicePixelRatio||1,perfTier>=2?1:perfTier===1?1.25:1.65);
-  miniCvEl.width=Math.max(300,el.clientWidth*dpr);miniCvEl.height=Math.max(200,el.clientHeight*dpr);
-  miniCtx=miniCvEl.getContext("2d");
+  var dpr=Math.min(window.devicePixelRatio||1,perfTier>=2?.85:perfTier===1?1.05:1.3);
+  var w=Math.max(300,el.clientWidth),h=Math.max(200,el.clientHeight);
+  var cap=perfTier>=2?950000:1400000;
+  while(w*h*dpr*dpr>cap&&dpr>.55)dpr-=.05;
+  var W=Math.round(w*dpr),H=Math.round(h*dpr);
+  if(miniCvEl.width!==W||miniCvEl.height!==H){miniCvEl.width=W;miniCvEl.height=H}
+  if(!miniCtx)miniCtx=miniCvEl.getContext("2d");
 }
 window.addEventListener("resize",function(){if(mode==="miniplay")fitMiniCanvas()});
 function miniFrame(dt,drawIt){
@@ -12175,6 +12309,7 @@ function repairSimState(g){
       b.x=b.holder.x;b.y=b.holder.y}
     else{b.state="loose";b.holder=null}
   }
+  if(b.state==="held"&&!b.holder&&!(g.introT>0)){b.state="loose";g.possTeam=-1}
   if(!isFinite(g.clock))g.clock=480;
   if(!isFinite(g.shotClock))g.shotClock=30;
 }
@@ -12183,7 +12318,7 @@ var INTERP_FIELDS=["swing","bend","dive","chargeT","fakeT","beatT","hipT",
 function capturePrev(g){
   g.players.forEach(function(pl){pl._px=pl.x;pl._py=pl.y;
     pl._pface=pl.face;pl._panim=pl.anim;
-    pl._pf={};INTERP_FIELDS.forEach(function(f){pl._pf[f]=pl[f]||0});
+    if(!pl._pf)pl._pf={};INTERP_FIELDS.forEach(function(f){pl._pf[f]=pl[f]||0});
     pl._pmoveT=pl.move?pl.move.t:0;pl._pgkT=pl.gkAct?pl.gkAct.t:0});
   g.ball._px=g.ball.x;g.ball._py=g.ball.y;g.ball._prot=g.ball._rot||0;
 }
@@ -12204,7 +12339,7 @@ function applyRenderInterp(g,alpha){
     /* pose timers interpolate between sim steps too: at 120Hz the stick,
        coil and GK dive move every display frame, not every other one.
        chargeT crossing -1 (release) snaps instead of blending through 0. */
-    pl._cf={};
+    if(!pl._cf)pl._cf={};
     INTERP_FIELDS.forEach(function(f){
       pl._cf[f]=pl[f];
       var pv=pl._pf?pl._pf[f]:pl[f];
@@ -12355,7 +12490,7 @@ function updateFrameStats(rawDt){
     perfTier=rawDt>.034?2:perfTier+1;perfLow=perfTier>=1;
     slowFrames=0;fitCanvas();if(mode==="miniplay")fitMiniCanvas();
     document.body.dataset.perfTier=perfTier}
-  if(fastFrames>720&&perfTier>0){perfTier--;perfLow=perfTier>=1;
+  if(fastFrames>720&&perfTier>0&&!started&&mode!=="miniplay"){perfTier--;perfLow=perfTier>=1;
     fastFrames=0;fitCanvas();if(mode==="miniplay")fitMiniCanvas();
     document.body.dataset.perfTier=perfTier}
   if(++statsTick>=30){statsTick=0;
@@ -12581,8 +12716,19 @@ var fbRole="新手",fbRatings={fun:0,control:0,visual:0,rules:0,replay:0};
 
 
 function frame(now){
-  
-requestAnimationFrame(frame);
+  frameAliveAt=performance.now();
+  requestAnimationFrame(frame);
+  try{frameInner(now)}
+  catch(err){
+    /* one bad frame degrades decor and continues the same match;
+       repeated failures shed particles/replay instead of freezing */
+    recoverFromError("frame",err);
+    if(crashCount>=4){try{replayBuf.length=0;confetti.length=0;
+      ballTrail.length=0;accum=0;miniAccum=0}catch(e){}}
+    try{if(G)restoreRender(G)}catch(e){}
+  }
+}
+function frameInner(now){
   var rawDt=(now-lastT)/1000;lastT=now;
   var dt=Math.min(.05,rawDt);
   updateFrameStats(rawDt);
@@ -12618,7 +12764,7 @@ requestAnimationFrame(frame);
       if(guard>=4&&accum>=SIM_STEP){droppedSteps++;accum=accum%SIM_STEP}
       renderAlpha=clamp(accum/SIM_STEP,0,1);
       replayRecT-=dt;
-      if(G.introT<=0&&replayRecT<=0){replayRecT=1/30;recordReplay(G)}
+      if(G.introT<=0&&replayRecT<=0){replayRecT=1/20;recordReplay(G)}
     }else{renderAlpha=1;capturePrev(G)}
     repairSimState(G);
     try{applyRenderInterp(G,renderAlpha);draw(G)}
@@ -12636,8 +12782,9 @@ requestAnimationFrame(frame);
       var sendState=function(c){
         if(!c.open)return;
         var dc=c.dataChannel;
-        if(!slow&&dc&&dc.bufferedAmount>65536)return;
-        if(!pkt)pkt=slow?snapshot(G):snapshotFast(G);
+        if(dc&&dc.bufferedAmount>(slow?262144:65536))return;
+        if(!pkt){try{pkt=slow?snapshot(G):snapshotFast(G)}
+          catch(e){recoverFromError("snapshot",e);return}}
         try{c.send(pkt)}catch(e){}};
       Object.keys(net.conns).forEach(function(k){sendState(net.conns[k])});
       if(slow||netTick%2===0)net.spectators.forEach(sendState);
