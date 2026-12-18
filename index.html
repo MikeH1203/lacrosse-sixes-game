@@ -9,7 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@600;800;900&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>/* QR Code Generator for JavaScript (Kazuhiko Arase, MIT license) — inlined so QR works offline / without CDN */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,(function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1}))},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(n*r,o*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}((function(){return qrcode}));
+//# sourceMappingURL=/sm/26b4b0d0b1e283d6b3ec9857ac597d7a60c76ac17be1ef4c965f03086de426bb.map
+</script>
 <style>
 :root{
   --bg:#050b14;--ink:#f4f7fb;--muted:#aebdd0;--blue:#2f7bff;--red:#ff3b4e;
@@ -1710,6 +1713,186 @@ body[data-perf-tier="1"] .pbtn,body[data-perf-tier="1"] #keyLegend,
 body[data-perf-tier="2"] .hudbtn,body[data-perf-tier="2"] #banner,body[data-perf-tier="2"] #hint,
 body[data-perf-tier="2"] .pbtn,body[data-perf-tier="2"] #keyLegend{backdrop-filter:none}
 body[data-perf-tier="2"] .scorebug,body[data-perf-tier="2"] #banner{box-shadow:none}
+
+/* ===== room lobby v2: broadcast one-page (P1 | QR | P2+spectators), settings in drawer ===== */
+#roomOverlay{padding:0;background:#03070e;backdrop-filter:none}
+.bc{position:relative;width:100%;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  overflow:hidden;background:#050b14;color:var(--ink)}
+.bc::before{content:"";position:absolute;inset:0;background:url(assets/0cc897d7b3b4.webp) center 16%/cover no-repeat;
+  opacity:.34;filter:saturate(1.1)}
+body[data-division="women"] .bc::before{background-image:url(assets/7fcb26e434b5.webp)}
+.bc::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(3,8,16,.82),rgba(3,8,16,.45) 34%,rgba(3,8,16,.55) 62%,rgba(2,6,12,.94)),
+             repeating-linear-gradient(115deg,transparent 0 118px,rgba(255,255,255,.025) 118px 119px)}
+.bcTop,.bcMain,.bcBottom{position:relative;z-index:2}
+.bcTop{display:flex;align-items:center;gap:16px;padding:14px 22px 8px}
+.bcLive{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;padding:8px 16px 8px 13px;
+  background:#e11d2e;color:#fff;font-family:var(--cond);font-weight:700;font-size:16px;letter-spacing:.22em;
+  clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.bcLive i{width:9px;height:9px;border-radius:50%;background:#fff;animation:bcBlink 1.6s infinite}
+@keyframes bcBlink{50%{opacity:.25}}
+.bcTitleWrap{min-width:0;flex:1}
+.bcTitleWrap h3{margin:0;font-size:clamp(24px,3.4vw,38px);font-weight:900;letter-spacing:.06em;line-height:1.05;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 4px 22px rgba(0,0,0,.7)}
+.bcTitleWrap span{display:block;margin-top:2px;color:#ffe1a1;font-size:clamp(12.5px,1.5vw,15px);font-weight:800;
+  letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcClose{flex:0 0 auto}
+.bcMain{display:grid;grid-template-columns:minmax(230px,1fr) minmax(310px,430px) minmax(230px,1fr);
+  gap:clamp(12px,1.8vw,22px);padding:8px 22px 4px;min-height:0}
+.bcCol{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.bcSeatWrap{flex:1;display:flex;min-height:0}
+.bcSeat{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:18px;
+  background-size:cover;background-position:center 14%;border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 22px 50px rgba(0,0,0,.55);display:flex;flex-direction:column}
+.bcSeat::before{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(3,8,16,.42),transparent 34%,transparent 46%,rgba(2,6,12,.92) 88%)}
+.bcSeat::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:var(--kit,#2f7bff)}
+.bcSeat.empty{filter:saturate(.35)}
+.bcSeat.empty::before{background:linear-gradient(180deg,rgba(3,8,16,.55),rgba(3,8,16,.35) 45%,rgba(2,6,12,.94) 90%)}
+.bcSeatHead{position:relative;z-index:1;display:flex;align-items:center;gap:10px;padding:14px 16px 0}
+.bcP{font-family:var(--cond);font-weight:700;font-size:clamp(30px,3.6vw,46px);line-height:.95;letter-spacing:.03em;
+  padding:4px 18px 6px 12px;background:var(--kit,#2f7bff);color:#fff;
+  clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.bcKitName{font-weight:900;font-size:clamp(15px,1.8vw,20px);letter-spacing:.1em;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+.bcSeatHead .readyBadge{margin-left:auto;font-size:13px;padding:7px 14px;letter-spacing:.12em;
+  background:rgba(3,8,16,.72);backdrop-filter:blur(6px)}
+.bcSeatHead .readyBadge.on{background:#16a34a;color:#fff;border-color:#4ade80}
+.bcSeatBody{position:relative;z-index:1;margin-top:auto;padding:0 18px 24px}
+.bcName{font-size:clamp(26px,3.2vw,42px);font-weight:900;letter-spacing:.05em;line-height:1.1;
+  text-shadow:0 4px 24px rgba(0,0,0,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bcRole{margin-top:5px;color:#dbe7f4;font-size:clamp(13px,1.5vw,16px);font-weight:800;letter-spacing:.05em}
+.bcWait{display:inline-flex;align-items:center;gap:9px;margin-top:10px;padding:8px 15px;border-radius:999px;
+  background:rgba(3,8,16,.72);border:1px solid rgba(255,201,77,.65);color:#ffe1a1;font-weight:900;font-size:14px}
+.bcWait i{width:9px;height:9px;border-radius:50%;background:var(--gold);animation:bcBlink 1.2s infinite}
+.bcKick{position:relative;z-index:1;align-self:flex-start;margin:0 18px 26px}
+.bcSpecs{flex:0 0 auto;border-radius:16px;padding:11px 14px 12px;background:rgba(5,13,24,.78);
+  border:1px solid var(--line);backdrop-filter:blur(10px)}
+.bcSpecsHead{font-weight:900;letter-spacing:.14em;font-size:13.5px;color:#dbe7f4}
+.bcSpecsHead span{color:var(--gold)}
+#roomSpectators{margin-top:7px;max-height:104px;overflow:auto}
+.bcSpecEmpty{color:var(--muted);font-size:13px;font-weight:700}
+.bcSpecRow{display:flex;align-items:center;gap:8px;padding:6px 2px;font-weight:800;font-size:14px}
+.bcSpecRow .sp{flex:1}
+.bcCenter{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;
+  min-height:0;min-width:0;text-align:center}
+.bcScanLbl{font-size:clamp(19px,2.4vw,27px);font-weight:900;letter-spacing:.18em;text-shadow:0 3px 18px rgba(0,0,0,.8)}
+.bcScanLbl b{color:var(--gold)}
+#roomOverlay .roomQrBoxes{display:flex;gap:14px;justify-content:center;margin:0;flex-wrap:nowrap}
+#roomOverlay .qrBox{text-align:center}
+#roomOverlay .qrImg{background:#fff;border-radius:18px;padding:12px;width:min(302px,40dvh,80vw);height:auto;aspect-ratio:1;
+  display:grid;place-items:center;box-shadow:0 24px 60px rgba(0,0,0,.6),0 0 0 3px rgba(255,201,77,.85)}
+#roomOverlay .roomQrBoxes.two .qrImg{width:min(196px,32dvh,38vw);padding:9px;border-radius:14px}
+#roomOverlay .qrImg svg{width:100%;height:100%;display:block}
+#roomOverlay .qrCap{margin-top:9px;font-weight:900;font-size:15.5px;color:#ffe1a1;letter-spacing:.06em;
+  text-shadow:0 2px 12px rgba(0,0,0,.85)}
+.bcCodePlate{display:flex;align-items:baseline;gap:14px;padding:5px 26px 9px;background:rgba(3,8,16,.8);
+  border:1px solid rgba(255,201,77,.55);clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.bcCodePlate>span{white-space:nowrap;font-size:13px;font-weight:900;letter-spacing:.34em;color:var(--gold)}
+#roomOverlay .roomCodeBig{font-family:var(--cond);font-size:clamp(46px,6.4vw,72px);font-weight:700;
+  letter-spacing:.18em;line-height:1;text-align:left}
+.bcCopyRow{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+.bcCopyRow button{min-height:42px;padding:0 19px;border-radius:999px;font-weight:900;font-size:14px;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.35);color:#fff;backdrop-filter:blur(8px)}
+.bcCopyRow button:active{transform:scale(.96)}
+.bcInviteNote{margin:0;color:#c9d8ea;font-size:13px;font-weight:700;line-height:1.5;max-width:400px}
+.bcBottom{display:flex;align-items:stretch;gap:12px;padding:12px 22px
+  calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.bcGhost{flex:0 0 auto;display:inline-flex;align-items:center;gap:9px;min-height:58px;padding:0 22px;
+  border-radius:14px;background:rgba(5,13,24,.8);border:1px solid rgba(255,255,255,.35);
+  font-weight:900;font-size:16px;color:#fff}
+.bcGhost svg{width:21px;height:21px}
+.bcGhost:active{transform:scale(.97)}
+.bcGate{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-width:0;
+  color:#ffe1a1;font-weight:900;font-size:clamp(13px,1.6vw,16.5px);letter-spacing:.04em}
+.bcReady,.bcStart{flex:0 1 300px;min-height:62px;padding:0 30px;font-weight:900;letter-spacing:.1em;
+  clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%);transition:filter .15s,opacity .15s}
+.bcReady{background:linear-gradient(160deg,#f8fafc,#cbd5e1);color:#0b1526;font-size:clamp(19px,2.4vw,26px)}
+.bcReady.readyOn{background:linear-gradient(160deg,#4ade80,#16a34a);color:#04150a}
+.bcReady:disabled{opacity:.45;cursor:not-allowed}
+.bcStart{background:linear-gradient(160deg,#ffd968,#f59e0b);color:#241a02;font-size:clamp(17px,2.2vw,24px)}
+.bcStart:disabled{background:linear-gradient(160deg,#475569,#334155);color:#cbd5e1;cursor:not-allowed}
+.bcReady:active:not(:disabled),.bcStart:active:not(:disabled){filter:brightness(1.12)}
+.bcLeave{flex:0 0 auto;min-height:58px;padding:0 18px;border-radius:14px;font-weight:900;font-size:15px;
+  color:#fda4af;background:rgba(5,13,24,.65);border:1px solid rgba(255,91,106,.5)}
+.bcLeave:active{transform:scale(.97)}
+.bcScrim{position:absolute;inset:0;z-index:5;background:rgba(2,6,12,.55);opacity:0;pointer-events:none;transition:opacity .25s}
+.bcDrawer{position:absolute;z-index:6;top:0;right:0;bottom:0;width:min(430px,94vw);overflow:auto;
+  padding:20px 20px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:linear-gradient(180deg,rgba(13,28,48,.97),rgba(6,14,26,.98));
+  border-left:1px solid rgba(255,201,77,.45);box-shadow:-30px 0 70px rgba(0,0,0,.6);
+  transform:translateX(105%);transition:transform .32s cubic-bezier(.2,.9,.25,1)}
+.bc.drawerOpen .bcDrawer{transform:none}
+.bc.drawerOpen .bcScrim{opacity:1;pointer-events:auto}
+.bcDrawerHead{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.bcDrawerHead h4{margin:0;font-size:23px;font-weight:900;letter-spacing:.06em}
+.bcDrawerHead .iconBtn{margin-left:auto;width:42px;height:42px;font-size:18px}
+.bcDrawer .roomActions button{min-height:46px}
+@media(max-height:640px){
+  .bcTop{padding:9px 18px 4px}.bcTitleWrap h3{font-size:24px}
+  .bcBottom{padding-top:8px}.bcReady,.bcStart{min-height:52px}.bcGhost,.bcLeave{min-height:50px}
+  .bcCenter{gap:7px}.bcScanLbl{font-size:19px}
+  #roomOverlay .roomCodeBig{font-size:44px}.bcInviteNote{display:none}
+  .bcSeatBody{padding-bottom:18px}.bcName{font-size:26px}
+}
+@media(orientation:portrait) and (max-width:820px){
+  .bcMain{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto;
+    grid-template-areas:"p1 p2" "center center";gap:10px;padding:6px 14px 2px}
+  .bcColL{grid-area:p1}.bcColR{grid-area:p2}.bcCenter{grid-area:center}
+  .bcSpecs{display:none}
+  .bcTop{padding:12px 14px 4px;gap:10px}.bcLive{font-size:13px;padding:7px 13px 7px 10px}
+  .bcTitleWrap h3{font-size:23px}.bcTitleWrap span{font-size:12px}
+  .bcP{font-size:27px}.bcKitName{display:none}.bcName{font-size:23px}.bcRole{font-size:12.5px}
+  .bcSeatHead{padding:10px 11px 0}.bcSeatBody{padding:0 13px 18px}
+  .bcSeatHead .readyBadge{font-size:11px;padding:5px 9px}
+  #roomOverlay .qrImg{width:min(238px,34dvh,62vw);padding:9px}
+  #roomOverlay .roomQrBoxes.two .qrImg{width:min(158px,27dvh,40vw)}
+  .bcScanLbl{font-size:18px}#roomOverlay .roomCodeBig{font-size:42px}
+  .bcInviteNote{display:none}
+  .bcBottom{flex-wrap:wrap;padding:9px 14px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));gap:9px}
+  .bcGate{order:-1;flex:1 1 100%;min-height:20px}
+  .bcReady,.bcStart{flex:1 1 0;min-height:56px;padding:0 12px}
+  .bcGhost,.bcLeave{min-height:56px;padding:0 15px;font-size:14.5px}
+}
+body.forceLand #roomOverlay .qrImg{width:min(280px,42dvw)}
+body.forceLand #roomOverlay .roomQrBoxes.two .qrImg{width:min(185px,33dvw)}
+body.forceLand .bcTop{padding:9px 18px 4px}
+body.forceLand .bcTitleWrap h3{font-size:25px}
+body.forceLand .bcBottom{padding:8px 18px 12px}
+body.forceLand .bcReady,body.forceLand .bcStart{min-height:52px}
+body.forceLand .bcGhost,body.forceLand .bcLeave{min-height:50px}
+body.forceLand .bcCenter{gap:7px}
+body.forceLand .bcInviteNote{display:none}
+body.forceLand #roomOverlay .roomCodeBig{font-size:46px}
+body.forceLand .bcName{font-size:27px}
+
+
+/* join progress: steps + live seconds (target < 3s) */
+#joinProgress{margin:14px auto 0;max-width:420px;text-align:left}
+.joinProgTop{display:flex;justify-content:space-between;gap:12px;font-weight:900;font-size:15px}
+#joinProgSec{font-family:var(--cond);font-size:19px;color:var(--gold);letter-spacing:.06em}
+.joinProgTrack{height:10px;margin-top:7px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+#joinProgBar{height:100%;width:8%;border-radius:999px;background:linear-gradient(90deg,#2f7bff,#35d07f);
+  transition:width .18s ease}
+.joinProgHint{margin-top:6px;color:var(--muted);font-size:12.5px;font-weight:700}
+
+/* lobby grid must never exceed viewport (auto column grew to max-content) */
+.bc{grid-template-columns:minmax(0,1fr)}
+.bcMain>*{min-width:0}
+.bcBottom>*{min-width:0}
+@media(orientation:portrait) and (max-width:820px){
+  .bcGhost{padding:0 13px}.bcLeave{padding:0 12px}
+  .bcReady{font-size:20px}
+  .bcStart{font-size:14.5px;line-height:1.3;letter-spacing:.02em}
+  .bcGate{white-space:normal}
+}
+
+.bcSeatHead .readyBadge{white-space:nowrap}
+@media(orientation:portrait) and (max-width:820px){
+  .bcGhost{flex-direction:column;gap:2px;font-size:12.5px;padding:6px 12px;justify-content:center}
+  .bcGhost svg{width:20px;height:20px}
+  .bcLeave{font-size:13px;padding:0 11px}
+  .bcStart{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -2038,73 +2221,85 @@ body[data-perf-tier="2"] .scorebug,body[data-perf-tier="2"] #banner{box-shadow:n
   <button id="landFlip" aria-label="翻轉橫向方向">上下顛倒？翻轉</button>
 </div>
 
-<!-- ===== ROOM lobby: one connection for main / PK / coach ===== -->
+<!-- ===== ROOM lobby: broadcast one-page, one connection for main / PK / coach ===== -->
 <div class="overlay" id="roomOverlay" role="dialog" aria-label="房間大廳">
-  <div class="sheet roomSheet">
-    <div class="sheetHead"><div><h3 id="roomTitle">房間大廳</h3>
-      <span id="roomStatus">建立中…</span></div>
-      <button class="iconBtn" id="roomClose" aria-label="關閉房間大廳">✕</button></div>
-    <div class="roomGrid">
-      <section class="roomCard" aria-label="房間設定">
-        <h4>房間設定 <small class="roomNote" id="roomHostNote"></small></h4>
-        <div class="roomField"><label for="roomName">房名</label>
-          <input id="roomName" maxlength="20" placeholder="例：週五六人制練習"></div>
-        <div class="roomField"><label>公開／私人</label>
-          <div class="roomSeg" id="roomVisibility">
-            <button data-v="public">公開房間</button><button data-v="private">私人房間</button>
-          </div><div class="roomNote">公開：有房間碼即可加入。私人：還要密碼；QR／邀請連結會內含密碼。</div></div>
-        <div class="roomField" id="roomPasswordRow"><label for="roomPassword">私人房間密碼</label>
-          <input id="roomPassword" inputmode="numeric" maxlength="8" placeholder="4–8 位數字"></div>
-        <div class="roomField"><label>模式</label>
-          <div class="roomSeg" id="roomMode">
-            <button data-v="phone2">玩家 vs 玩家</button>
-            <button data-v="host1">大螢幕手柄 1 人</button>
-            <button data-v="host2">大螢幕手柄 2 人</button>
-          </div></div>
-        <div class="roomField"><label>賽別</label>
-          <div class="roomSeg" id="roomDivision">
-            <button data-v="men">男子賽</button><button data-v="women">女子賽</button>
-          </div></div>
-        <div class="roomField"><label>P1 隊色</label><div class="roomSeg" id="roomKit0"></div></div>
-        <div class="roomField"><label>P2 隊色</label><div class="roomSeg" id="roomKit1"></div></div>
-        <div class="roomField"><label>難度／隊友強度</label>
-          <div class="roomSeg" id="roomDiff">
-            <button data-v="0">入門</button><button data-v="1">一般</button>
-            <button data-v="2">進階</button><button data-v="3">職業</button>
-          </div></div>
-        <div class="roomField"><label>全遊戲活動（同一連線、席位保留）</label>
-          <div class="roomActivity" id="roomActivity">
-            <button data-v="lobby">房間大廳</button>
-            <button data-v="main">主賽</button>
-            <button data-v="pk">小遊戲 PK</button>
-            <button data-v="coach">教練觀戰</button>
-          </div>
-          <div class="roomNote">切換主賽／PK／教練觀戰不會重連；斷線會自動重連並恢復原席位與 READY 狀態。</div></div>
-      </section>
-      <section class="roomCard" aria-label="邀請與成員">
-        <h4>邀請加入</h4>
-        <div class="roomCodeBig" id="roomCodeBig">------</div>
+  <div class="bc" id="roomBc">
+    <header class="bcTop">
+      <div class="bcLive"><i></i>ROOM LOBBY</div>
+      <div class="bcTitleWrap"><h3 id="roomTitle">房間大廳</h3><span id="roomStatus">建立中…</span></div>
+      <button class="iconBtn bcClose" id="roomClose" aria-label="關閉房間大廳">✕</button>
+    </header>
+    <main class="bcMain">
+      <div class="bcCol bcColL" id="roomSeat0"></div>
+      <section class="bcCenter" aria-label="邀請加入">
+        <div class="bcScanLbl">手機<b>掃碼</b>加入</div>
         <div class="roomQrBoxes" id="roomQrBoxes"></div>
-        <div class="roomActions" style="justify-content:center;margin-top:4px">
-          <button id="roomCopyLink" class="main">複製邀請連結</button>
+        <div class="bcCodePlate"><span>房間碼</span><div class="roomCodeBig" id="roomCodeBig">------</div></div>
+        <div class="bcCopyRow">
+          <button id="roomCopyLink">複製邀請連結</button>
           <button id="roomCopyCode">複製房間碼</button>
         </div>
-        <p class="roomNote" id="roomInviteNote" style="text-align:center"></p>
-        <h4 style="margin-top:16px">席位與成員</h4>
-        <div class="seatGrid" id="roomSeats"></div>
-        <div id="roomSpectators"></div>
-        <div class="roomActions">
-          <button id="roomSwap">房主換邊</button>
-          <button id="roomView">切換我的視角</button>
-        </div>
+        <p class="bcInviteNote" id="roomInviteNote"></p>
       </section>
-    </div>
-    <div class="roomActions roomFooter">
-      <button id="roomReady" class="main">READY</button>
-      <button id="roomStart" class="main">房主開始主賽</button>
-      <button id="roomLeave" style="margin-left:auto">離線／離開房間</button>
-    </div>
-    <p class="roomNote" id="roomFootNote"></p>
+      <div class="bcCol bcColR">
+        <div class="bcSeatWrap" id="roomSeat1"></div>
+        <section class="bcSpecs" aria-label="觀眾席">
+          <div class="bcSpecsHead">觀眾席 <span id="roomSpecCount"></span></div>
+          <div id="roomSpectators"></div>
+        </section>
+      </div>
+    </main>
+    <footer class="bcBottom">
+      <button class="bcGhost" id="roomSettingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>房間設定</button>
+      <div class="bcGate" id="roomGateNote"></div>
+      <button id="roomReady" class="bcReady">READY</button>
+      <button id="roomStart" class="bcStart">房主開始主賽</button>
+      <button id="roomLeave" class="bcLeave">離開房間</button>
+    </footer>
+    <div class="bcScrim" id="roomDrawerScrim"></div>
+    <aside class="bcDrawer" id="roomDrawer" aria-label="房間設定">
+      <div class="bcDrawerHead"><h4>房間設定</h4>
+        <button class="iconBtn" id="roomDrawerClose" aria-label="關閉設定">✕</button></div>
+      <p class="roomNote" id="roomHostNote"></p>
+      <div class="roomField"><label for="roomName">房名</label>
+        <input id="roomName" maxlength="20" placeholder="例：週五六人制練習"></div>
+      <div class="roomField"><label>公開／私人</label>
+        <div class="roomSeg" id="roomVisibility">
+          <button data-v="public">公開房間</button><button data-v="private">私人房間</button>
+        </div><div class="roomNote">公開：有房間碼即可加入。私人：還要密碼；QR／邀請連結會內含密碼。</div></div>
+      <div class="roomField" id="roomPasswordRow"><label for="roomPassword">私人房間密碼</label>
+        <input id="roomPassword" inputmode="numeric" maxlength="8" placeholder="4–8 位數字"></div>
+      <div class="roomField"><label>模式</label>
+        <div class="roomSeg" id="roomMode">
+          <button data-v="phone2">玩家 vs 玩家</button>
+          <button data-v="host1">大螢幕手柄 1 人</button>
+          <button data-v="host2">大螢幕手柄 2 人</button>
+        </div></div>
+      <div class="roomField"><label>賽別</label>
+        <div class="roomSeg" id="roomDivision">
+          <button data-v="men">男子賽</button><button data-v="women">女子賽</button>
+        </div></div>
+      <div class="roomField"><label>P1 隊色</label><div class="roomSeg" id="roomKit0"></div></div>
+      <div class="roomField"><label>P2 隊色</label><div class="roomSeg" id="roomKit1"></div></div>
+      <div class="roomField"><label>難度／隊友強度</label>
+        <div class="roomSeg" id="roomDiff">
+          <button data-v="0">入門</button><button data-v="1">一般</button>
+          <button data-v="2">進階</button><button data-v="3">職業</button>
+        </div></div>
+      <div class="roomField"><label>全遊戲活動（同一連線、席位保留）</label>
+        <div class="roomActivity" id="roomActivity">
+          <button data-v="lobby">房間大廳</button>
+          <button data-v="main">主賽</button>
+          <button data-v="pk">小遊戲 PK</button>
+          <button data-v="coach">教練觀戰</button>
+        </div>
+        <div class="roomNote">切換主賽／PK／教練觀戰不會重連；斷線會自動重連並恢復原席位與 READY 狀態。</div></div>
+      <div class="roomActions">
+        <button id="roomSwap">房主換邊</button>
+        <button id="roomView">切換我的視角</button>
+      </div>
+      <p class="roomNote" id="roomFootNote" style="margin-top:14px"></p>
+    </aside>
   </div>
 </div>
 
@@ -2132,6 +2327,11 @@ body[data-perf-tier="2"] .scorebug,body[data-perf-tier="2"] #banner{box-shadow:n
       <button class="roleBtn main" id="joinpad" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 8h11a4.5 4.5 0 0 1 4.4 5.6l-.7 2.6a2.6 2.6 0 0 1-4.6 1.2L15 15.8H9l-1.6 1.6a2.6 2.6 0 0 1-4.6-1.2l-.7-2.6A4.5 4.5 0 0 1 6.5 8Z"/><path d="M7.5 11v3M6 12.5h3"/><circle cx="16" cy="11.3" r=".6" fill="currentColor"/><circle cx="18" cy="13.3" r=".6" fill="currentColor"/></svg>手柄加入<small>看主機螢幕</small></button>
       <button class="roleBtn" id="joinfield" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.8h3"/></svg>看球場加入<small>自己手機看球場</small></button>
       <button class="roleBtn" id="joinspectate" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>觀戰<small>唯讀，不能操作</small></button>
+    </div>
+    <div id="joinProgress" hidden>
+      <div class="joinProgTop"><span id="joinProgTxt">連線中…</span><span id="joinProgSec">0.0 秒</span></div>
+      <div class="joinProgTrack"><div id="joinProgBar"></div></div>
+      <div class="joinProgHint">目標 3 秒內加入 · 逾時會自動快速重試，請勿關閉畫面</div>
     </div>
     <p id="joinmsg"></p>
   </div>
@@ -2424,7 +2624,8 @@ body[data-perf-tier="2"] .scorebug,body[data-perf-tier="2"] #banner{box-shadow:n
         <div class="qcCell"><div class="q">最長未參與</div><div class="v" id="qcCold">—</div><div class="d">你上次射門／進球／失誤至今</div></div>
         <div class="qcCell"><div class="q">再玩意願</div><div class="v" id="qcReplay">—</div><div class="d">再戰次數＋回饋評分</div></div>
         <div class="qcCell"><div class="q">開賽場次</div><div class="v" id="qcMatches">0</div><div class="d">本次開啟累計</div></div>
-        <div class="qcCell"><div class="q">你的首球</div><div class="v" id="qcFirstGoal">—</div><div class="d">開賽 → 你親自第一球進網</div></div>
+        <div class="qcCell"><div class="q">連線加入</div><div class="v" id="qcConn">—</div><div class="d">掃碼／輸碼 → 進房間，目標 3 秒內</div></div>
+        <div class="qcCell"><div class="q">首球</div><div class="v" id="qcFirstGoal">—</div><div class="d">開賽 → 你親自第一球進網</div></div>
       </div>
 
       <h4 class="betaH">四種用戶完整流程檢查 <small>PM/QC 模擬走查，非真人實測</small></h4>
@@ -6249,23 +6450,138 @@ function snapshot(g){
     penalty:g.penalty,decision:g.decision,callout:g.callout,heat:g.heat,
     leadChanges:g.leadChanges,slideId:g.slideId};
 }
-function hostRoom(keepCode){
-  if(!keepCode||!net.code)net.code=makeCode();$("roomcode").textContent=net.code;
-  if(roomState.active){roomState.code=net.code;if(typeof renderRoomLobby==="function")renderRoomLobby()}
-  if(!peerAvailable()){$("lobbymsg").textContent="連線元件載入失敗：請檢查網路重新整理，手機掃碼加入暫時無法使用。";return}
+
+/* ---- connection speed: prewarmed peers, fast retry, measured join seconds ---- */
+var connQC={hostReadyMs:null,guestReadyMs:null,joinT0:0,peerMs:null,connMs:null,
+  welcomeMs:null,attempts:0,lastJoinSec:null,history:[]};
+window.__connQC=connQC;
+var joinProgT=null;
+function joinProgress(step,pct){
+  var box=$("joinProgress");if(!box)return;
+  box.hidden=false;
+  if(step)$("joinProgTxt").textContent=step;
+  if(pct!=null)$("joinProgBar").style.width=Math.min(100,pct)+"%";
+  if(connQC.joinT0)$("joinProgSec").textContent=
+    ((performance.now()-connQC.joinT0)/1000).toFixed(1)+" 秒";
+}
+function joinProgressStart(step){
+  clearInterval(joinProgT);
+  joinProgress(step,14);
+  joinProgT=setInterval(function(){
+    joinProgress(null,Math.min(92,14+(performance.now()-connQC.joinT0)/38))},120);
+}
+function joinProgressStop(ok){
+  clearInterval(joinProgT);joinProgT=null;
+  var box=$("joinProgress");if(!box)return;
+  if(ok)joinProgress("已加入房間",100);else box.hidden=true;
+}
+function ensureGuestPeer(){
+  if(net.guestPeer&&!net.guestPeer.destroyed)return net.guestPeer;
+  if(!peerAvailable())return null;
+  var t0=performance.now();net.guestPeerOpen=false;
+  try{net.guestPeer=new Peer({debug:0})}catch(e){net.guestPeer=null;return null}
+  var peer=net.guestPeer;
+  peer.on("open",function(){
+    if(net.guestPeer!==peer)return;
+    net.guestPeerOpen=true;
+    if(connQC.guestReadyMs==null)connQC.guestReadyMs=Math.round(performance.now()-t0);
+    var w=net._guestWaiters||[];net._guestWaiters=[];
+    w.forEach(function(f){f()});
+  });
+  peer.on("error",function(err){if(net.guestPeer===peer)guestPeerError(err)});
+  peer.on("disconnected",function(){
+    if(net.guestPeer!==peer)return;
+    net.guestPeerOpen=false;
+    try{peer.reconnect()}catch(e){}
+  });
+  return peer;
+}
+function whenGuestPeerOpen(fn){
+  if(!ensureGuestPeer())return;
+  if(net.guestPeerOpen||net.guestPeer.open){net.guestPeerOpen=true;fn();return}
+  (net._guestWaiters=net._guestWaiters||[]).push(fn);
+}
+function guestPeerError(err){
+  if(net.intentionalLeave||net.denied||isHost)return;
+  if(err&&err.type==="peer-unavailable"){
+    $("joinmsg").textContent="找不到房間 "+net.code+"：房主可能還在建立，自動重試中…";
+    if(roomState.active)scheduleRetry("找不到房主，快速重試中…",true);
+  }else if(err&&(err.type==="network"||err.type==="server-error"||err.type==="socket-error"||err.type==="socket-closed")){
+    net.guestPeerOpen=false;
+    if(roomState.active)scheduleRetry("連線服務異常，快速重試中…",true);
+  }else if(roomState.active)scheduleRetry("連線異常，快速重試中…",true);
+}
+function destroyGuestPeer(){
+  if(net.guestPeer){try{net.guestPeer.destroy()}catch(e){}}
+  net.guestPeer=null;net.guestPeerOpen=false;net._guestWaiters=[];
+}
+function destroyHostPeer(){
+  if(net.peer){try{net.peer.destroy()}catch(e){}}
+  net.peer=null;net.peerOpen=false;net.hosting=false;
+}
+/* Pre-create both peers at page load: host ID (room code) and guest identity are
+   registered with the signaling server before the user taps anything, so creating
+   a room shows a live QR instantly and scanning connects without registration wait. */
+function prewarmPeers(){
+  if(!peerAvailable())return;
+  ensureGuestPeer();
+  if(!net.peer&&!net.hosting)hostRoom(false,true);
+}
+function armHostRoom(keepCode){
+  net.hosting=true;
+  destroyGuestPeer();
+  if(!net.peer||!net.code)hostRoom(!!keepCode);
+  else{
+    roomState.code=net.code;
+    if(roomState.active&&typeof renderRoomLobby==="function")renderRoomLobby();
+  }
+}
+function hostRoom(keepCode,prewarm){
+  if(net.peer&&!net.peer.destroyed&&net.code){
+    $("roomcode").textContent=net.code;
+    if(roomState.active){roomState.code=net.code;
+      if(typeof renderRoomLobby==="function")renderRoomLobby()}
+    return;
+  }
+  if(!keepCode||!net.code)net.code=makeCode();
+  $("roomcode").textContent=net.code;
+  if(roomState.active){roomState.code=net.code;
+    if(typeof renderRoomLobby==="function")renderRoomLobby()}
+  if(!peerAvailable()){
+    if(!prewarm)$("lobbymsg").textContent="連線元件載入失敗：請檢查網路重新整理，手機掃碼加入暫時無法使用。";
+    return}
+  var t0=performance.now();net.peerOpen=false;
   try{net.peer=new Peer("muse-sixes-"+net.code.toLowerCase(),{debug:0})}catch(e){
-    $("lobbymsg").textContent="建立房間失敗，仍可先用鍵盤／本機手柄開始。";return}
-  net.peer.on("open",function(){$("lobbymsg").textContent="房間已開啟，等待手機輸入房間碼加入…";
-    renderSlots();if(roomState.active&&typeof broadcastRoom==="function")broadcastRoom()});
-  net.peer.on("error",function(err){
+    if(!prewarm)$("lobbymsg").textContent="建立房間失敗，仍可先用鍵盤／本機手柄開始。";
+    return}
+  var peer=net.peer;
+  peer.on("open",function(){
+    if(net.peer!==peer)return;
+    net.peerOpen=true;
+    if(connQC.hostReadyMs==null)connQC.hostReadyMs=Math.round(performance.now()-t0);
+    $("lobbymsg").textContent="房間已開啟，等待手機掃 QR／輸入房間碼加入…";
+    renderSlots();
+    if(roomState.active&&typeof broadcastRoom==="function")broadcastRoom()});
+  peer.on("error",function(err){
+    if(net.peer!==peer)return;
     if(err&&err.type==="unavailable-id"){
       if(roomState.active&&roomState.transferring){
-        setTimeout(function(){try{net.peer.destroy()}catch(e){}hostRoom(true)},900);return}
-      net.peer.destroy();hostRoom();return}
-    $("lobbymsg").textContent="連線服務異常（"+(err&&err.type||"")+"）：可先用鍵盤／本機手柄開始，稍後手機再加入。";
+        setTimeout(function(){destroyHostPeer();net.hosting=true;hostRoom(true)},900);return}
+      destroyHostPeer();net.code="";hostRoom(false,prewarm);return}
+    if(!prewarm)$("lobbymsg").textContent="連線服務異常（"+(err&&err.type||"")+"）：可先用鍵盤／本機手柄開始，稍後手機再加入。";
   });
-  net.peer.on("connection",function(conn){
-    conn.on("data",function(msg){hostOnData(conn,msg)});
+  peer.on("disconnected",function(){
+    if(net.peer!==peer)return;
+    net.peerOpen=false;
+    try{peer.reconnect()}catch(e){}
+  });
+  peer.on("connection",function(conn){
+    conn.on("data",function(msg){
+      if(!net.hosting){
+        /* prewarmed peer only: room not created yet, never auto-create one */
+        try{conn.send({type:"notReady"})}catch(e){}
+        setTimeout(function(){try{conn.close()}catch(e){}},150);return}
+      hostOnData(conn,msg)});
     conn.on("close",function(){hostOnClose(conn)});
     conn.on("error",function(){hostOnClose(conn)});
   });
@@ -6544,6 +6860,17 @@ function roomInviteUrl(role,slot){
     url+="&pw="+encodeURIComponent(roomState.password);
   return url;
 }
+function makeQrSvg(url,label){
+  try{
+    var qr=qrcode(0,"M");qr.addData(url);qr.make();
+    var n=qr.getModuleCount(),q=4,size=n+q*2,d="";
+    for(var y=0;y<n;y++)for(var x=0;x<n;x++)
+      if(qr.isDark(y,x))d+="M"+(x+q)+" "+(y+q)+"h1v1h-1z";
+    return '<svg viewBox="0 0 '+size+" "+size+'" role="img" aria-label="'+escHtml(label)+
+      ' QR code" shape-rendering="crispEdges"><rect width="'+size+'" height="'+size+
+      '" fill="#ffffff"/><path d="'+d+'" fill="#0a0f16"/></svg>';
+  }catch(e){return '<div class="qrFallback">'+escHtml(url)+"</div>"}
+}
 function roomQrTargets(){
   if(roomState.mode==="host2")return[{role:"pad",slot:0,label:"P1 手柄掃這裡"},
     {role:"pad",slot:1,label:"P2 手柄掃這裡"}];
@@ -6586,8 +6913,7 @@ function createRoom(m){
   ensureRoomState(m||(typeof vsState!=="undefined"&&vsState.type!=="phone1"?vsState.type:"phone2"));
   roomState.name=roomState.name||"六人制練習房";
   roomState.activity="lobby";roomState.started=false;
-  if(!net.peer||!net.code)hostRoom(false);
-  else roomState.code=net.code;
+  armHostRoom(false);
   window.__vsRoomMode=roomState.mode;
   openRoomLobby();
   toast("房間已創建：分享 QR／房間碼，成員 READY 後開始");
@@ -6654,70 +6980,76 @@ function renderRoomLobby(){
   $("roomCodeBig").textContent=roomState.code||net.code||"------";
   var targets=roomQrTargets(),qrBox=$("roomQrBoxes");
   var key=targets.map(function(t){return roomInviteUrl(t.role,t.slot)}).join("|");
+  qrBox.classList.toggle("two",targets.length>1);
   if(qrBox.dataset.key!==key){
     qrBox.dataset.key=key;qrBox.innerHTML="";
     targets.forEach(function(t){
       var wrap=document.createElement("div");wrap.className="qrBox";
       var img=document.createElement("div");img.className="qrImg";
+      img.innerHTML=makeQrSvg(roomInviteUrl(t.role,t.slot),t.label);
       var cap=document.createElement("div");cap.className="qrCap";cap.textContent=t.label;
       wrap.appendChild(img);wrap.appendChild(cap);qrBox.appendChild(wrap);
-      var url=roomInviteUrl(t.role,t.slot);
-      if(typeof QRCode!=="undefined"&&QRCode.toDataURL){
-        QRCode.toDataURL(url,{width:336,margin:1},function(err,data){
-          if(err){img.innerHTML='<div class="qrFallback">'+url+"</div>";return}
-          var im=document.createElement("img");im.src=data;im.alt=t.label+" QR code";
-          img.innerHTML="";img.appendChild(im);
-        });
-      }else img.innerHTML='<div class="qrFallback">'+url+"</div>";
     });
   }
   $("roomInviteNote").textContent=roomState.visibility==="private"?
     "私人房間：QR／邀請連結已含密碼；手輸房間碼者需輸入密碼。":
     "公開房間：掃 QR 或輸入房間碼即可加入；觀眾選觀戰席。";
   var seats=isHost?[roomSeatInfo(0),roomSeatInfo(1)]:(roomState.seats||[]);
-  var seatBox=$("roomSeats");seatBox.innerHTML="";
-  seats.forEach(function(s){
-    var card=document.createElement("div");
-    card.className="seatCard p"+(s.slot+1);
+  var kitFiles=["blue","red","green","gold"];
+  var div=roomState.division||settings.division||"men";
+  [0,1].forEach(function(slot){
+    var host=$("roomSeat"+slot);if(!host)return;
+    var s=seats[slot]||{slot:slot,name:"等待加入",role:"空席",kit:"",empty:true};
+    var kitIdx=(roomState.kits&&roomState.kits[slot]!=null)?roomState.kits[slot]:slot;
+    var kit=(typeof KITS!=="undefined"&&KITS[kitIdx])?KITS[kitIdx]:{name:s.kit||"",c:slot?"#ff3b30":"#2f7bff"};
     var badge=s.empty?'<span class="readyBadge">空席</span>':
       s.reserved?'<span class="readyBadge off">斷線保留 '+s.reserveLeft+'s</span>':
       s.ready?'<span class="readyBadge on">READY</span>':
       '<span class="readyBadge off">未 READY</span>';
-    card.innerHTML='<div class="seatTop"><b>P'+(s.slot+1)+' '+escHtml(s.kit)+'</b>'+badge+"</div>"+
-      '<div class="seatMeta">'+escHtml(s.name)+" · "+escHtml(s.role)+"<br>"+
-      (s.empty?"掃 QR／輸入房間碼加入":
-       s.view==="field"?"看球場操作":s.view==="pad"?"手機手柄":
-       s.view==="cpu"?"電腦補位":"觀戰")+"</div>";
+    var viewTxt=s.empty?"":s.view==="field"?"看球場操作":s.view==="pad"?"手機手柄":
+      s.view==="cpu"?"電腦補位":"觀戰";
+    var card=document.createElement("article");
+    card.className="bcSeat p"+(slot+1)+(s.empty?" empty":"")+(s.ready&&s.connected?" isReady":"");
+    card.style.setProperty("--kit",kit.c);
+    card.style.backgroundImage="url(assets/"+div+"-"+kitFiles[kitIdx]+".webp)";
+    card.innerHTML='<div class="bcSeatHead"><span class="bcP">P'+(slot+1)+'</span>'+
+      '<span class="bcKitName">'+escHtml(kit.name)+"</span>"+badge+"</div>"+
+      '<div class="bcSeatBody"><div class="bcName">'+escHtml(s.name)+"</div>"+
+      '<div class="bcRole">'+escHtml(s.role)+(viewTxt?" · "+viewTxt:"")+"</div>"+
+      (s.empty?'<span class="bcWait"><i></i>等待掃碼加入</span>':
+       s.reserved?'<span class="bcWait"><i></i>斷線保留，自動重連中</span>':"")+"</div>";
     if(isHost&&!s.host&&!s.cpu&&!s.empty){
       var kick=document.createElement("button");
-      kick.className="miniBtn danger";kick.textContent="踢出";
-      kick.style.marginTop="8px";
-      kick.addEventListener("click",function(){kickMember(s.slot)});
+      kick.className="miniBtn danger bcKick";kick.textContent="踢出";
+      kick.addEventListener("click",function(){kickMember(slot)});
       card.appendChild(kick);
     }
-    seatBox.appendChild(card);
+    host.innerHTML="";host.appendChild(card);
   });
   var specs=isHost?net.spectators.map(function(c,i){
     return{name:c._name||"觀眾",ready:!!c._ready,connected:true,idx:i}}):
     (roomState.spectators||[]);
   var specBox=$("roomSpectators");specBox.innerHTML="";
-  if(specs.length){
-    var h=document.createElement("h4");h.textContent="觀眾席（"+specs.length+"）";
-    h.style.marginTop="14px";specBox.appendChild(h);
-    specs.forEach(function(s,i){
-      var row=document.createElement("div");row.className="memberRow";
-      row.innerHTML="<span>👀 "+escHtml(s.name)+"</span><small>觀戰</small>"+
-        '<span class="readyBadge '+(s.ready?"on":"")+'">'+(s.ready?"READY":"未 READY")+"</span>"+
-        '<span class="sp"></span>';
-      if(isHost){
-        var kick=document.createElement("button");
-        kick.className="miniBtn danger";kick.textContent="踢出";
-        kick.addEventListener("click",function(){kickSpectator(i)});
-        row.appendChild(kick);
-      }
-      specBox.appendChild(row);
-    });
+  var specCount=$("roomSpecCount");
+  if(specCount)specCount.textContent=specs.length?specs.length+" 人":"";
+  if(!specs.length){
+    specBox.innerHTML='<div class="bcSpecEmpty">尚無觀眾 · 掃碼選「觀戰」加入</div>';
   }
+  specs.forEach(function(s,i){
+    var row=document.createElement("div");row.className="bcSpecRow";
+    row.innerHTML="<span>"+escHtml(s.name)+"</span>"+
+      '<span class="readyBadge '+(s.ready?"on":"")+'">'+(s.ready?"READY":"未 READY")+"</span>"+
+      '<span class="sp"></span>';
+    if(isHost){
+      var kick=document.createElement("button");
+      kick.className="miniBtn danger";kick.textContent="踢出";
+      kick.addEventListener("click",function(){kickSpectator(i)});
+      row.appendChild(kick);
+    }
+    specBox.appendChild(row);
+  });
+  var gateNote=$("roomGateNote");
+  if(gateNote)gateNote.textContent=gate.ok?"全員 READY，可以開始":"等待："+gate.waiting.join("、");
   $("roomSwap").disabled=!isHost||roomState.activity!=="lobby";
   $("roomSwap").textContent=isHost?"房主換邊":"換邊（房主）";
   $("roomView").textContent=isHost?
@@ -6729,11 +7061,11 @@ function renderRoomLobby(){
     !!roomState._spectatorReady}
   readyBtn.disabled=!canReady;
   readyBtn.textContent=!canReady?"等待成員 READY":myReady?"✅ READY（點取消）":"READY";
-  readyBtn.className=myReady?"readyOn":"main";
+  readyBtn.className="bcReady"+(myReady?" readyOn":"");
   var startBtn=$("roomStart");
   startBtn.disabled=!isHost||!gate.ok;
   startBtn.textContent=!isHost?"等待房主開始":
-    gate.ok?"房主開始主賽":"等待："+gate.waiting.join("、");
+    gate.ok?"房主開始主賽":"等待 READY";
   $("roomFootNote").textContent=
     "同一連線共用主賽／小遊戲 PK／教練觀戰，切換不重連、席位保留。"+
     "斷線自動重連並恢復席位與 READY；手動離開需確認。";
@@ -6879,9 +7211,10 @@ function kickSpectator(idx){
   toast("已踢出觀眾");
 }
 function resetRoomLocal(showMenu){
-  clearTimeout(net.retryT);
-  try{if(net.peer)net.peer.destroy()}catch(e){}
-  net.peer=null;net.conns={};net.spectators=[];net.hostConn=null;
+  clearTimeout(net.retryT);clearTimeout(net.attemptT);
+  joinProgressStop(false);
+  destroyGuestPeer();destroyHostPeer();net.code="";
+  net.conns={};net.spectators=[];net.hostConn=null;
   net.reserved={};net.ready={0:false,1:false};
   roomState.active=false;roomState.activity="lobby";roomState.started=false;
   window.__vsRoomMode=null;mode=null;isHost=true;mySlot=0;
@@ -6891,6 +7224,7 @@ function resetRoomLocal(showMenu){
   if(pad&&pad.parentElement!==stage)stage.appendChild(pad);
   if(showMenu!==false)showScreen(settings.division?"menu":"division");
   renderRoomLobby();
+  prewarmPeers();
 }
 function leaveRoomConfirm(){
   if(!roomState.active){
@@ -6970,8 +7304,7 @@ function acceptHostTransfer(msg){
   net.reserved=msg.reserved||{};
   net.ready=msg.ready||{0:false,1:false};
   roomState.transferring=true;
-  try{if(net.peer)net.peer.destroy()}catch(e){}
-  net.peer=null;
+  destroyGuestPeer();destroyHostPeer();net.hosting=true;
   setTimeout(function(){hostRoom(true)},650);
   setTimeout(function(){roomState.transferring=false;broadcastRoom()},2600);
   toast("你已成為新房主：同一房間碼，成員自動重連恢復席位");
@@ -7006,7 +7339,14 @@ function wireRoomUi(){
   $("btnRoom").addEventListener("click",openRoomLobby);
   $("btnRoom2").addEventListener("click",openRoomLobby);
   $("roomClose").addEventListener("click",function(){
+    $("roomBc").classList.remove("drawerOpen");
     $("roomOverlay").classList.remove("open")});
+  $("roomSettingsBtn").addEventListener("click",function(){
+    $("roomBc").classList.toggle("drawerOpen")});
+  $("roomDrawerClose").addEventListener("click",function(){
+    $("roomBc").classList.remove("drawerOpen")});
+  $("roomDrawerScrim").addEventListener("click",function(){
+    $("roomBc").classList.remove("drawerOpen")});
   $("roomOverlay").addEventListener("click",function(e){
     if(e.target===$("roomOverlay"))$("roomOverlay").classList.remove("open")});
   $("roomReady").addEventListener("click",roomReadyToggle);
@@ -7072,36 +7412,57 @@ function joinRoom(code,view){
   var pw=$("joinPassword");
   if(pw&&pw.value)net.joinPassword=pw.value.trim();
   roomState.active=true;roomState.code=code;roomState.activity="lobby";
+  connQC.joinT0=performance.now();connQC.peerMs=null;connQC.connMs=null;
+  connQC.welcomeMs=null;connQC.attempts=0;net.retryN=0;
   $("joinmsg").textContent="連線到房間 "+code+" 中…";
   connectGuest();
 }
 function connectGuest(){
-  clearTimeout(net.retryT);
-  try{if(net.peer)net.peer.destroy()}catch(e){}
-  net.peer=new Peer({debug:0});
-  net.peer.on("open",function(){
-    var conn=net.peer.connect("muse-sixes-"+net.code.toLowerCase(),{reliable:true});
+  clearTimeout(net.retryT);clearTimeout(net.attemptT);
+  if(net.intentionalLeave||net.denied)return;
+  if(!net.hosting&&net.peer)destroyHostPeer(); /* joining: drop prewarmed host ID */
+  var attempt=(net.attemptId=(net.attemptId||0)+1);
+  connQC.attempts++;
+  joinProgressStart(connQC.attempts>1?
+    "重新連線中（第 "+connQC.attempts+" 次）…":"連線到房間 "+net.code+"…");
+  whenGuestPeerOpen(function(){
+    if(attempt!==net.attemptId||net.intentionalLeave||net.denied)return;
+    if(connQC.joinT0&&connQC.peerMs==null)
+      connQC.peerMs=Math.round(performance.now()-connQC.joinT0);
+    joinProgress("連線服務就緒，尋找房主…",48);
+    var conn;
+    try{conn=net.guestPeer.connect("muse-sixes-"+net.code.toLowerCase(),{reliable:true})}
+    catch(e){scheduleRetry("連線失敗，快速重試中…",true);return}
     net.hostConn=conn;
-    conn.on("open",function(){conn.send({type:"hello",view:net.view,token:net.token,
-      slot:net.wantSlot,name:net.joinName,password:net.joinPassword,
-      ready:mySlot>=0?!!net.ready[mySlot]:false})});
+    var opened=false;
+    clearTimeout(net.attemptT);
+    net.attemptT=setTimeout(function(){
+      if(opened||attempt!==net.attemptId||net.intentionalLeave||net.denied)return;
+      try{conn.close()}catch(e){}
+      scheduleRetry("連線逾時，快速重試中…",true);
+    },2600);
+    conn.on("open",function(){
+      if(attempt!==net.attemptId)return;
+      opened=true;clearTimeout(net.attemptT);net.retryN=0;
+      if(connQC.joinT0)connQC.connMs=Math.round(performance.now()-connQC.joinT0);
+      joinProgress("通道建立，加入房間中…",82);
+      conn.send({type:"hello",view:net.view,token:net.token,
+        slot:net.wantSlot,name:net.joinName,password:net.joinPassword,
+        ready:mySlot>=0?!!net.ready[mySlot]:false})});
     conn.on("data",guestOnData);
-    conn.on("close",guestLost);conn.on("error",guestLost);
-  });
-  net.peer.on("error",function(err){
-    if(net.intentionalLeave||net.denied)return;
-    if(err&&err.type==="peer-unavailable"){
-      $("joinmsg").textContent="找不到房間 "+net.code+"：請確認房主已創建房間、房間碼正確。";
-      if(roomState.active)scheduleRetry("找不到房主，自動重連中…");
-    }else if(roomState.active)scheduleRetry("連線異常，自動重連中…");
+    conn.on("close",function(){if(attempt===net.attemptId&&opened)guestLost()});
+    conn.on("error",function(){if(attempt===net.attemptId&&opened)guestLost()});
   });
 }
-function scheduleRetry(msg){
+function scheduleRetry(msg,fast){
   if(net.intentionalLeave||net.denied)return;
   setPadStatus(msg+"（席位保留中，請勿關閉畫面）");renderConn();
   if($("roomStatus"))$("roomStatus").textContent=msg+" · 席位保留中";
+  if(connQC.joinT0)joinProgress(msg,Math.min(92,14+(performance.now()-connQC.joinT0)/38));
   clearTimeout(net.retryT);
-  net.retryT=setTimeout(function(){if(!isHost&&roomState.active)connectGuest()},2400);
+  net.retryN=(net.retryN||0)+1;
+  var delay=fast?Math.min(500+net.retryN*350,2200):1200;
+  net.retryT=setTimeout(function(){if(!isHost&&roomState.active)connectGuest()},delay);
 }
 function guestLost(){
   if(isHost||net.intentionalLeave||net.denied)return;
@@ -7122,21 +7483,22 @@ function guestOnData(msg){
   if(!msg)return;
   if(msg.type==="full"){$("joinmsg").textContent=msg.text||"玩家席位已滿，可改觀戰加入。";return}
   if(msg.type==="denied"){
-    net.denied=true;clearTimeout(net.retryT);
+    net.denied=true;clearTimeout(net.retryT);clearTimeout(net.attemptT);
+    joinProgressStop(false);
     $("joinmsg").textContent=msg.text||"無法加入這個房間。";
     toast(msg.text||"無法加入房間");
     roomState.active=false;openJoin();return;
   }
   if(msg.type==="kicked"){
-    net.denied=true;net.intentionalLeave=true;clearTimeout(net.retryT);
-    try{if(net.peer)net.peer.destroy()}catch(e){}
+    net.denied=true;net.intentionalLeave=true;clearTimeout(net.retryT);clearTimeout(net.attemptT);
+    joinProgressStop(false);destroyGuestPeer();destroyHostPeer();prewarmPeers();
     roomState.active=false;mode=null;isHost=true;
     closeOverlays();showScreen(settings.division?"menu":"division");
     toast(msg.text||"你已被房主移出房間");return;
   }
   if(msg.type==="dissolved"){
-    net.intentionalLeave=true;clearTimeout(net.retryT);
-    try{if(net.peer)net.peer.destroy()}catch(e){}
+    net.intentionalLeave=true;clearTimeout(net.retryT);clearTimeout(net.attemptT);
+    joinProgressStop(false);destroyGuestPeer();destroyHostPeer();prewarmPeers();
     roomState.active=false;mode=null;isHost=true;
     closeOverlays();showScreen(settings.division?"menu":"division");
     toast(msg.text||"房主已解散房間");return;
@@ -7188,9 +7550,19 @@ function guestOnData(msg){
     roomState.active=true;roomState.code=net.code;
     if(msg.activity==="pk")enterRoomPkGuest(msg.pk);
     else enterRoomActivity(msg.activity||roomState.activity||"lobby");
-    toast(msg.reconnected?"↩️ 已重連，恢復原席位與 READY 狀態":
+    var joinSec="";
+    if(connQC.joinT0){
+      connQC.welcomeMs=Math.round(performance.now()-connQC.joinT0);
+      connQC.lastJoinSec=connQC.welcomeMs/1000;
+      connQC.history.push({sec:connQC.lastJoinSec,attempts:connQC.attempts,
+        peerMs:connQC.peerMs,connMs:connQC.connMs,at:new Date().toISOString()});
+      joinSec="（連線 "+connQC.lastJoinSec.toFixed(1)+" 秒）";
+      connQC.joinT0=0;
+    }
+    joinProgressStop(true);
+    toast((msg.reconnected?"↩️ 已重連，恢復原席位與 READY 狀態":
       msg.spectate?"已加入觀戰席 · "+divLabel():
-      "已加入 P"+(mySlot+1)+"（"+TEAM_NAME[mySlot]+"）· "+divLabel()+" · 請按 READY");
+      "已加入 P"+(mySlot+1)+"（"+TEAM_NAME[mySlot]+"）· "+divLabel()+" · 請按 READY")+joinSec);
     renderConn();return;
   }
   if(msg.type==="state")applySnapshot(msg);
@@ -7545,7 +7917,7 @@ function startMode(m){
   $("roomcode").textContent=preRoom?net.code:"------";
   $("lobbymsg").textContent=preRoom?"房間已開啟，等待手機掃 QR 加入…":"建立房間中…";
   renderSlots();renderConn();syncHud(G);
-  if(!preRoom)hostRoom();
+  if(!preRoom){net.hosting=true;destroyGuestPeer();hostRoom();}
   var want=wantedSlots();
   if(preRoom&&want.length&&want.every(function(sl){return !!net.conns[sl]})){
     toast("成員已連線，直接開賽");beginMatch();tryFullscreen()}
@@ -7622,10 +7994,12 @@ function quitToMenu(){
     openRoomLobby();
     return;
   }
-  clearTimeout(net.retryT);
-  try{if(net.peer)net.peer.destroy()}catch(e){}
-  net.peer=null;net.conns={};net.spectators=[];net.hostConn=null;
+  clearTimeout(net.retryT);clearTimeout(net.attemptT);
+  joinProgressStop(false);
+  destroyGuestPeer();destroyHostPeer();net.code="";
+  net.conns={};net.spectators=[];net.hostConn=null;
   mode=null;window.__vsRoomMode=null;isHost=true;started=false;paused=false;G=null;S=null;setCoachBar(false);
+  prewarmPeers();
   document.body.classList.remove("bigscreen");
   $("btnPause").style.display="";
   // restore pad element to game stage if it was moved
@@ -9675,7 +10049,7 @@ function ensureVsRoom(m){
   isHost=true;window.__vsRoomMode=m;
   ensureRoomState(m);
   roomState.mode=m;roomState.code=net.code||roomState.code;
-  if(!net.peer)hostRoom(!!net.code);
+  armHostRoom(true);
   roomState.code=net.code;
 }
 function destroyVsRoom(){
@@ -9746,6 +10120,7 @@ function updateQrPanel(){
   ensureVsRoom(m);
   syncStartGate();
 }
+prewarmPeers();
 /* scan-to-join: ?room=123456&role=pad|field&slot=0|1 */
 (function autoJoinFromQr(){
   var q;
@@ -9758,7 +10133,7 @@ function updateQrPanel(){
   net.wantSlot=(slot===0||slot===1)?slot:undefined;
   openJoin();
   $("joinmsg").textContent="掃碼加入房間 "+room+" 中…";
-  setTimeout(function(){joinRoom(room,role)},350);
+  joinRoom(room,role);
 })();
 
 
@@ -9792,6 +10167,8 @@ function renderQc(){
   var saved=fbLoad(),last=saved[saved.length-1];
   $("qcReplay").textContent=QC.rematch+" 次再戰"+(last&&last.ratings&&last.ratings.replay?" · 意願 "+last.ratings.replay+"/5":"");
   $("qcMatches").textContent=QC.matches;
+  var cq=window.__connQC;
+  $("qcConn").textContent=cq&&cq.lastJoinSec!=null?cq.lastJoinSec.toFixed(1)+" 秒":"—";
   $("fbMsg").textContent=saved.length?"已存 "+saved.length+" 筆回饋（這台裝置），可匯出 JSON。":"尚未儲存回饋。";
 }
 var fbRole="新手",fbRatings={fun:0,control:0,visual:0,rules:0,replay:0};
