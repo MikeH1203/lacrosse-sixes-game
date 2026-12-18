@@ -1590,24 +1590,50 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
 #btnLobbyStart:disabled{opacity:.55;filter:grayscale(.5);cursor:not-allowed}
 
 /* ===== full room lobby (shared connection across main / PK / coach) ===== */
-.roomFabRow{position:absolute;z-index:4;left:50%;bottom:max(18px,env(safe-area-inset-bottom));
-  transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.roomFabRow .joinFab{position:static;transform:none}
+/* Home room actions live in their own reserved bottom bar: the hero split
+   ends above it, so the buttons can never cover the players, division
+   titles, or the 選擇男子賽／選擇女子賽 CTAs. */
+#divisionScreen{--roomBarH:76px}
+#divisionScreen .divSplit{bottom:calc(var(--roomBarH) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#divisionScreen .divInfo{bottom:clamp(26px,4.5vh,40px)}
+.roomFabRow{position:absolute;z-index:4;left:0;right:0;bottom:0;
+  height:calc(var(--roomBarH) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  padding:0 20px max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  background:linear-gradient(180deg,rgba(8,18,32,.94),rgba(4,9,17,.98));
+  border-top:1px solid rgba(255,255,255,.14);
+  box-shadow:0 -14px 34px rgba(0,0,0,.38);backdrop-filter:blur(14px)}
+.roomFabLbl{margin-right:8px;font-size:12px;font-weight:900;letter-spacing:.3em;
+  color:var(--muted);white-space:nowrap}
+.roomFabRow .joinFab{position:static;left:auto;right:auto;top:auto;bottom:auto;transform:none;
+  flex:0 1 176px;height:44px;min-height:44px;padding:0 20px;
+  display:inline-flex;align-items:center;justify-content:center;text-align:center;
+  font-size:15px;letter-spacing:.1em;white-space:nowrap;
+  box-shadow:0 8px 20px rgba(0,0,0,.35);transition:transform .15s,filter .15s}
 .roomFabRow .joinFab:active{transform:scale(.96)}
+@media(hover:hover){.roomFabRow .joinFab:hover{transform:translateY(-1px);filter:brightness(1.08)}}
 #createFromDiv{background:linear-gradient(160deg,#ffc94d,#f59e0b);color:#241a02;border-color:#ffe1a1}
-.roomFabRow{width:min(760px,94vw);gap:12px}
-.roomFabRow .joinFab{flex:1;min-height:64px;padding:16px 22px;font-size:19px;letter-spacing:.06em;
-  display:inline-flex;align-items:center;justify-content:center;text-align:center}
-#joinFromDiv{background:rgba(5,13,24,.82);color:#fff;border-color:rgba(255,255,255,.55)}
+#joinFromDiv{background:rgba(255,255,255,.07);color:#fff;border-color:rgba(255,255,255,.38)}
 @media(orientation:portrait){
-  .roomFabRow{bottom:max(calc(var(--bottom-padding,0px) + 14px),14px);width:94vw}
-  .roomFabRow .joinFab{position:static;left:auto;right:auto;top:auto;bottom:auto;transform:none;
-    height:58px;min-height:58px;padding:10px 8px;font-size:18px;white-space:nowrap}
-  .divCard.women .divInfo{bottom:max(calc(var(--bottom-padding,0px) + 86px),150px)}
+  #divisionScreen{--roomBarH:70px}
+  .roomFabRow{padding-left:16px;padding-right:16px}
+  .roomFabLbl{display:none}
+  .roomFabRow .joinFab{flex:1 1 0;max-width:220px;height:46px;min-height:46px;
+    padding:0 10px;font-size:15.5px}
+  #divisionScreen .divInfo{bottom:16px}
+  #divisionScreen .divCard.men .divInfo{bottom:42px}
+  #divisionScreen .divCard.women .divInfo{bottom:16px}
+  #divisionScreen .heroTitle{top:calc((100% - var(--roomBarH)) / 2)}
 }
-body.forceLand .roomFabRow .joinFab{position:static;left:auto;right:auto;top:auto;bottom:auto;transform:none}
-@media(max-height:480px){.roomFabRow .joinFab{min-height:54px;font-size:17px;padding:11px 16px}
-  .divInfo{bottom:72px}}
+@media(max-height:480px){
+  #divisionScreen{--roomBarH:60px}
+  .roomFabRow .joinFab{flex-basis:152px;height:40px;min-height:40px;padding:0 14px;font-size:14px}
+  #divisionScreen .divInfo{bottom:18px}
+}
+body.forceLand #divisionScreen{--roomBarH:62px}
+body.forceLand .roomFabRow .joinFab{position:static;left:auto;right:auto;top:auto;bottom:auto;
+  transform:none;flex-basis:152px;height:40px;min-height:40px;padding:0 14px;font-size:14px}
+body.forceLand #divisionScreen .divInfo{bottom:20px}
 .roomSheet{width:min(1120px,98vw);max-height:97dvh;overflow:auto}
 .roomFooter{position:sticky;bottom:-16px;z-index:3;padding:10px 0 14px;
   background:linear-gradient(180deg,rgba(7,17,31,0),rgba(7,17,31,.96) 28%)}
@@ -1926,6 +1952,7 @@ body.forceLand .bcName{font-size:27px}
       <p>WORLD LACROSSE SIXES · 6 對 6</p>
     </div></header>
     <div class="roomFabRow">
+      <span class="roomFabLbl" aria-hidden="true">連線房間</span>
       <button class="joinFab" id="createFromDiv">創建房間</button>
       <button class="joinFab" id="joinFromDiv" title="輸入房間碼加入">加入房間</button>
     </div>
