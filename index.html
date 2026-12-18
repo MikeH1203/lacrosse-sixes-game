@@ -1968,6 +1968,237 @@ body.forceLand .bcName{font-size:27px}
   clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%)}
 .crGenerate:active{filter:brightness(1.12)}
 @media(max-width:700px){.crGenerate{flex:1 1 100%;order:-1}.createSummary{flex:1 1 100%}}
+
+/* ===== viewport engine + pad field view (landscape / resize fix) =====
+   Stage size is driven by JS from visualViewport (--vvw/--vvh px), not dv
+   units: iOS Safari dvh/dvw can stay stale across rotation and the old
+   fixed 76px reserve cropped the rotated stage with a black strip.
+   --hostBottom is only the host tab-bar inset when the shell reports one. */
+:root{--vvw:100dvw;--vvh:100dvh;--hostBottom:0px}
+html,body{height:var(--vvh)}
+body{position:fixed;left:0;top:0;width:var(--vvw)}
+#app{width:var(--vvw);height:var(--vvh)}
+body.forceLand #app,body.forceLand .overlay{
+  width:calc(var(--vvh) - var(--hostBottom));height:var(--vvw);
+  transform:translateX(var(--vvw)) rotate(90deg)}
+body.forceLand.flip #app,body.forceLand.flip .overlay{
+  transform:translateY(calc(var(--vvh) - var(--hostBottom))) rotate(-90deg)}
+body.forceLand .sheet{width:min(560px,calc(var(--vvh)*.96));max-height:calc(var(--vvw)*.96)}
+body.forceLand .rulesSheet,body.forceLand .coachSheet,body.forceLand .pauseSheet{
+  width:min(1220px,calc(var(--vvh)*.98));max-height:calc(var(--vvw)*.97)}
+body.forceLand #toast{max-width:calc(var(--vvh)*.62)}
+body.forceLand #hint{max-width:calc(var(--vvh)*.40)}
+body.forceLand #banner{max-width:calc(var(--vvh)*.52)}
+/* force-land chips: top corners, clear of hint / padwho at bottom centre */
+body.forceLand #landChip,body.forceLand #landFlip{
+  top:42px;bottom:auto;min-height:30px;padding:0 11px;font-size:11px;opacity:.9}
+body.forceLand #landChip{left:8px;right:auto}
+body.forceLand #landFlip{right:8px;left:auto}
+#stage{width:100%;height:100%;min-width:0}
+#padslot{position:absolute;inset:0}
+/* phone controller with synced field: toggle + translucent thumb controls */
+#btnPadView{display:none}
+body.padField #btnPadView{display:block;background:rgba(255,201,77,.92);color:#241a02;font-weight:900}
+#btnPadField{background:rgba(255,201,77,.92);color:#241a02;font-weight:900}
+body.padField #btnKeys{display:none}
+body.padField #stickbase{opacity:.95}
+body.padField .pbtn{opacity:.94}
+body.padField #btnSprint,body.padField #btnDodge{opacity:.92}
+@media(orientation:landscape){
+  #hud{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+}
+/* pure-pad top bar stays one slim row in landscape: pad stage keeps height */
+@media(max-height:500px){
+  #padonly .top{flex-wrap:nowrap;overflow:hidden;gap:6px;
+    padding:6px max(10px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left))}
+  #padonly .who{font-size:16px;white-space:nowrap}
+  #padonly .stat{font-size:11.5px;padding:4px 8px;white-space:nowrap}
+  #padonly .hudbtn{min-height:30px;padding:0 9px;font-size:11.5px;white-space:nowrap}
+  #btnStrength2{display:none}
+}
+body.forceLand #padonly .top{flex-wrap:nowrap;overflow:hidden;gap:6px;padding:6px 10px}
+body.forceLand #padonly .who{font-size:16px;white-space:nowrap}
+body.forceLand #padonly .stat{font-size:11.5px;padding:4px 8px;white-space:nowrap}
+body.forceLand #padonly .hudbtn{min-height:30px;padding:0 9px;font-size:11.5px;white-space:nowrap}
+body.forceLand #btnStrength2{display:none}
+/* narrow / resized windows: HUD sheds secondary chrome instead of cropping */
+@media(max-width:720px){
+  #conn{display:none}
+  #btnKeys{display:none}
+  #banner{max-width:64%}
+  #hint{max-width:52vw}
+}
+
+/* in-stage overlays size from the rotated stage, not the portrait viewport */
+body.forceLand .tutBox{width:min(860px,calc(var(--vvh)*.97));
+  max-height:calc(var(--vvw)*.96);padding:14px 18px}
+body.forceLand .tutBox h3{font-size:20px;margin-bottom:8px}
+body.forceLand .tutStep{padding:10px 6px}
+body.forceLand .tutStep .ic{font-size:26px}
+body.forceLand .tutStep b{font-size:14px}
+body.forceLand .tutStep span{font-size:11.5px}
+body.forceLand .tutBar{margin:10px 0 8px}
+body.forceLand #lobby .box{width:min(620px,calc(var(--vvh)*.96))}
+@media(max-height:500px){
+  .tutBox{padding:14px 18px}
+  .tutBox h3{font-size:20px;margin-bottom:8px}
+  .tutStep{padding:10px 6px}
+  .tutStep .ic{font-size:26px}
+  .tutStep b{font-size:14px}
+  .tutStep span{font-size:11.5px}
+  .tutBar{margin:10px 0 8px}
+}
+
+/* long-press must never select text or pop the iOS callout during play */
+html,body,*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+#app,#stage,#miniStage,#padonly,#pad,#cv,#miniCv{touch-action:none}
+img,canvas{-webkit-user-drag:none}
+
+/* ===== broadcast polish: HUD / pad / banner / sheets (sports-game grade) ===== */
+.scorebug{background:linear-gradient(180deg,rgba(10,22,40,.92),rgba(4,10,20,.94));
+  border:1px solid rgba(255,255,255,.22);border-radius:10px;overflow:hidden;
+  box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18);
+  backdrop-filter:blur(10px) saturate(1.3)}
+.sbTeam{position:relative}
+.sbTeam.blue{background:linear-gradient(160deg,rgba(47,123,255,.95),rgba(10,52,140,.95))}
+.sbTeam.red{background:linear-gradient(160deg,rgba(255,59,48,.95),rgba(140,16,24,.95))}
+.sbTeam .sc{font-variant-numeric:tabular-nums;text-shadow:0 2px 10px rgba(0,0,0,.55)}
+.sbClock,.sbShot{background:linear-gradient(180deg,rgba(16,30,52,.95),rgba(5,12,24,.95))}
+.sbClock .t,.sbShot .t{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.sbShot.warn{background:linear-gradient(180deg,rgba(120,10,22,.95),rgba(70,4,14,.95))}
+.sbShot.warn .t{color:#ffd7db}
+.possDot{box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.possDot.on{background:#ffe066;box-shadow:0 0 10px 2px rgba(255,224,102,.85)}
+.hudbtn{background:linear-gradient(180deg,rgba(22,40,66,.82),rgba(6,14,28,.82));
+  border:1px solid rgba(255,255,255,.24);border-radius:9px;
+  box-shadow:0 8px 20px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16);
+  backdrop-filter:blur(10px) saturate(1.3);transition:transform .12s,filter .12s}
+.hudbtn:active{transform:scale(.93);filter:brightness(1.35)}
+/* touch pad: glass + metallic nub, readable over the field */
+#stickbase{background:
+  radial-gradient(circle at 50% 38%,rgba(255,255,255,.20),rgba(6,16,28,.42) 62%,rgba(3,8,18,.62)),
+  conic-gradient(from 45deg,rgba(255,255,255,.10) 0 2deg,transparent 2deg 88deg,
+    rgba(255,255,255,.10) 88deg 90deg,transparent 90deg 178deg,
+    rgba(255,255,255,.10) 178deg 180deg,transparent 180deg 268deg,
+    rgba(255,255,255,.10) 268deg 270deg,transparent 270deg);
+  border:2px solid rgba(255,255,255,.42);
+  box-shadow:0 22px 48px rgba(0,0,0,.55),inset 0 0 0 10px rgba(255,255,255,.05),
+    inset 0 2px 6px rgba(255,255,255,.25);
+  backdrop-filter:blur(8px) saturate(1.35)}
+#sticknub{background:radial-gradient(circle at 34% 28%,#ffffff,#dbe7f4 42%,#93a9c2 78%,#647d99);
+  box-shadow:0 12px 26px rgba(0,0,0,.6),inset 0 -7px 13px rgba(20,40,70,.42),
+    inset 0 3px 5px rgba(255,255,255,.85)}
+.pbtn{border:2px solid rgba(255,255,255,.62);
+  box-shadow:0 16px 34px rgba(0,0,0,.52),inset 0 2px 7px rgba(255,255,255,.55),
+    inset 0 -10px 18px rgba(0,0,0,.34),inset 0 0 0 5px rgba(255,255,255,.10);
+  backdrop-filter:blur(7px) saturate(1.4);text-shadow:0 1px 5px rgba(0,0,0,.55);
+  transition:transform .09s,filter .09s}
+.pbtn:active,.pbtn.held{transform:scale(.90);filter:brightness(1.45) saturate(1.2)}
+#btnSprint,#btnDodge{box-shadow:0 14px 30px rgba(0,0,0,.5),
+  inset 0 1px 0 rgba(255,255,255,.35),inset 0 -8px 14px rgba(0,0,0,.30);
+  backdrop-filter:blur(9px) saturate(1.35)}
+#btnSprint.held,#btnDodge.held{transform:scale(.93)}
+/* banner: broadcast slam-in */
+#banner{background:linear-gradient(100deg,rgba(5,13,24,.94),rgba(16,34,60,.92) 55%,rgba(5,13,24,.94));
+  border:1px solid rgba(255,201,77,.55);border-left:6px solid var(--gold);
+  box-shadow:0 22px 54px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.20);
+  backdrop-filter:blur(10px) saturate(1.3);letter-spacing:.05em}
+#banner.show{animation:bannerSlam .38s cubic-bezier(.16,1.2,.3,1)}
+#banner.goal{border-left-color:#35d07f;border-color:rgba(53,208,127,.65)}
+@keyframes bannerSlam{0%{opacity:0;transform:translate(-50%,-14px) skewX(-6deg) scale(1.14)}
+  60%{opacity:1;transform:translate(-50%,2px) skewX(-6deg) scale(.985)}
+  100%{opacity:1;transform:translate(-50%,0) skewX(-6deg) scale(1)}}
+#hint,#commentary,#clearbox{backdrop-filter:blur(9px) saturate(1.3);
+  box-shadow:0 12px 30px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.14)}
+/* mini / PK broadcast chrome */
+.miniBug{background:linear-gradient(180deg,rgba(10,22,40,.92),rgba(4,10,20,.94));
+  border:1px solid rgba(255,255,255,.24);
+  box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18);
+  backdrop-filter:blur(10px) saturate(1.3)}
+.miniBug .t{font-variant-numeric:tabular-nums}
+#miniMsg{background:linear-gradient(100deg,rgba(5,13,24,.94),rgba(16,34,60,.92) 55%,rgba(5,13,24,.94));
+  border:1px solid rgba(255,201,77,.55);border-left:6px solid var(--gold);
+  box-shadow:0 22px 54px rgba(0,0,0,.62);backdrop-filter:blur(10px) saturate(1.3)}
+#miniMsg.show{animation:bannerSlam .38s cubic-bezier(.16,1.2,.3,1)}
+#miniHint{background:rgba(5,13,24,.78);border:1px solid rgba(255,255,255,.20);
+  box-shadow:0 12px 30px rgba(0,0,0,.48);backdrop-filter:blur(9px) saturate(1.3)}
+#miniBtns button{box-shadow:0 14px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.35);
+  transition:transform .12s,filter .12s}
+#miniBtns button:active{transform:scale(.94);filter:brightness(1.25)}
+/* sheets + primary actions: glass arena panels, not forms */
+.sheet{background:linear-gradient(165deg,rgba(17,33,56,.96),rgba(6,13,26,.97) 60%,rgba(8,20,18,.97));
+  border:1px solid rgba(255,255,255,.20);
+  box-shadow:0 34px 90px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,255,255,.16)}
+.bigBtn{background:linear-gradient(160deg,#ffe08a,#ffc94d 45%,#f59e0b);color:#241a02;
+  box-shadow:0 16px 38px rgba(245,158,11,.38),inset 0 1px 0 rgba(255,255,255,.75),
+    inset 0 -8px 16px rgba(146,64,14,.35);transition:transform .12s,filter .12s}
+.bigBtn:active{transform:scale(.95);filter:brightness(1.12)}
+.ghostBtn{box-shadow:inset 0 1px 0 rgba(255,255,255,.16);transition:transform .12s,filter .12s}
+.ghostBtn:active{transform:scale(.95);filter:brightness(1.3)}
+.seg button{transition:transform .12s,background .15s,color .15s}
+.seg button.on{background:linear-gradient(160deg,#ffe08a,#ffc94d 55%,#f59e0b);
+  box-shadow:0 8px 22px rgba(245,158,11,.35),inset 0 1px 0 rgba(255,255,255,.7)}
+#toast{background:linear-gradient(180deg,rgba(14,28,50,.96),rgba(5,12,24,.96));
+  box-shadow:0 18px 44px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.18);
+  backdrop-filter:blur(10px) saturate(1.3)}
+@media(prefers-reduced-motion:reduce){
+  #banner.show,#miniMsg.show{animation:none}
+}
+
+/* tutorial fits one landscape screen: no scroll, skip button always visible */
+body.forceLand .tutBox{padding:10px 14px}
+body.forceLand .tutBox h3{font-size:17px;margin-bottom:4px}
+body.forceLand .tutLead{display:none}
+body.forceLand .tutStep{padding:8px 6px}
+body.forceLand .tutStep .ic{display:none}
+body.forceLand .tutStep b{font-size:13.5px}
+body.forceLand .tutStep span{font-size:11px;line-height:1.45}
+body.forceLand .tutBar{margin:6px 0}
+body.forceLand #btnTutSkip{min-height:44px}
+@media(max-height:500px){
+  .tutBox{padding:10px 14px}
+  .tutBox h3{font-size:17px;margin-bottom:4px}
+  .tutLead{display:none}
+  .tutStep{padding:8px 6px}
+  .tutStep .ic{display:none}
+  .tutStep b{font-size:13.5px}
+  .tutStep span{font-size:11px;line-height:1.45}
+  .tutBar{margin:6px 0}
+  #btnTutSkip{min-height:44px}
+}
+
+/* rotated stage is landscape-wide even when the viewport is portrait:
+   undo the narrow-viewport single-column collapse inside it */
+body.forceLand .tutGoal{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
+body.forceLand .tutGoal div{padding:7px 9px;font-size:11.5px;line-height:1.4}
+body.forceLand .tutGoal b{font-size:13px}
+body.forceLand .keyGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:4px}
+body.forceLand .keyRow{padding:6px 8px;gap:6px;border-radius:10px;font-size:12px}
+body.forceLand .keyRow .keys{min-width:0;font-size:11.5px}
+body.forceLand .keyRow small{font-size:10px;line-height:1.3}
+@media(max-height:500px) and (orientation:landscape){
+  .tutGoal{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:8px}
+  .tutGoal div{padding:7px 9px;font-size:11.5px;line-height:1.4}
+  .tutGoal b{font-size:13px}
+  .keyGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:4px}
+  .keyRow{padding:6px 8px;gap:6px;border-radius:10px;font-size:12px}
+  .keyRow .keys{min-width:0;font-size:11.5px}
+  .keyRow small{font-size:10px;line-height:1.3}
+}
+
+/* rotated stage: undo narrow-viewport grid collapses (stage is landscape) */
+body.forceLand .pauseGrid,body.forceLand .coachGrid{
+  grid-template-columns:minmax(300px,1.05fr) minmax(300px,.95fr)}
+body.forceLand .scenGrid{grid-template-columns:repeat(4,1fr)}
+body.forceLand .miniCards{grid-template-columns:repeat(4,1fr)}
+body.forceLand .tacDiagram svg{max-height:calc(var(--vvw)*.40);width:auto;max-width:100%;
+  display:block;margin:0 auto}
+body.forceLand .pauseSheet{padding:14px 18px}
+body.forceLand .sheetHead h3{font-size:20px}
+@media(max-height:500px) and (orientation:landscape){
+  .tacDiagram svg{max-height:38dvh;width:auto;max-width:100%;display:block;margin:0 auto}
+}
 </style>
 </head>
 <body>
@@ -2128,6 +2359,7 @@ body.forceLand .bcName{font-size:27px}
           <button class="hudbtn" id="btnPad">手柄</button>
           <button class="hudbtn" id="btnKeys">操作</button>
           <button class="hudbtn" id="btnTactic">戰術</button>
+          <button class="hudbtn" id="btnPadView">純手柄</button>
           <button class="hudbtn" id="btnRoom">房間</button>
           <button class="hudbtn" id="btnPause">暫停</button>
           <button class="hudbtn" id="btnQuit">回選單</button>
@@ -2284,6 +2516,7 @@ body.forceLand .bcName{font-size:27px}
       <span class="who" id="padwho2">手柄</span>
       <span class="stat" id="padscore"></span>
       <span class="stat" id="padstat">連線中…</span>
+      <button class="hudbtn" id="btnPadField">畫面＋手柄</button>
       <button class="hudbtn" id="btnTactic2">戰術</button>
       <button class="hudbtn" id="btnStrength2">隊友強度：一般</button>
       <button class="hudbtn" id="btnTilt2">體感：關</button>
@@ -2925,6 +3158,7 @@ var tutorialSeen=false,tutTimer=null,currentPadEl=null,joinCodeStr="",lastRemote
 function divLabel(){return settings.division==="women"?"女子賽":"男子賽"}
 function isWomen(){return settings.division==="women"}
 var mode=null;            // phone1 phone2 host1 host2 guest-field guest-pad
+var padShowField=true;    // guest-pad: synced field + pad (default) vs pure pad
 var isHost=true, mySlot=0; // slot 0=P1 blue, 1=P2 red
 var humanSlots=[0];       // slots controlled by a human (local or remote)
 var paused=false, started=false;
@@ -3322,7 +3556,7 @@ function goalScored(g,team){
   var newLeader=g.score[0]===g.score[1]?0:(g.score[0]>g.score[1]?1:-1);
   if(newLeader!==0){if(g.lastLeader&&g.lastLeader!==newLeader)g.leadChanges=(g.leadChanges||0)+1;
     g.lastLeader=newLeader}
-  g.lastEventT=g.time;crowdSwell(.7+(g.heat||0)*.6);
+  g.lastEventT=g.time;crowdSwell(.7+(g.heat||0)*.6);if(typeof goalHorn==="function")goalHorn();
   var agc=attackGoal(team);triggerCloseup(agc.x,0,1.15,2.35);beep(660,.15);setTimeout(function(){beep(990,.25)},140);
   if(g.golden){endGame(g,team);return}
   var close=Math.abs(g.score[0]-g.score[1])<=1;
@@ -3464,6 +3698,7 @@ function doShoot(g,p,inp,isAI,power){
   if(p.recvT>0&&humanSlots.indexOf(p.team)>=0)
     showBanner(g,"Quick Stick 快速射門！","接傳球立刻出手，守門員來不及反應",.9);
   g.ball.state="shot";g.ball.holder=null;g.ball.target=null;g.ball.kind="shot";
+  if(typeof shotWhoosh==="function")shotWhoosh();
   g.ball.fromTeam=p.team;g.ball.shotOnGoal=false;g.ball.saveChecked=false;g.ball.age=0;
   g.ball.validShot=axOf(p)<GOAL_X; /* above GLE only */
   g.ball.shooterIdx=p.idx;g.ball.shooterHuman=!isAI&&isHumanControlled(g,p);g.ball.shotQ=shotQuality(g,p);g.ball._hotResolved=false;
@@ -4681,10 +4916,10 @@ var cv=$("cv"),ctx=cv.getContext("2d");
 var cvDpr=1;
 function fitCanvas(){
   var dpr=Math.min(window.devicePixelRatio||1,perfTier>=2?1:perfTier===1?1.25:1.65);
-  var stage=$("stage"),r=stage?stage.getBoundingClientRect():null;
-  var w=cv.clientWidth||(r&&r.width)||window.innerWidth;
-  var h=cv.clientHeight||(r&&r.height)||window.innerHeight;
-  if(w<50||h<50)return;
+  /* clientWidth/Height are the stage-local size even when the stage is
+     CSS-rotated (forceLand); bounding rect would report swapped axes. */
+  var w=cv.clientWidth,h=cv.clientHeight;
+  if(!w||!h||w<50||h<50)return;
   /* cap backing-store pixels: huge canvases on old laptop GPUs can
      composite as a black rectangle while DOM HUD still paints */
   while(w*h*dpr*dpr>2600000&&dpr>.6)dpr-=.1;
@@ -4726,7 +4961,13 @@ function drawFieldWorld(c,X,Y,scale,vis){
     if(Math.abs(cp.x)<38.4&&Math.abs(cp.y)<21.4)continue;   // inside boards
     c.fillStyle=cp.c;c.fillRect(X(cp.x),Y(cp.y),ps,ps)}
   // advertising boards ring (1.7m apron, then 1.4m boards)
-  c.fillStyle="#0d2b52";rect(-38.1,-21.1,38.1,21.1);
+  var boardG=c.createLinearGradient(0,Y(-21.1),0,Y(21.1));
+  boardG.addColorStop(0,"#123a6e");boardG.addColorStop(.5,"#0d2b52");
+  boardG.addColorStop(1,"#081f42");
+  c.fillStyle=boardG;rect(-38.1,-21.1,38.1,21.1);
+  c.fillStyle="rgba(255,201,77,.85)";
+  rect(-38.1,-21.1,38.1,-20.92);rect(-38.1,20.92,38.1,21.1);
+  rect(-38.1,-21.1,-37.92,21.1);rect(37.92,-21.1,38.1,21.1);
   c.fillStyle="rgba(255,255,255,.92)";c.textAlign="center";c.textBaseline="middle";
   c.font="900 "+(scale*.78)+"px 'Noto Sans TC',sans-serif";
   var boardTxt="SIXES · 袋棍球六人制";
@@ -4745,6 +4986,12 @@ function drawFieldWorld(c,X,Y,scale,vis){
   for(var si=0;si<14;si++){
     c.fillStyle=si%2?"#327f41":"#358546";
     c.fillRect(X(-35+si*5),Y(-18),5*scale+1,36*scale)}
+  if(perfTier<2){ /* floodlight pools over the turf */
+    [[-24,-11],[24,-11],[-24,11],[24,11],[0,0]].forEach(function(lp){
+      var lg=c.createRadialGradient(X(lp[0]),Y(lp[1]),0,X(lp[0]),Y(lp[1]),17*scale);
+      lg.addColorStop(0,"rgba(255,246,205,.10)");
+      lg.addColorStop(1,"rgba(255,246,205,0)");
+      c.fillStyle=lg;c.fillRect(X(-35),Y(-18),70*scale,36*scale)});}
   var turfShade=c.createLinearGradient(0,Y(-18),0,Y(18));
   turfShade.addColorStop(0,"rgba(255,255,220,.07)");
   turfShade.addColorStop(.5,"rgba(0,0,0,0)");
@@ -4760,8 +5007,16 @@ function drawFieldWorld(c,X,Y,scale,vis){
     wg.addColorStop(0,"rgba(190,170,110,.16)");wg.addColorStop(1,"rgba(190,170,110,0)");
     c.fillStyle=wg;c.beginPath();c.arc(X(wp[0]),Y(wp[1]),wp[2]*scale,0,7);c.fill()});
   c.restore();
-  // lines painted into turf
-  c.strokeStyle="rgba(255,255,255,.88)";c.lineWidth=Math.max(1.6,scale*.10);
+  // centre mark under the draw circle
+  c.fillStyle="rgba(255,255,255,.10)";c.textAlign="center";c.textBaseline="middle";
+  c.font="900 "+(scale*2.6)+"px 'Barlow Condensed','Noto Sans TC',sans-serif";
+  c.fillText("SIXES",X(0),Y(0)+scale*.1);
+  // lines painted into turf (dark underlay first for painted depth)
+  c.strokeStyle="rgba(4,26,12,.45)";c.lineWidth=Math.max(2.4,scale*.15);
+  c.strokeRect(X(-35),Y(-18)+scale*.05,70*scale,36*scale);
+  c.beginPath();c.moveTo(X(0),Y(-18));c.lineTo(X(0),Y(18));c.stroke();
+  c.beginPath();c.arc(X(0),Y(0),DRAW_R*scale,0,7);c.stroke();
+  c.strokeStyle="rgba(255,255,255,.92)";c.lineWidth=Math.max(1.6,scale*.10);
   c.strokeRect(X(-35),Y(-18),70*scale,36*scale);
   c.beginPath();c.moveTo(X(0),Y(-18));c.lineTo(X(0),Y(18));c.stroke();
   c.beginPath();c.arc(X(0),Y(0),DRAW_R*scale,0,7);c.stroke();   // draw circle r=5m
@@ -4824,7 +5079,7 @@ function pill(ctx2,x,y,text,bg,fg,fs){
   return w;
 }
 function draw(g){
-  if(!cv.width||!cv.height||(cv.clientWidth&&Math.abs(cv.width-Math.round(cv.clientWidth*cvDpr))>2))fitCanvas();
+  if(!cv.width||!cv.height||(cv.clientWidth&&(Math.abs(cv.width-Math.round(cv.clientWidth*cvDpr))>2||Math.abs(cv.height-Math.round(cv.clientHeight*cvDpr))>2)))fitCanvas();
   var W=cv.width,H=cv.height;if(!W||!H)return;
   if(!isFinite(camX+camY+camZ+focusSX+focusSY)||camZ<=0){camInit=false;camX=camY=focusSX=focusSY=0;camZ=1;camVX=camVY=camVZ=0}
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.setLineDash([]);
@@ -5340,6 +5595,10 @@ function draw(g){
     if(fr)drawReplayPip(fr,W,H);
     if(replay.t<=0)replay.frames=null;
   }
+  if(perfTier<2){ /* broadcast vignette: edges fall off, play stays lit */
+    var vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.42,W/2,H/2,Math.max(W,H)*.78);
+    vg.addColorStop(0,"rgba(0,0,0,0)");vg.addColorStop(1,"rgba(2,6,14,.42)");
+    ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);}
   var bn=$("banner");
   var bnKey=g.bannerT>0&&g.banner?g.banner+"|"+(g.bannerSub||""):"";
   if(bnKey!==draw._bnKey){draw._bnKey=bnKey;
@@ -6485,6 +6744,31 @@ function postPing(){audioLog.push({cue:"post",at:Date.now()});window.__audioLog=
     gn.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.55);
     o.stop(ac.currentTime+.6)});}catch(e){}}
 var crowdGain=null;
+function goalHorn(){audioLog.push({cue:"horn",at:Date.now()});window.__audioLog=audioLog;
+  var ac=audioCtx();if(!ac)return;try{
+    [196,247,294].forEach(function(f){
+      var o=ac.createOscillator();o.type="sawtooth";o.frequency.value=f;
+      var fl=ac.createBiquadFilter();fl.type="lowpass";fl.frequency.value=1100;
+      var gn=ac.createGain();var t=ac.currentTime;
+      gn.gain.setValueAtTime(0,t);
+      gn.gain.linearRampToValueAtTime(.045,t+.06);
+      gn.gain.setValueAtTime(.045,t+.75);
+      gn.gain.exponentialRampToValueAtTime(.0001,t+1.25);
+      o.connect(fl);fl.connect(gn);gn.connect(masterGain);
+      o.start(t);o.stop(t+1.3)});
+  }catch(e){}}
+function uiTick(){beep(1180,.035)}
+function shotWhoosh(){var ac=audioCtx();if(!ac)return;try{
+  var dur=.22,nb=ac.createBuffer(1,Math.ceil(ac.sampleRate*dur),ac.sampleRate);
+  var ch=nb.getChannelData(0);
+  for(var i=0;i<ch.length;i++)ch[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/ch.length);
+  var ns=ac.createBufferSource();ns.buffer=nb;
+  var bp=ac.createBiquadFilter();bp.type="bandpass";bp.Q.value=1.1;
+  bp.frequency.setValueAtTime(500,ac.currentTime);
+  bp.frequency.exponentialRampToValueAtTime(2600,ac.currentTime+dur);
+  var gn=ac.createGain();gn.gain.value=.07;
+  ns.connect(bp);bp.connect(gn);gn.connect(masterGain);ns.start();
+}catch(e){}}
 function crowdSwell(level){
   audioLog.push({cue:"cheer",at:Date.now()});window.__audioLog=audioLog;
   var ac=audioCtx();if(!ac)return;
@@ -6578,8 +6862,10 @@ window.addEventListener("deviceorientation",function(e){
   if(!tiltOn||e.gamma===null||e.beta===null||!isFinite(e.gamma+e.beta))return;
   if(!tiltBase)tiltBase={g:e.gamma,b:e.beta};
   var landscape=Math.abs(window.orientation||0)===90||window.innerWidth>window.innerHeight||document.body.classList.contains("forceLand")||!!(screen.orientation&&/landscape/.test(screen.orientation.type||""));
-  var dx=landscape?(e.beta-tiltBase.b):(e.gamma-tiltBase.g);
-  var dy=landscape?(e.gamma-tiltBase.g):(e.beta-tiltBase.b);
+  var flipSign=(landscape&&(document.body.classList.contains("flip")||
+    (typeof deviceFlip==="function"&&deviceFlip())))?-1:1;
+  var dx=flipSign*(landscape?(e.beta-tiltBase.b):(e.gamma-tiltBase.g));
+  var dy=flipSign*(landscape?(e.gamma-tiltBase.g):(e.beta-tiltBase.b));
   var txT=clamp((settings.invert?-dx:dx)/settings.tiltSens,-1,1);
   var tyT=clamp(dy/settings.tiltSens,-1,1);
   if(len(txT,tyT)<.16){txT=0;tyT=0}
@@ -7132,6 +7418,19 @@ function hostOnData(conn,msg){
     }
     return;
   }
+  if(msg.type==="sync"){
+    var changed=false;
+    if(conn._slot!==undefined&&!!msg.ready!==!!conn._ready){
+      conn._ready=!!msg.ready;net.ready[conn._slot]=conn._ready;changed=true}
+    if(conn._spectate&&!!msg.ready!==!!conn._ready){
+      conn._ready=!!msg.ready;changed=true}
+    if((msg.view==="pad"||msg.view==="field")&&conn._slot!==undefined&&
+        conn._view!==msg.view){conn._view=msg.view;changed=true}
+    var snm=String(msg.name||"").trim().slice(0,12);
+    if(snm&&conn._name!==snm){conn._name=snm;changed=true}
+    if(changed){broadcastRoom();renderSlots();renderConn()}
+    return;
+  }
   if(msg.type==="rename"){
     var nm=String(msg.name||"").trim().slice(0,12);if(!nm)return;
     conn._name=nm;
@@ -7168,7 +7467,8 @@ function hostOnData(conn,msg){
     hostOnClose(conn);return;
   }
   if(msg.type==="pkChoice"&&conn._slot!==undefined){
-    if(typeof pkHostChoice==="function")pkHostChoice(conn._slot,msg.choice);
+    if(typeof pkHostChoice==="function")
+      pkHostChoice(conn._slot,msg.choice,msg.shot);
     return;
   }
   if(msg.type==="pkRematch"){
@@ -7304,6 +7604,7 @@ function serializeRoom(yourSlot,yourView){
     division:roomState.division,kits:roomState.kits.slice(),diff:roomState.diff,
     teamDiff:roomState.teamDiff.slice(),hostSlot:roomState.hostSlot,guestSlot:roomState.guestSlot,
     activity:roomState.activity,started:roomState.started,seats:seats,spectators:specs,
+    pk:roomState.activity==="pk"&&typeof pkSnapshot==="function"?pkSnapshot():null,
     invite:roomState.invite?{code:roomState.invite.code,targets:roomState.invite.targets}:null,
     yourSlot:yourSlot===undefined?mySlot:yourSlot,
     yourView:yourView===undefined?net.view:yourView,hostName:roomState.hostName};
@@ -7324,7 +7625,7 @@ function applyRoomState(r){
   if(typeof renderVs==="function")renderVs();
   renderRoomLobby();
 }
-function broadcastRoom(extra){
+function broadcastRoom(extra,quiet){
   if(!isHost||!roomState.active)return;
   syncRoomFromSettings();
   Object.keys(net.conns).forEach(function(k){
@@ -7337,10 +7638,22 @@ function broadcastRoom(extra){
     try{c.send(Object.assign({type:"roomState",room:serializeRoom(-1,"spectate"),
       activity:roomState.activity},extra||{}))}catch(e){}
   });
-  renderRoomLobby();
+  if(!quiet)renderRoomLobby();
   if(typeof updateQrStatus==="function")updateQrStatus();
   if(typeof syncStartGate==="function")syncStartGate();
 }
+/* Relay is QoS0: one-shot room/activity/settings messages can drop.
+   Host re-broadcasts room state and guests re-send ready/view/name on a
+   heartbeat, so every channel self-heals within seconds instead of
+   sticking on a stale lobby, gate, or activity. */
+setInterval(function(){
+  if(isHost&&roomState.active)broadcastRoom(null,true);
+  else if(!isHost&&net.welcomed&&net.hostConn&&net.hostConn.open){
+    try{net.hostConn.send({type:"sync",
+      ready:mySlot>=0?!!net.ready[mySlot]:!!roomState._spectatorReady,
+      view:net.view,name:net.joinName})}catch(e){}
+  }
+},5000);
 function roomInviteUrl(role,slot){
   var base=(typeof PAGES_URL!=="undefined")?PAGES_URL:"https://mikeh1203.github.io/lacrosse-sixes-game/";
   var inv=roomState.invite;
@@ -8151,12 +8464,12 @@ function guestLost(via){
   net.welcomed=false;
   if(roomState.active)scheduleRetry("⚠️ 與房主斷線，自動重連中…");
 }
-function enterRoomActivity(activity){
+function enterRoomActivity(activity,pkSnap){
   roomState.activity=activity||roomState.activity||"lobby";
   if(roomState.activity==="lobby"){openRoomLobby();return}
   $("roomOverlay").classList.remove("open");
   if(roomState.activity==="pk"){
-    if(typeof enterRoomPkGuest==="function")enterRoomPkGuest();
+    if(typeof enterRoomPkGuest==="function")enterRoomPkGuest(pkSnap);
     return;
   }
   if(mySlot<0||net.view==="spectate"){enterGuestField();return}
@@ -8166,15 +8479,17 @@ function guestOnData(msg,via){
   if(!msg)return;
   if(via&&net.welcomed&&net.transport&&via!==net.transport)return;
   if(msg.type==="full"){net.fullStop=true;
+    closeOverlays();openJoin();
     $("joinmsg").textContent=msg.text||"玩家席位已滿，可改觀戰加入。";
     joinProgressStop(false);return}
   if(msg.type==="denied"){
     net.denied=true;net.welcomed=false;stopGuestRelay();
     clearTimeout(net.retryT);clearTimeout(net.attemptT);
     joinProgressStop(false);
+    closeOverlays();openJoin();
     $("joinmsg").textContent=msg.text||"無法加入這個房間。";
     toast(msg.text||"無法加入房間");
-    roomState.active=false;openJoin();return;
+    roomState.active=false;return;
   }
   if(msg.type==="kicked"){
     net.denied=true;net.intentionalLeave=true;clearTimeout(net.retryT);clearTimeout(net.attemptT);
@@ -8192,14 +8507,26 @@ function guestOnData(msg,via){
   }
   if(msg.type==="hostChanging"){
     toast(msg.text||"房主離開，正在轉移房主…席位保留");
+    net.welcomed=false;net.retryN=0;
     scheduleRetry("房主轉移中，自動重連…");return;
+  }
+  if(msg.type==="notReady"){
+    joinProgress("房主尚未開房，等待中…",40);
+    if($("joinmsg"))$("joinmsg").textContent="房主尚未產生房間，開房後自動加入…";
+    return;
   }
   if(msg.type==="hostTransfer"){
     acceptHostTransfer(msg);return;
   }
   if(msg.type==="roomState"){
+    var prevAct=roomState.activity;
     applyRoomState(msg.room);
-    if(msg.activity&&msg.activity!==roomState.activity)enterRoomActivity(msg.activity);
+    var act=msg.activity||roomState.activity;
+    var mismatch=((act==="main"||act==="coach")&&
+        !(mode==="guest-pad"||mode==="guest-field"||mode==="guest-spectate"))||
+      (act==="pk"&&mode!=="miniplay");
+    if(act!==prevAct||mismatch)
+      enterRoomActivity(act,msg.room&&msg.room.pk);
     else renderRoomLobby();
     return;
   }
@@ -8215,14 +8542,11 @@ function guestOnData(msg,via){
     return;
   }
   if(msg.type==="pkResult"){
-    if(mini&&mini.pk){
-      mini.pk.score=msg.score.slice();mini.pk.shot=msg.shot;
-      mini.actualCell=msg.shotCell;mini.diveCell=msg.diveCell;
-      mini.outcome=msg.outcome;mini.phase="anim";mini.anim=0;mini.animDur=.8;
-      mini.feedback=(msg.outcome==="goal"?"進球！":"守門員撲出！")+
-        " 比分 "+msg.score[0]+" : "+msg.score[1];
-      syncMiniHud();
-    }
+    if(typeof pkApplyResult==="function")pkApplyResult(msg);
+    return;
+  }
+  if(msg.type==="pkAck"){
+    if(mini&&mini.pk&&msg.shot===mini.pk.shot)mini.pk.acked=true;
     return;
   }
   if(msg.type==="welcome"){
@@ -8302,6 +8626,9 @@ function applySnapshot(m){
   if(m.score[0]!==lastScore[0]||m.score[1]!==lastScore[1]){
     spawnConfetti(m.score[0]!==lastScore[0]?0:1);lastScore=m.score.slice()}
   S.score=m.score;S.quarter=m.quarter;S.clock=m.clock;S.shotClock=m.shotClock;
+  if(mode==="guest-pad")setPadStatus(null,divLabel()+" · 藍 "+m.score[0]+
+    " : "+m.score[1]+" 紅 · "+(m.ot?"延長賽":"第 "+m.quarter+" 節")+
+    " "+fmtClock(m.clock));
   S.possTeam=m.possTeam;S.clearTimer=m.clearTimer;S.banner=m.banner;
   S.bannerSub=m.bannerSub;S.bannerT=m.bannerT;S.activeIdx=m.activeIdx;
   S.over=m.over;S.ot=m.ot;S.golden=m.golden;humanSlots=m.humanSlots||humanSlots;
@@ -8418,6 +8745,8 @@ function showScreen(name){
   ["divisionScreen","menu","game","padonly","mini","miniPlay"].forEach(function(id){
     $(id).classList.toggle("active",map[name]===id)});
   document.body.classList.toggle("ingame",name==="game"||name==="pad"||name==="miniplay");
+  document.body.classList.toggle("padField",
+    mode==="guest-pad"&&padShowField&&name==="game");
   if(typeof refreshOrientation==="function")refreshOrientation();
   refreshInputChrome();
   if(name==="game"){fieldKey="";fitCanvas();setTimeout(function(){fieldKey="";fitCanvas()},60)}
@@ -8480,13 +8809,21 @@ function updateHints(){
   var key=h.text+"|"+(h.glow||[]).join(",");
   if(key===lastHintKey)return;lastHintKey=key;
   var el=$("hint");
-  if(el){el.textContent=h.text;el.classList.toggle("show",!!h.text&&mode!=="guest-pad")}
+  if(el){el.textContent=h.text;el.classList.toggle("show",!!h.text&&(mode!=="guest-pad"||padShowField))}
   if(currentPadEl)["btnShoot","btnPass","btnCheck","btnSwitch"].forEach(function(id){
     var b=currentPadEl.querySelector("#"+id);
     if(b)b.classList.toggle("glow",(h.glow||[]).indexOf(id)>=0)});
 }
+function ensurePadIn(parent){
+  var pad=$("pad");if(!pad||!parent)return;
+  if(pad.parentElement!==parent)parent.appendChild(pad);
+  if(currentPadEl!==pad||!pad.querySelector("#stickbase"))padWhoEl=buildPad(pad);
+  else padWhoEl=pad.querySelector("#padwho");
+  currentPadEl=pad;
+}
 function setPad(on,label){
-  padVisible=on;$("pad").classList.toggle("on",on);
+  padVisible=on;var pad=$("pad");
+  if(pad)pad.classList.toggle("on",on);
   if(padWhoEl&&label)padWhoEl.textContent=label;
   refreshInputChrome();
 }
@@ -8500,38 +8837,71 @@ function lockLandscape(){try{
   if(screen.orientation&&screen.orientation.lock)
     screen.orientation.lock("landscape").catch(function(){});
 }catch(e){}}
-/* ===== orientation: multi-signal, never a dead end =====
-   Viewport signals (visualViewport / inner size / matchMedia) decide what the
-   page can actually lay out in. Device signals (screen.orientation /
-   window.orientation) tell us the phone is physically sideways even when the
-   host webview refuses to rotate its viewport — then we rotate the stage
-   ourselves. Menus are never gated; only play screens pause behind the gate,
-   and the gate always offers a manual way through. Desktop is never gated. */
-var orientDismissed=false,forceLand=false;
-function viewportLandscape(){
+/* ===== orientation + viewport engine: multi-signal, never a dead end =====
+   Layout truth is visualViewport (iOS Safari updates it reliably across
+   rotation and toolbar show/hide, while dvh/dvw and inner sizes can lag);
+   JS publishes it as --vvw/--vvh px and the stage, canvas, HUD and pad all
+   size from that, so resize/rotate refits live with no crop or black bars.
+   Device signals (screen.orientation / window.orientation) tell us the
+   phone is physically sideways even when the host webview or orientation
+   lock keeps the viewport portrait — then we rotate the stage ourselves,
+   +90deg for landscape-primary, -90deg for landscape-secondary, sized to
+   exactly fill the visual viewport. Manual force/flip choices are sticky:
+   the periodic re-check must never override the player's correction.
+   Menus are never gated; only play screens pause behind the gate, and the
+   gate always offers a manual way through. Desktop is never gated. */
+var orientDismissed=false,forceLand=false,manualForce=false,manualFlip=false;
+var lastVpW=0,lastVpH=0,lastVpLand=null;
+function syncViewportSize(){
   var vv=window.visualViewport;
-  if(vv&&vv.width&&vv.height&&Math.abs(vv.width-vv.height)>2)return vv.width>vv.height;
-  if(window.innerWidth!==window.innerHeight)return window.innerWidth>window.innerHeight;
-  try{return window.matchMedia("(orientation: landscape)").matches}catch(e){return true}
+  var w=Math.round((vv&&vv.width)||window.innerWidth||0);
+  var h=Math.round((vv&&vv.height)||window.innerHeight||0);
+  if(vv&&vv.scale&&vv.scale>1.01){w=window.innerWidth;h=window.innerHeight}
+  if(!w||!h)return false;
+  if(Math.abs(w-lastVpW)<=1&&Math.abs(h-lastVpH)<=1)return false;
+  lastVpW=w;lastVpH=h;
+  var root=document.documentElement.style;
+  root.setProperty("--vvw",w+"px");
+  root.setProperty("--vvh",h+"px");
+  var bp=0;
+  try{bp=Math.max(
+    parseFloat(getComputedStyle(document.documentElement)
+      .getPropertyValue("--bottom-padding"))||0,
+    parseFloat(getComputedStyle(document.body)
+      .getPropertyValue("--bottom-padding"))||0)}catch(e){}
+  root.setProperty("--hostBottom",(bp>0?bp:0)+"px");
+  return true;
+}
+function viewportLandscape(){
+  if(lastVpW&&lastVpH&&Math.abs(lastVpW-lastVpH)>2)return lastVpW>lastVpH;
+  if(window.innerWidth!==window.innerHeight)
+    return window.innerWidth>window.innerHeight;
+  try{return window.matchMedia("(orientation: landscape)").matches}
+  catch(e){return true}
 }
 function deviceLandscape(){
-  try{if(screen.orientation&&screen.orientation.type)
-    return /landscape/.test(screen.orientation.type)}catch(e){}
+  try{var o=screen.orientation;
+    if(o&&o.type)return /landscape/.test(o.type);
+    if(o&&typeof o.angle==="number")return o.angle===90||o.angle===270;
+  }catch(e){}
   return Math.abs(window.orientation||0)===90;
 }
 function deviceFlip(){
-  // landscape-secondary / angle 270 / window.orientation -90: phone turned
-  // the other way, stage must rotate -90deg instead of +90deg.
+  /* landscape-secondary / angle 270 / window.orientation -90: phone turned
+     the other way, stage must rotate -90deg instead of +90deg. */
   try{var o=screen.orientation;
     if(o&&o.type)return /secondary/.test(o.type);
-    if(o&&typeof o.angle==="number")return o.angle===270}catch(e){}
+    if(o&&typeof o.angle==="number")return o.angle===270;
+  }catch(e){}
   return (window.orientation||0)===-90;
 }
 function isTouchPhone(){
-  var coarse=false;
-  try{coarse=window.matchMedia("(pointer: coarse)").matches}catch(e){}
-  return (coarse||navigator.maxTouchPoints>0)&&
-    Math.min(window.innerWidth,window.innerHeight)<=900;
+  var coarse=false,fine=false;
+  try{coarse=window.matchMedia("(pointer: coarse)").matches;
+      fine=window.matchMedia("(pointer: fine)").matches &&
+           window.matchMedia("(hover: hover)").matches}catch(e){}
+  var shortSide=Math.min(lastVpW||window.innerWidth,lastVpH||window.innerHeight);
+  return (coarse||(navigator.maxTouchPoints>0&&!fine))&&shortSide<=900;
 }
 function isPortraitPhone(){
   return !forceLand&&!orientDismissed&&isTouchPhone()&&!viewportLandscape();
@@ -8539,50 +8909,87 @@ function isPortraitPhone(){
 function gateBlocking(){return document.body.classList.contains("gateOn")}
 function setForceLand(on,flip){
   if(on&&flip===undefined)flip=deviceFlip();
-  var changed=forceLand!==on||(on&&document.body.classList.contains("flip")!==!!flip);
+  var changed=forceLand!==on||
+    (on&&document.body.classList.contains("flip")!==!!flip);
   forceLand=on;
   document.body.classList.toggle("forceLand",on);
   document.body.classList.toggle("flip",!!on&&!!flip);
   if(!changed)return;
-  fieldKey="";fitCanvas();if(mode==="miniplay")fitMiniCanvas();
-  setTimeout(function(){fieldKey="";fitCanvas();if(mode==="miniplay")fitMiniCanvas()},80);
+  camInit=false;fieldKey="";syncViewportSize();fitCanvas();
+  if(mode==="miniplay"&&typeof fitMiniCanvas==="function")fitMiniCanvas();
+  [80,300].forEach(function(ms){setTimeout(function(){
+    syncViewportSize();fieldKey="";fitCanvas();
+    if(mode==="miniplay"&&typeof fitMiniCanvas==="function")fitMiniCanvas();
+  },ms)});
 }
 function refreshOrientation(){
+  var sizeChanged=syncViewportSize();
   var land=viewportLandscape();
-  if(land){orientDismissed=false;setForceLand(false)}
-  else if(isTouchPhone()&&deviceLandscape()&&document.body.classList.contains("ingame")){
-    setForceLand(true); // phone sideways, webview stuck portrait: rotate stage
+  var ingame=document.body.classList.contains("ingame");
+  if(land){
+    /* true landscape viewport fills naturally; drop every forced state */
+    orientDismissed=false;manualForce=false;manualFlip=false;
+    setForceLand(false);
+  }else if(isTouchPhone()&&(manualForce||deviceLandscape())){
+    /* sideways phone, portrait viewport: rotate stage to match the hand.
+       A manual flip correction wins over the device signal. */
+    setForceLand(true,manualFlip?
+      document.body.classList.contains("flip"):deviceFlip());
+  }else{
+    setForceLand(false);
   }
-  var gate=!land&&!forceLand&&!orientDismissed&&isTouchPhone()&&
-    document.body.classList.contains("ingame");
+  var gate=!land&&!forceLand&&!orientDismissed&&isTouchPhone()&&ingame;
   document.body.classList.toggle("gateOn",gate);
+  if(sizeChanged){
+    fieldKey="";fitCanvas();
+    if(mode==="miniplay"&&typeof fitMiniCanvas==="function")fitMiniCanvas();
+    if(lastVpLand!==null&&lastVpLand!==land)camInit=false;
+  }
+  lastVpLand=land;
 }
-["resize","orientationchange","pageshow","focus"].forEach(function(ev){
+function refreshOrientationSoon(){
+  refreshOrientation();
+  /* iOS Safari fires orientationchange before the new size settles */
+  [60,250,600].forEach(function(ms){setTimeout(refreshOrientation,ms)});
+}
+["resize","pageshow","focus"].forEach(function(ev){
   window.addEventListener(ev,refreshOrientation)});
+window.addEventListener("orientationchange",refreshOrientationSoon);
 document.addEventListener("visibilitychange",refreshOrientation);
-if(window.visualViewport)window.visualViewport.addEventListener("resize",refreshOrientation);
+if(window.visualViewport){
+  window.visualViewport.addEventListener("resize",refreshOrientation);
+  window.visualViewport.addEventListener("scroll",refreshOrientation);
+}
 try{var mqLand=window.matchMedia("(orientation: landscape)");
-  if(mqLand.addEventListener)mqLand.addEventListener("change",refreshOrientation);
-  else if(mqLand.addListener)mqLand.addListener(refreshOrientation)}catch(e){}
+  if(mqLand.addEventListener)mqLand.addEventListener("change",refreshOrientationSoon);
+  else if(mqLand.addListener)mqLand.addListener(refreshOrientationSoon)}catch(e){}
 try{if(screen.orientation&&screen.orientation.addEventListener)
-  screen.orientation.addEventListener("change",refreshOrientation)}catch(e){}
+  screen.orientation.addEventListener("change",refreshOrientationSoon)}catch(e){}
 setInterval(refreshOrientation,600); // webviews can go stale; cheap re-check
+syncViewportSize();
 $("rgForce").addEventListener("click",function(){
   if(viewportLandscape()){refreshOrientation();return}
-  setForceLand(true);refreshOrientation();
+  manualForce=true;manualFlip=false;
+  setForceLand(true,deviceLandscape()?deviceFlip():
+    document.body.classList.contains("flip"));
+  refreshOrientation();
   toast("已切換橫向模式，繼續比賽")});
 $("rgPortrait").addEventListener("click",function(){
-  orientDismissed=true;refreshOrientation();
+  orientDismissed=true;manualForce=false;manualFlip=false;
+  refreshOrientation();
   toast("直向繼續：轉橫向會自動放大畫面")});
 $("landChip").addEventListener("click",function(){
-  setForceLand(false);orientDismissed=true;refreshOrientation()});
+  manualForce=false;manualFlip=false;orientDismissed=true;
+  setForceLand(false);refreshOrientation()});
 $("landFlip").addEventListener("click",function(){
+  manualFlip=true;
+  if(!deviceLandscape())manualForce=true;
   setForceLand(true,!document.body.classList.contains("flip"));
   toast("已翻轉橫向方向")});
 function startMode(m){
   if(!settings.division){showScreen("division");return}
   closeOverlays();
-  padWhoEl=$("stage").querySelector("#padwho");
+  ensurePadIn($("stage"));
   mode=m;if(window.__qc){window.__qc.startAt=Date.now();window.__qc.matches++;
     window.__qc.firstShotAt=0;window.__qc.firstGoalAt=0;window.__qc.shots=0;
     window.__qc.goals=0;window.__qc.turnovers=0;window.__qc.maxCold=0;
@@ -8661,17 +9068,42 @@ function doBegin(){
   startQuarter(G,1);renderConn();syncHud(G);
   try{draw(G)}catch(e){camInit=false;fitCanvas()}
 }
+function padLabel(){
+  return "P"+(mySlot+1)+" "+TEAM_NAME[mySlot]+" · "+divLabel()+
+    " · 左搖桿移動、右按鈕傳球／射門";
+}
 function enterPadOnly(){
-  mode="guest-pad";showScreen("pad");
+  mode="guest-pad";
   var who=$("padwho2");
   who.textContent="P"+(mySlot+1)+" "+TEAM_NAME[mySlot]+" 手柄 · "+divLabel();
   who.style.color=mySlot===0?"#93c5fd":"#fca5a5";
   setPadStatus("已連線，等待主機開始比賽…");
-  var slot=$("padslot");slot.innerHTML='<div id="pad2"></div>';
-  var p2=slot.firstChild;p2.id="pad";p2.className="on";
-  padWhoEl=buildPad(p2);
-  padWhoEl.textContent="P"+(mySlot+1)+" "+TEAM_NAME[mySlot]+" · "+divLabel()+" · 左搖桿移動、右按鈕操作";
-  tryFullscreen();
+  if(padShowField){enterPadField();return}
+  showScreen("pad");
+  ensurePadIn($("padslot"));
+  setPad(true,padLabel());
+  tryFullscreen();refreshOrientation();
+}
+function enterPadField(){
+  /* controller phone also shows the synced match: same canvas/HUD as a
+     field guest (field, players, score, clocks), pad overlaid in the
+     thumb corners. Host streams snapshots to pad seats too. */
+  mode="guest-pad";
+  showScreen("game");$("lobby").style.display="none";
+  ensurePadIn($("stage"));
+  setPad(true,padLabel());
+  $("btnPause").style.display="none";
+  if(!S){S=newGame();setFormation(S,true)}
+  fieldKey="";fitCanvas();
+  requestAnimationFrame(function(){fitCanvas();if(S)syncHud(S)});
+  if(S)syncHud(S);
+  tryFullscreen();refreshOrientation();
+}
+function togglePadView(show){
+  padShowField=show;
+  if(mode!=="guest-pad")return;
+  if(show){enterPadField();toast("畫面＋手柄：場地、比分與時間同步顯示")}
+  else{enterPadOnly();toast("純手柄模式")}
 }
 function enterGuestField(){
   mode=mySlot<0?"guest-spectate":"guest-field";
@@ -8679,6 +9111,7 @@ function enterGuestField(){
   if(mySlot<0)setCloseup(2);
   document.body.classList.remove("bigscreen");
   showScreen("game");$("lobby").style.display="none";
+  ensurePadIn($("stage"));
   if(mySlot<0){setPad(false);toast("觀戰模式：只能看比賽，不能操作")}
   else setPad(!isDesktopKeyboard(),"P"+(mySlot+1)+" "+TEAM_NAME[mySlot]+(isDesktopKeyboard()?" · 鍵盤操作":" · 左搖桿移動、右按鈕傳球／射門"));
   $("btnPause").style.display="none";
@@ -8692,8 +9125,7 @@ function quitToMenu(){
     started=false;paused=false;setCoachBar(false);
     document.body.classList.remove("bigscreen");
     $("btnPause").style.display="";
-    var stage2=$("stage"),pad2=$("pad");
-    if(pad2&&pad2.parentElement!==stage2)stage2.appendChild(pad2);
+    ensurePadIn($("stage"));
     closeOverlays();camInit=false;replayBuf=[];
     showScreen(settings.division?"menu":"division");
     if(isHost){roomState.activity="lobby";broadcastActivity("回到選單，房間與席位保留")}
@@ -8976,6 +9408,8 @@ $("btnLobbyStart").addEventListener("click",function(){
 $("btnLobbyQuit").addEventListener("click",quitToMenu);
 $("btnQuit").addEventListener("click",quitToMenu);
 $("btnPadQuit").addEventListener("click",quitToMenu);
+$("btnPadView").addEventListener("click",function(){togglePadView(false)});
+$("btnPadField").addEventListener("click",function(){togglePadView(true)});
 
 /* ================= coach mode / scenario training ================= */
 var coachMode=false,coachFreeze=false,coachSlow=false,coachSel={key:"off",id:"cycle"};
@@ -9671,7 +10105,18 @@ function miniGkResolve(){
 }
 /* --- PK (vs AI + online + spectate) --- */
 function newPkState(me,ai){
-  return{me:me,ai:!!ai,spectate:me<0,score:[0,0],shot:0,choices:{},done:false};
+  return{me:me,ai:!!ai,spectate:me<0,score:[0,0],shot:0,choices:{},done:false,
+    resolvedShot:-1,lastResult:null,myChoice:null,acked:false,
+    waitT:0,turnT:0,resendT:0,rematchWait:0,rematchResend:0};
+}
+function pkIsHostSide(){return pkNet.role==="host"||pkNet.role==="room-host"}
+function pkAiChoice(player){
+  var shooter=pkShooter();
+  if(player===shooter)return{cell:Math.floor(Math.random()*9),
+    power:.55+Math.random()*.3};
+  var sc=mini.pk.choices[shooter];
+  var readP=.38+settings.diff*.08;
+  return{cell:sc&&Math.random()<readP?sc.cell:Math.floor(Math.random()*9)};
 }
 function pkShooter(){return mini.pk.shot%2}
 function pkMyTurnRole(){
@@ -9684,6 +10129,7 @@ function pkNextTurn(){
   if(pk.shot>=10&&pk.score[0]!==pk.score[1]){finishMini();return}
   mini.phase="aim";mini.aim=2;mini.needleT=-1;mini.diveCell=-1;mini.diveAt=0;mini._rel=null;
   mini.actualCell=-1;mini.choiceSent=false;pk.choices={};
+  pk.myChoice=null;pk.acked=false;pk.waitT=0;pk.turnT=0;pk.resendT=0;
   var role=pkMyTurnRole();
   mini.feedback=pk.spectate?"觀戰：P"+(pkShooter()+1)+" 射門，P"+(2-pkShooter())+" 守門":
     role==="shoot"?"你射門：點格瞄準、按住蓄力放開":"你守門：看對手蓄力出手，點左右高低撲救";
@@ -9711,7 +10157,7 @@ function pkResolve(shotCell,diveCell,power){
   mini.outcome=goal?"goal":"save";
   mini.feedback=(goal?"進球！":"守門員撲出！")+" P"+(shooter+1)+" 射門 · 比分 "+
     pk.score[0]+" : "+pk.score[1]+(pk.shot>=9?" · 決勝輪":"");
-  if(goal){crowdSwell(.65);buzz(45)}else beep(520,.12);
+  if(goal){crowdSwell(.65);buzz(45);if(typeof goalHorn==="function")goalHorn()}else beep(520,.12);
   mini.phase="anim";mini.anim=0;mini.animDur=.8;
   syncMiniHud();
 }
@@ -9744,27 +10190,147 @@ function pkHumanDive(cell){
     pkResolve(mini.shooterCell,cell,.62);
   }else pkSendChoice({cell:cell});
 }
+function pkChoiceSend(){
+  var pk=mini.pk;if(!pk||!pk.myChoice)return false;
+  var msg={type:"pkChoice",shot:pk.myChoice.shot,choice:pk.myChoice.choice};
+  try{
+    if(pkNet.role==="room-guest"&&net.hostConn&&net.hostConn.open){
+      net.hostConn.send(msg);return true}
+    if(pkNet.conn&&pkNet.conn.open){pkNet.conn.send(msg);return true}
+  }catch(e){}
+  return false;
+}
 function pkSendChoice(choice){
   if(mini.choiceSent)return;mini.choiceSent=true;
+  var pk=mini.pk;
+  pk.myChoice={shot:pk.shot,choice:choice};pk.acked=false;
+  pk.waitT=0;pk.resendT=0;
   mini.feedback="已送出，等待對手…";syncMiniHud();
-  if(pkNet.role==="host"){pkHostChoice(0,choice)}
-  else if(pkNet.role==="room-host"){pkHostChoice(pkNet.me,choice)}
-  else if(pkNet.role==="room-guest"&&net.hostConn&&net.hostConn.open)
-    net.hostConn.send({type:"pkChoice",choice:choice});
-  else if(pkNet.conn&&pkNet.conn.open)pkNet.conn.send({type:"pkChoice",choice:choice});
+  if(pkNet.role==="host")pkHostChoice(0,choice,pk.shot);
+  else if(pkNet.role==="room-host")pkHostChoice(pkNet.me,choice,pk.shot);
+  else if(!pkChoiceSend()){
+    mini.feedback="連線中斷，自動重送中…";syncMiniHud();
+  }
 }
-function pkHostChoice(player,choice){
-  if(!mini||!mini.pk)return;
-  mini.pk.choices[player]=choice;
+function pkAckTo(player,shot){
+  try{
+    if(pkNet.role==="room-host"){
+      var c=net.conns[player];if(c&&c.open)c.send({type:"pkAck",shot:shot});
+    }else if(pkNet.conn&&pkNet.conn.open)
+      pkNet.conn.send({type:"pkAck",shot:shot});
+  }catch(e){}
+}
+function pkHostChoice(player,choice,shot){
+  if(!mini||!mini.pk||mini.pk.ai)return;
+  var pk=mini.pk;
+  if(shot!==undefined&&shot!==pk.shot){
+    /* stale duplicate: if that shot already resolved, re-send its result
+       (the first pkResult may have dropped on the relay) */
+    if(shot===pk.resolvedShot&&pk.lastResult){
+      pkAckTo(player,shot);
+      try{
+        if(pkNet.role==="room-host"){
+          var c=net.conns[player];if(c&&c.open)c.send(pk.lastResult);
+        }else if(pkNet.conn&&pkNet.conn.open)pkNet.conn.send(pk.lastResult);
+      }catch(e){}
+    }
+    return;
+  }
+  if(pk.resolvedShot===pk.shot)return; /* never resolve a shot twice */
+  choice=choice||{};
+  var cell=Math.max(-1,Math.min(8,Math.round(choice.cell)));
+  if(!isFinite(cell))cell=-1;
+  pk.choices[player]={cell:cell,
+    power:isFinite(choice.power)?clamp(choice.power,0,1):undefined};
+  pkAckTo(player,pk.shot);
   var shooter=pkShooter(),gk=1-shooter;
-  if(mini.pk.choices[shooter]&&mini.pk.choices[gk]){
-    var sc=mini.pk.choices[shooter],gc=mini.pk.choices[gk];
-    var result={type:"pkResult",shotCell:sc.cell,diveCell:gc.cell,
-      power:sc.power,score:mini.pk.score.slice(),shot:mini.pk.shot};
-    // resolve locally first to compute score, then broadcast final
+  if(pk.choices[shooter]&&pk.choices[gk]){
+    var sc=pk.choices[shooter],gc=pk.choices[gk];
+    pk.resolvedShot=pk.shot;
     pkResolve(sc.cell,gc.cell,sc.power);
-    result.score=mini.pk.score.slice();result.outcome=mini.outcome;
+    var result={type:"pkResult",shot:pk.shot,shotCell:sc.cell,
+      diveCell:gc.cell,power:sc.power,score:pk.score.slice(),
+      outcome:mini.outcome};
+    pk.lastResult=result;
     pkBroadcast(result);
+  }
+}
+function pkApplyResult(msg){
+  if(!mini||!mini.pk||!msg)return;
+  var pk=mini.pk;
+  if(msg.shot!==undefined&&(msg.shot<pk.shot||pk.resolvedShot===msg.shot))
+    return; /* duplicate / stale result never replays a shot */
+  pk.resolvedShot=msg.shot!==undefined?msg.shot:pk.shot;
+  pk.score=(msg.score||pk.score).slice();
+  if(msg.shot!==undefined)pk.shot=msg.shot;
+  mini.actualCell=msg.shotCell;mini.diveCell=msg.diveCell;
+  mini.outcome=msg.outcome;mini.phase="anim";mini.anim=0;mini.animDur=.8;
+  mini.feedback=(msg.outcome==="goal"?"進球！":"守門員撲出！")+
+    " 比分 "+pk.score[0]+" : "+pk.score[1];
+  syncMiniHud();
+}
+/* PK watchdog, driven by miniFrame dt (pauses behind the rotate gate):
+   unacked choices resend, a missing opponent is taken over by AI on the
+   host, and a guest whose host vanished converts the rest of the match
+   to AI instead of sitting on 已送出，等待對手 forever. */
+function pkWatchdog(dt){
+  if(!mini||mini.kind!=="pk"||!mini.pk)return;
+  var pk=mini.pk;
+  if(pk.rematchWait>0){
+    pk.rematchWait+=dt;pk.rematchResend+=dt;
+    if(pk.rematchResend>2&&pk.rematchWait<15){
+      pk.rematchResend=0;
+      if(pkNet.role==="room-guest"&&net.hostConn&&net.hostConn.open)
+        try{net.hostConn.send({type:"pkRematch"})}catch(e){}
+      else if(pkNet.conn&&pkNet.conn.open)
+        try{pkNet.conn.send({type:"pkRematch"})}catch(e){}
+    }else if(pk.rematchWait>=15){
+      pk.rematchWait=0;pk.ai=true;mini.over=false;setMiniBtns([]);
+      mini.pk=newPkState(pk.me,true);pkNet.role=null;
+      miniMsg("主機無回應","AI 接手再戰一局");pkNextTurn();
+    }
+    return;
+  }
+  if(mini.over||pk.ai||pk.spectate||mini.phase!=="aim")return;
+  pk.turnT+=dt;
+  if(pkIsHostSide()){
+    var have=[!!pk.choices[0],!!pk.choices[1]];
+    if(have[0]!==have[1]){
+      pk.waitT+=dt;
+      if(pk.waitT>12){
+        var missing=have[0]?1:0;
+        mini.feedback="對手逾時，AI 接手這一球…";syncMiniHud();
+        pkHostChoice(missing,pkAiChoice(missing),pk.shot);
+      }
+    }else if(!have[0]&&pk.turnT>25){
+      mini.feedback="雙方逾時，AI 接手這一球…";syncMiniHud();
+      pkHostChoice(0,pkAiChoice(0),pk.shot);
+      pkHostChoice(1,pkAiChoice(1),pk.shot);
+    }
+    return;
+  }
+  if(!mini.choiceSent||!pk.myChoice)return;
+  pk.waitT+=dt;pk.resendT+=dt;
+  if(pk.resendT>1.2){
+    pk.resendT=0;
+    if(!pk.acked||pk.waitT>6)pkChoiceSend();
+    if(pk.waitT>6&&pk.waitT<=25){
+      mini.feedback=pk.acked?"等待對手太久，重送確認中…":"未收到主機確認，重送中…";
+      syncMiniHud();
+    }
+  }
+  if(pk.waitT>25){
+    /* host unreachable: finish this shot and the match against AI */
+    pk.ai=true;pkNet.role=null;
+    var role=pkMyTurnRole(),mine=pk.myChoice.choice;
+    miniMsg("連線中斷","AI 接手本局，繼續打完");
+    if(role==="shoot"){
+      var dive=Math.random()<.38+settings.diff*.08&&mine.cell>=0?
+        mine.cell:Math.floor(Math.random()*9);
+      pkResolve(mine.cell,dive,mine.power);
+    }else{
+      pkResolve(Math.floor(Math.random()*9),mine.cell,.62);
+    }
   }
 }
 function pkBroadcast(msg){
@@ -9781,6 +10347,7 @@ function pkRematch(){
   if(pkNet.role==="room-host"){startRoomPk(true);return}
   if(pkNet.role==="room-guest"){
     if(net.hostConn&&net.hostConn.open)net.hostConn.send({type:"pkRematch"});
+    mini.pk.rematchWait=.001;
     mini.feedback="已送出再戰請求…";syncMiniHud();return;
   }
   if(pkNet.role==="host"){
@@ -9788,6 +10355,7 @@ function pkRematch(){
     mini.over=false;mini.score=0;mini.streak=0;setMiniBtns([]);pkNextTurn();
   }else if(pkNet.conn&&pkNet.conn.open){
     pkNet.conn.send({type:"pkRematch"});
+    mini.pk.rematchWait=.001;
     mini.feedback="已送出再戰請求…";syncMiniHud();
   }else startMini("pk",{pk:newPkState(0,true)});
 }
@@ -9809,7 +10377,7 @@ function pkHostRoom(){
         startMini("pk",{pk:newPkState(0,false)});
         miniMsg("對手已加入","五輪決勝開始，你先射門");
       }
-      if(msg.type==="pkChoice")pkHostChoice(1,msg.choice);
+      if(msg.type==="pkChoice")pkHostChoice(1,msg.choice,msg.shot);
       if(msg.type==="pkRematch"){mini.pk=newPkState(0,false);mini.over=false;
         setMiniBtns([]);pkBroadcast({type:"pkStart"});pkNextTurn()}
     });
@@ -9835,19 +10403,21 @@ function pkJoinRoom(view){
       if(msg.type==="pkStart"&&mini){mini.pk=newPkState(mini.pk.me,false);
         mini.over=false;setMiniBtns([]);pkNextTurn();
         miniMsg("再戰一局","五輪決勝")}
-      if(msg.type==="pkResult"&&mini){
-        mini.pk.score=msg.score.slice();mini.pk.shot=msg.shot;
-        mini.actualCell=msg.shotCell;mini.diveCell=msg.diveCell;
-        mini.outcome=msg.outcome;mini.phase="anim";mini.anim=0;mini.animDur=.8;
-        mini.feedback=(msg.outcome==="goal"?"進球！":"守門員撲出！")+
-          " 比分 "+msg.score[0]+" : "+msg.score[1];
-        syncMiniHud();
-      }
+      if(msg.type==="pkResult")pkApplyResult(msg);
+      if(msg.type==="pkAck"&&mini&&mini.pk&&msg.shot===mini.pk.shot)
+        mini.pk.acked=true;
     });
     conn.on("close",function(){toast("PK 連線中斷，可回小遊戲區重開")});
   });
   pkNet.peer.on("error",function(){
     $("pkMsg").textContent="找不到房間，請確認房間碼與主機已建立。"});
+  setTimeout(function(){
+    if(pkNet.role==="guest"&&mode!=="miniplay"){
+      $("pkMsg").textContent="連線逾時，已改對 AI 開打。";
+      toast("PK 連線逾時，AI 接手");
+      startMini("pk",{pk:newPkState(0,true)});
+    }
+  },15000);
 }
 /* --- mini update + draw --- */
 var miniCvEl=null,miniCtx=null;
@@ -9864,6 +10434,7 @@ function miniFrame(dt,drawIt){
   if(mini.viewT!==undefined&&mini.viewT<1)mini.viewT=Math.min(1,mini.viewT+dt/.65);
   if(miniShooterP)advanceAnim(miniShooterP,dt);
   if(miniGkP)advanceAnim(miniGkP,dt);
+  if(mini.kind==="pk")pkWatchdog(dt);
   if(mini.kind!=="pk"&&!mini.over){
     mini.time-=dt;
     if(mini.time<=0){mini.time=0;finishMini()}
@@ -9949,6 +10520,16 @@ function miniBackground(W,H){
     c.fillStyle="rgba(240,248,255,.95)";
     c.beginPath();c.arc(pt[0],H*.035,Math.max(3,H*.008),0,7);c.fill();
   });
+  if(perfTier<2){ /* floodlight cones raking across the turf */
+    [[W*.06,-1],[W*.94,1]].forEach(function(pt){
+      var cg=c.createLinearGradient(pt[0],0,W/2,H);
+      cg.addColorStop(0,"rgba(220,238,255,.13)");
+      cg.addColorStop(1,"rgba(220,238,255,0)");
+      c.fillStyle=cg;c.beginPath();
+      c.moveTo(pt[0],H*.03);
+      c.lineTo(W/2-pt[1]*W*.34,H);
+      c.lineTo(W/2+pt[1]*W*.10,H);
+      c.closePath();c.fill()});}
   // advertising boards at the horizon
   var bh=H*.052;
   var boardG=c.createLinearGradient(0,horizon-bh,0,horizon);
@@ -10051,8 +10632,7 @@ function drawMiniGoal(c,rect,view,W,H){
   c.font="700 "+Math.max(10,H*.016)+"px sans-serif";c.textAlign="center";
   c.fillStyle="rgba(255,255,255,.82)";
   /* goal-mouth label removed: clean broadcast frame */
-  c.fillStyle="rgba(255,255,255,.62)";
-  c.fillText("crease Ø6m",rect.x+rect.w/2+rect.w*1.18,rect.y+rect.h+H*.032);
+  /* clean broadcast frame: no dimension labels on the turf */
 }
 function drawMiniGrid(c,rect,view){
   var role=mini.kind==="pk"?pkMyTurnRole():"";
@@ -10567,8 +11147,15 @@ function miniPointer(e,down){
   }
   syncMiniHud();
 }
+document.addEventListener("contextmenu",function(e){
+  if(!e.target.closest||!e.target.closest("input,textarea"))e.preventDefault()});
+document.addEventListener("selectstart",function(e){
+  if(!e.target.closest||!e.target.closest("input,textarea"))e.preventDefault()});
+document.addEventListener("dragstart",function(e){e.preventDefault()});
 document.addEventListener("pointerdown",function(e){
   if(mode==="miniplay"&&e.target===$("miniCv")){e.preventDefault();miniPointer(e,true)}});
+document.addEventListener("pointercancel",function(e){
+  if(mode==="miniplay"&&mini&&mini.needleT>=0)miniPointer(e,false)});
 document.addEventListener("pointerup",function(e){
   if(mode==="miniplay"&&mini&&mini.needleT>=0)miniPointer(e,false)});
 window.addEventListener("keydown",function(e){
@@ -10631,7 +11218,7 @@ $("miniRestart").addEventListener("click",function(){
    advance in identical steps on every device; rendering interpolates
    between the last two sim states, so 120Hz screens get true 120Hz
    motion and 60Hz screens never judder from step/frame mismatch. */
-var lastT=performance.now(),netSendT=0,inputSendT=0,statusT=0;
+var lastT=performance.now(),netSendT=0,inputSendT=0,statusT=0,netTick=0;
 var SIM_STEP=1/60,accum=0,miniAccum=0,renderAlpha=1;
 var fpsEMA=60,slowFrames=0,fastFrames=0,frameRing=[],statsTick=0;
 var droppedSteps=0,stepsLastFrame=0,hintT=0,replayRecT=0;
@@ -11053,10 +11640,12 @@ requestAnimationFrame(frame);
         window.__lastDrawError=String(e2&&e2.message||e2)}}
     try{restoreRender(G)}catch(e3){repairSimState(G)}
     netSendT-=dt;statusT-=dt;
-    if(netSendT<=0){netSendT=1/30;
+    if(netSendT<=0){netSendT=1/30;netTick++;
       var snap=null;
       Object.keys(net.conns).forEach(function(k){var c=net.conns[k];
-        if(c.open&&c._view==="field"){if(!snap)snap=snapshot(G);try{c.send(snap)}catch(e){}}});
+        /* pad seats get the synced field too (20Hz; interpolation smooths) */
+        if(c.open&&(c._view==="field"||(c._view==="pad"&&netTick%3!==2))){
+          if(!snap)snap=snapshot(G);try{c.send(snap)}catch(e){}}});
       net.spectators.forEach(function(c){if(c.open){if(!snap)snap=snapshot(G);
         try{c.send(snap)}catch(e){}}});
     }
@@ -11074,7 +11663,7 @@ requestAnimationFrame(frame);
   }else if(!isHost){
     inputSendT-=dt;
     if(inputSendT<=0){inputSendT=1/30;sendInputNow()}
-    if(S&&(mode==="guest-field"||mode==="guest-spectate")){
+    if(S&&(mode==="guest-field"||mode==="guest-spectate"||(mode==="guest-pad"&&padShowField))){
       try{interpGuest(dt);repairSimState(S);draw(S)}
       catch(err){window.__lastDrawError=String(err&&err.message||err);
         camInit=false;fitCanvas()}
