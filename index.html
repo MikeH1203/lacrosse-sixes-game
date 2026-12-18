@@ -1556,8 +1556,8 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
 @media(max-width:640px){.qcGrid{grid-template-columns:repeat(2,1fr)}.fbGrid{grid-template-columns:1fr}
   .flowRow{grid-template-columns:1fr}.flowTag{justify-self:start}}
 
-/* ===== QR join panel (VS page) ===== */
-#qrPanel{display:flex;gap:18px;align-items:center;justify-content:center;
+/* ===== QR join panel: moved into independent room lobby; never overlays VS cards ===== */
+#qrPanel{display:none!important;gap:18px;align-items:center;justify-content:center;
   background:linear-gradient(160deg,rgba(16,34,58,.92),rgba(7,17,31,.94));
   border:1px solid rgba(255,201,77,.55);border-radius:22px;padding:14px 20px}
 #qrPanel[hidden]{display:none}
@@ -1585,6 +1585,131 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
 
 .vsStart:disabled{opacity:.55;filter:grayscale(.5);cursor:not-allowed;transform:none}
 #btnLobbyStart:disabled{opacity:.55;filter:grayscale(.5);cursor:not-allowed}
+
+/* ===== full room lobby (shared connection across main / PK / coach) ===== */
+.roomFabRow{position:absolute;z-index:4;left:50%;bottom:max(18px,env(safe-area-inset-bottom));
+  transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.roomFabRow .joinFab{position:static;transform:none}
+.roomFabRow .joinFab:active{transform:scale(.96)}
+#createFromDiv{background:linear-gradient(160deg,#ffc94d,#f59e0b);color:#241a02;border-color:#ffe1a1}
+.roomFabRow{width:min(760px,94vw);gap:12px}
+.roomFabRow .joinFab{flex:1;min-height:64px;padding:16px 22px;font-size:19px;letter-spacing:.06em;
+  display:inline-flex;align-items:center;justify-content:center;text-align:center}
+#joinFromDiv{background:rgba(5,13,24,.82);color:#fff;border-color:rgba(255,255,255,.55)}
+@media(orientation:portrait){
+  .roomFabRow{bottom:max(calc(var(--bottom-padding,0px) + 14px),14px);width:94vw}
+  .roomFabRow .joinFab{position:static;left:auto;right:auto;top:auto;bottom:auto;transform:none;
+    height:58px;min-height:58px;padding:10px 8px;font-size:18px;white-space:nowrap}
+  .divCard.women .divInfo{bottom:max(calc(var(--bottom-padding,0px) + 86px),150px)}
+}
+body.forceLand .roomFabRow .joinFab{position:static;left:auto;right:auto;top:auto;bottom:auto;transform:none}
+@media(max-height:480px){.roomFabRow .joinFab{min-height:54px;font-size:17px;padding:11px 16px}
+  .divInfo{bottom:72px}}
+.roomSheet{width:min(1120px,98vw);max-height:97dvh;overflow:auto}
+.roomFooter{position:sticky;bottom:-16px;z-index:3;padding:10px 0 14px;
+  background:linear-gradient(180deg,rgba(7,17,31,0),rgba(7,17,31,.96) 28%)}
+.vsRoomBtn{min-height:46px;padding:0 20px;border-radius:999px;font-weight:900;color:#ffe1a1;
+  background:rgba(5,13,24,.78);border:1px solid rgba(255,201,77,.7);backdrop-filter:blur(8px)}
+.vsRoomBtn:active{transform:scale(.96)}
+@media(min-width:821px) and (max-height:980px){
+  .roomSheet{max-height:98dvh;padding:16px 20px}
+  .roomGrid{gap:12px}.roomCard{padding:11px 13px}.roomCard h4{margin-bottom:6px}
+  .roomField{margin:6px 0;gap:4px}.roomField input{min-height:38px}
+  .roomSeg button{min-height:34px;padding:0 11px}
+  .roomActivity button{min-height:42px}.roomNote{font-size:11.5px;line-height:1.45}
+  .roomCodeBig{font-size:46px}.roomQrBoxes{margin:6px 0}.roomQrBoxes .qrImg{width:132px;height:132px}
+  .seatCard{min-height:92px;padding:10px}.roomActions{margin-top:9px}
+  .roomActions button{min-height:44px;padding:0 16px}
+}
+.roomGrid{display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(300px,.95fr);gap:16px;align-items:start}
+@media(max-width:820px){.roomGrid{grid-template-columns:1fr}}
+.roomCard{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:18px;padding:14px}
+.roomCard h4{margin:0 0 10px;font-size:16px;letter-spacing:.04em}
+.roomField{display:grid;gap:6px;margin:10px 0}.roomField label{font-size:12px;font-weight:900;color:var(--muted);letter-spacing:.08em}
+.roomField input,.roomField select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(3,9,17,.72);color:#fff;padding:0 12px;font:inherit;font-weight:800}
+.roomSeg{display:flex;gap:6px;flex-wrap:wrap}.roomSeg button{min-height:40px;padding:0 13px;border-radius:999px;
+  background:rgba(255,255,255,.07);border:1px solid var(--line);font-weight:900;color:#dbe7f4}
+.roomSeg button.on{background:var(--gold);color:#241a02;border-color:var(--gold)}
+.roomSeg button:disabled{opacity:.45;cursor:not-allowed}
+.roomNote{font-size:12.5px;line-height:1.6;color:var(--muted);font-weight:700}
+.roomCodeBig{font-family:var(--cond);font-size:clamp(44px,7vw,68px);font-weight:700;letter-spacing:.16em;line-height:1;text-align:center}
+.roomQrBoxes{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.roomQrBoxes .qrImg{width:168px;height:168px}
+@media(max-height:560px){.roomQrBoxes .qrImg{width:118px;height:118px}}
+.seatGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seatCard{border-radius:16px;padding:13px;border:1px solid var(--line);background:rgba(3,9,17,.45);min-height:118px}
+.seatCard.p1{border-color:rgba(96,165,250,.65)}.seatCard.p2{border-color:rgba(248,113,113,.65)}
+.seatCard .seatTop{display:flex;align-items:center;gap:8px}.seatCard b{font-size:17px}
+.readyBadge{margin-left:auto;padding:4px 9px;border-radius:999px;font-size:11px;font-weight:900;
+  background:rgba(255,255,255,.09);color:var(--muted);border:1px solid var(--line)}
+.readyBadge.on{background:rgba(74,222,128,.18);color:#86efac;border-color:rgba(74,222,128,.6)}
+.readyBadge.off{background:rgba(255,91,106,.14);color:#fda4af;border-color:rgba(255,91,106,.5)}
+.seatMeta{margin-top:8px;color:#c9d8ea;font-size:12.5px;font-weight:750;line-height:1.55}
+.memberRow{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:12px;
+  background:rgba(255,255,255,.045);border:1px solid var(--line);margin:7px 0;font-weight:800;font-size:13px}
+.memberRow small{color:var(--muted);font-weight:750}.memberRow .sp{flex:1}
+.miniBtn{min-height:34px;padding:0 11px;border-radius:999px;background:rgba(255,255,255,.09);
+  border:1px solid var(--line);font-weight:900;font-size:12.5px}.miniBtn.danger{color:#fda4af;border-color:rgba(255,91,106,.55)}
+.roomActions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.roomActions button{min-height:50px;padding:0 20px;border-radius:999px;font-weight:900;
+  background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.roomActions .main{background:var(--gold);color:#241a02;border-color:var(--gold)}
+.roomActions .readyOn{background:#22c55e;color:#04150a;border-color:#86efac}
+.roomActions button:disabled{opacity:.45;cursor:not-allowed}
+.roomActivity{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.roomActivity button{min-height:52px;border-radius:14px;background:rgba(255,255,255,.06);
+  border:1px solid var(--line);font-weight:900;color:#e8f1fb}.roomActivity button.on{background:rgba(255,201,77,.18);border-color:var(--gold);color:#ffe1a1}
+.roomActivity button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:640px){.roomActivity{grid-template-columns:repeat(2,1fr)}.seatGrid{grid-template-columns:1fr}}
+#roomStatus{font-weight:900;color:#ffe1a1}
+.confirmSheet{width:min(520px,96vw);text-align:left}
+.confirmSheet p{color:#c9d8ea;line-height:1.65;font-weight:700}
+.joinInputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.joinInputs input{min-height:46px;border-radius:12px;border:1px solid var(--line);
+  background:rgba(3,9,17,.72);color:#fff;padding:0 12px;font:inherit;font-weight:800;width:100%}
+@media(max-width:560px){.joinInputs{grid-template-columns:1fr}}
+
+/* ===== playtest fixes: keyboard-first desktop, compact goal banner ===== */
+#btnKeys{display:none}
+body.desktopKeys #btnCam,body.desktopKeys #btnPad,body.desktopKeys #btnKeys{display:inline-flex!important;align-items:center}
+body.desktopKeys #btnTilt{display:none!important}
+#keyLegend{position:absolute;z-index:7;right:12px;left:auto;bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  display:none;max-width:min(560px,58vw);padding:7px 11px;border-radius:11px;
+  background:rgba(5,13,24,.68);border:1px solid rgba(255,255,255,.18);color:#dbe7f4;
+  font-size:11.5px;font-weight:800;line-height:1.55;pointer-events:none;backdrop-filter:blur(7px)}
+body.desktopKeys.ingame #keyLegend.on{display:block}
+#keyLegend b{color:#ffe1a1}.keyCap{display:inline-block;min-width:20px;text-align:center;padding:0 5px;margin:0 1px;
+  border-radius:5px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.28);
+  border-bottom-width:2px;color:#fff;font-family:var(--cond);font-size:12px;line-height:1.35}
+.tutBox{width:min(860px,97vw);max-height:96dvh;overflow:auto}
+.tutLead{margin:-8px auto 14px;max-width:700px;color:#c9d8ea;font-size:14px;font-weight:700;line-height:1.6}
+.keyGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:left;margin:0 auto 14px;max-width:760px}
+.keyRow{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:12px;
+  background:rgba(255,255,255,.055);border:1px solid var(--line);font-size:13.5px;font-weight:800;color:#dbe7f4}
+.keyRow .keys{flex:0 0 auto;min-width:118px;color:#fff}.keyRow small{display:block;color:var(--muted);font-size:11.5px;line-height:1.35}
+.tutGoal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 auto 14px;max-width:760px}
+.tutGoal div{padding:10px;border-radius:12px;background:rgba(255,201,77,.09);border:1px solid rgba(255,201,77,.32);
+  color:#ffe9b8;font-size:12.5px;font-weight:800;line-height:1.5}.tutGoal b{display:block;color:#fff;font-size:14px}
+@media(max-width:700px){.keyGrid{grid-template-columns:1fr}.tutGoal{grid-template-columns:1fr}.keyRow .keys{min-width:104px}}
+#banner.goal{top:48px;padding:4px 14px;font-size:clamp(14px,1.7vw,19px);max-width:min(430px,48vw);
+  background:linear-gradient(100deg,rgba(5,13,24,.82),rgba(16,36,62,.76))}
+#banner.goal small{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.bigscreen #banner.goal{top:64px;font-size:clamp(17px,2vw,24px);padding:6px 18px}
+@media(max-height:500px){#banner.goal{top:40px;max-width:46vw;font-size:14px}}
+body.forceLand #banner.goal{top:40px;max-width:46dvh;font-size:14px}
+#miniMsg{top:64px;padding:5px 15px;font-size:clamp(15px,2.1vw,21px);max-width:min(520px,62vw)}
+#miniMsg small{font-size:11.5px}
+.tqDesc{margin-top:9px;padding:8px 11px;border-radius:11px;background:rgba(255,201,77,.09);
+  border:1px solid rgba(255,201,77,.3);color:#ffe9b8;font-size:12.5px;font-weight:800;line-height:1.5}
+.pauseKeys{margin-top:10px;padding:10px 12px;border-radius:13px;background:rgba(255,255,255,.05);
+  border:1px solid var(--line);color:#c9d8ea;font-size:12.5px;font-weight:750;line-height:1.75}
+.pauseKeys b{color:#ffe1a1}
+body[data-perf-tier="1"] .hudbtn,body[data-perf-tier="1"] #banner,body[data-perf-tier="1"] #hint,
+body[data-perf-tier="1"] .pbtn,body[data-perf-tier="1"] #keyLegend,
+body[data-perf-tier="2"] .hudbtn,body[data-perf-tier="2"] #banner,body[data-perf-tier="2"] #hint,
+body[data-perf-tier="2"] .pbtn,body[data-perf-tier="2"] #keyLegend{backdrop-filter:none}
+body[data-perf-tier="2"] .scorebug,body[data-perf-tier="2"] #banner{box-shadow:none}
 </style>
 </head>
 <body>
@@ -1617,7 +1742,10 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
       <h1>袋棍球六人制</h1>
       <p>WORLD LACROSSE SIXES · 6 對 6</p>
     </div></header>
-    <button class="joinFab" id="joinFromDiv">有房間碼？輸入加入 →</button>
+    <div class="roomFabRow">
+      <button class="joinFab" id="createFromDiv">創建房間</button>
+      <button class="joinFab" id="joinFromDiv" title="輸入房間碼加入">加入房間</button>
+    </div>
     <button class="joinFab betaFab" id="betaFromDiv">封測回饋 · QC</button>
   </section>
 
@@ -1654,6 +1782,7 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
           <div class="vsTypeName" id="vsTypeName">玩家 vs 電腦</div>
           <button class="vsStart" id="btnStart">開始比賽</button>
           <div class="vsStatus" id="vsStatus">P1 READY · CPU READY</div>
+          <button class="vsRoomBtn" id="btnVsRoom" hidden>房間大廳 · QR／READY</button>
         </div>
 
         <section class="vsSide" id="vsSide1" data-side="1" aria-label="對手隊伍">
@@ -1678,6 +1807,10 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
           <div class="qrRoom" id="qrRoom">------</div>
           <p class="qrDesc" id="qrDesc"></p>
           <div class="qrStatus" id="qrStatus"></div>
+          <div class="roomActions" style="margin-top:10px">
+            <button id="btnQrRoomLobby" class="main">房間大廳</button>
+            <button id="btnCopyInvite">複製邀請連結</button>
+          </div>
         </div>
       </section>
 
@@ -1701,7 +1834,9 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
       </div>
 
       <footer class="vsDrawer" id="vsDrawer" hidden>
-        <button class="footBtn primary" id="btnJoin">房間碼加入</button>
+        <button class="footBtn primary" id="btnCreateRoom">創建房間</button>
+        <button class="footBtn primary" id="btnJoin">加入房間</button>
+        <button class="footBtn" id="btnRoomLobby" hidden>房間大廳</button>
         <button class="footBtn coach" id="btnCoach">教練 · 戰術板</button>
         <button class="footBtn mini" id="btnMini">小遊戲區</button>
         <button class="footBtn" id="btnPractice">快速練習</button>
@@ -1732,15 +1867,18 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
           <button class="hudbtn" id="btnCam">鏡頭：跟隨</button>
           <button class="hudbtn" id="btnTilt">體感：關</button>
           <button class="hudbtn" id="btnPad">手柄</button>
+          <button class="hudbtn" id="btnKeys">操作</button>
           <button class="hudbtn" id="btnTactic">戰術</button>
+          <button class="hudbtn" id="btnRoom">房間</button>
           <button class="hudbtn" id="btnPause">暫停</button>
-          <button class="hudbtn" id="btnQuit">離開</button>
+          <button class="hudbtn" id="btnQuit">回選單</button>
         </div>
       </div>
       <div id="clearbox"></div>
       <div id="rotate">請將手機橫過來，球場與手柄完整顯示</div>
       <div id="banner"></div>
       <div id="hint"></div>
+      <div id="keyLegend" aria-label="鍵盤對照表"></div>
       <div id="commentary"></div>
       <div id="coachBar"><span class="cbLbl">教練模式</span>
         <button id="cbBoard">戰術板</button>
@@ -1751,10 +1889,11 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
         <button id="cbExit">結束教練</button>
       </div>
       <div id="tacQuick" role="dialog" aria-label="戰術快選" hidden>
-        <div class="tqHead"><b id="tqTitle">戰術</b><span>選完自動關閉 · 比賽繼續</span>
+        <div class="tqHead"><b id="tqTitle">戰術</b><span id="tqNote">比賽已暫停 · 選完自動繼續</span>
           <button id="tqClose" aria-label="取消">✕</button></div>
         <div class="tqLbl">進攻</div><div class="tqRow" id="tqOff"></div>
         <div class="tqLbl">防守</div><div class="tqRow" id="tqDef"></div>
+        <div class="tqDesc" id="tqDesc">把游標移到戰術上看判讀；選定後比賽自動繼續。</div>
       </div>
       <div id="scenarioTag"></div>
       <div id="lobby">
@@ -1791,17 +1930,11 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
           <p class="small">P1／P2 手機掃 QR 加入並 READY 後才能開始；斷線重新掃碼或輸入同一房間碼即可接回。</p>
         </div>
       </div>
-      <div id="tutorial">
+      <div id="tutorial" role="dialog" aria-label="新手操作引導">
         <div class="tutBox">
-          <h3>30 秒看懂：方向＋功能一起按</h3>
-          <div class="tutSteps tutCombos">
-            <div class="tutStep"><div class="ic">⇄</div><b>方向＋閃切</b><span>側 Crossover換手 · 後 Spin背轉<br>斜前 In-and-Out · 直前急停 · 無方向假動作</span></div>
-            <div class="tutStep"><div class="ic">➤</div><b>方向＋傳球</b><span>朝哪推就傳哪邊<br>找空檔隊友</span></div>
-            <div class="tutStep"><div class="ic">◎</div><b>方向＋射門</b><span>上下瞄角落 · 前力量<br>後細膩 · 蓄力按傳球假射</span></div>
-            <div class="tutStep"><div class="ic">⚡</div><b>方向＋衝刺</b><span>切入加速甩開人<br>急反向自動閃切</span></div>
-            <div class="tutStep"><div class="ic">✕</div><b>方向＋敲桿</b><span>防守逼向邊線抄截<br>守中路不犯規</span></div>
-            <div class="tutStep"><div class="ic">30</div><b>30 秒射門</b><span>P1 WASD＋F/G/H/R<br>P2 方向鍵＋, . / N</span></div>
-          </div>
+          <h3 id="tutTitle">新手引導：先把球帶過中線，再找空檔射門</h3>
+          <p class="tutLead" id="tutLead"></p>
+          <div id="tutBody"></div>
           <div class="tutBar"><i></i></div>
           <button class="bigBtn" id="btnTutSkip">知道了，開球</button>
         </div>
@@ -1849,7 +1982,8 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
       <div class="pkPanel" id="pkPanel">
         <b style="font-size:16px">PK 對戰</b>
         <button class="footBtn primary" id="pkAi">對 AI 開打</button>
-        <button class="footBtn" id="pkHost">建立連線房間</button>
+        <button class="footBtn" id="pkRoom">用目前房間席位打 PK</button>
+        <button class="footBtn" id="pkHost">另建 PK 房間</button>
         <span class="pkCode" id="pkCode" style="display:none"></span>
         <input id="pkJoinCode" inputmode="numeric" maxlength="6" placeholder="房間碼" aria-label="PK 房間碼">
         <button class="footBtn" id="pkJoin">加入對戰</button>
@@ -1894,7 +2028,8 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
       <button class="hudbtn" id="btnTactic2">戰術</button>
       <button class="hudbtn" id="btnStrength2">隊友強度：一般</button>
       <button class="hudbtn" id="btnTilt2">體感：關</button>
-      <button class="hudbtn" id="btnPadQuit" style="margin-left:auto">離開</button>
+      <button class="hudbtn" id="btnRoom2">房間</button>
+      <button class="hudbtn" id="btnPadQuit" style="margin-left:auto">回大廳</button>
     </div>
     <div id="rotate2">手柄請橫向握持：左搖桿、右按鈕</div>
     <div id="padstage"><div id="padslot"></div></div>
@@ -1903,12 +2038,94 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
   <button id="landFlip" aria-label="翻轉橫向方向">上下顛倒？翻轉</button>
 </div>
 
+<!-- ===== ROOM lobby: one connection for main / PK / coach ===== -->
+<div class="overlay" id="roomOverlay" role="dialog" aria-label="房間大廳">
+  <div class="sheet roomSheet">
+    <div class="sheetHead"><div><h3 id="roomTitle">房間大廳</h3>
+      <span id="roomStatus">建立中…</span></div>
+      <button class="iconBtn" id="roomClose" aria-label="關閉房間大廳">✕</button></div>
+    <div class="roomGrid">
+      <section class="roomCard" aria-label="房間設定">
+        <h4>房間設定 <small class="roomNote" id="roomHostNote"></small></h4>
+        <div class="roomField"><label for="roomName">房名</label>
+          <input id="roomName" maxlength="20" placeholder="例：週五六人制練習"></div>
+        <div class="roomField"><label>公開／私人</label>
+          <div class="roomSeg" id="roomVisibility">
+            <button data-v="public">公開房間</button><button data-v="private">私人房間</button>
+          </div><div class="roomNote">公開：有房間碼即可加入。私人：還要密碼；QR／邀請連結會內含密碼。</div></div>
+        <div class="roomField" id="roomPasswordRow"><label for="roomPassword">私人房間密碼</label>
+          <input id="roomPassword" inputmode="numeric" maxlength="8" placeholder="4–8 位數字"></div>
+        <div class="roomField"><label>模式</label>
+          <div class="roomSeg" id="roomMode">
+            <button data-v="phone2">玩家 vs 玩家</button>
+            <button data-v="host1">大螢幕手柄 1 人</button>
+            <button data-v="host2">大螢幕手柄 2 人</button>
+          </div></div>
+        <div class="roomField"><label>賽別</label>
+          <div class="roomSeg" id="roomDivision">
+            <button data-v="men">男子賽</button><button data-v="women">女子賽</button>
+          </div></div>
+        <div class="roomField"><label>P1 隊色</label><div class="roomSeg" id="roomKit0"></div></div>
+        <div class="roomField"><label>P2 隊色</label><div class="roomSeg" id="roomKit1"></div></div>
+        <div class="roomField"><label>難度／隊友強度</label>
+          <div class="roomSeg" id="roomDiff">
+            <button data-v="0">入門</button><button data-v="1">一般</button>
+            <button data-v="2">進階</button><button data-v="3">職業</button>
+          </div></div>
+        <div class="roomField"><label>全遊戲活動（同一連線、席位保留）</label>
+          <div class="roomActivity" id="roomActivity">
+            <button data-v="lobby">房間大廳</button>
+            <button data-v="main">主賽</button>
+            <button data-v="pk">小遊戲 PK</button>
+            <button data-v="coach">教練觀戰</button>
+          </div>
+          <div class="roomNote">切換主賽／PK／教練觀戰不會重連；斷線會自動重連並恢復原席位與 READY 狀態。</div></div>
+      </section>
+      <section class="roomCard" aria-label="邀請與成員">
+        <h4>邀請加入</h4>
+        <div class="roomCodeBig" id="roomCodeBig">------</div>
+        <div class="roomQrBoxes" id="roomQrBoxes"></div>
+        <div class="roomActions" style="justify-content:center;margin-top:4px">
+          <button id="roomCopyLink" class="main">複製邀請連結</button>
+          <button id="roomCopyCode">複製房間碼</button>
+        </div>
+        <p class="roomNote" id="roomInviteNote" style="text-align:center"></p>
+        <h4 style="margin-top:16px">席位與成員</h4>
+        <div class="seatGrid" id="roomSeats"></div>
+        <div id="roomSpectators"></div>
+        <div class="roomActions">
+          <button id="roomSwap">房主換邊</button>
+          <button id="roomView">切換我的視角</button>
+        </div>
+      </section>
+    </div>
+    <div class="roomActions roomFooter">
+      <button id="roomReady" class="main">READY</button>
+      <button id="roomStart" class="main">房主開始主賽</button>
+      <button id="roomLeave" style="margin-left:auto">離線／離開房間</button>
+    </div>
+    <p class="roomNote" id="roomFootNote"></p>
+  </div>
+</div>
+
+<div class="overlay" id="confirmOverlay" role="dialog" aria-label="確認">
+  <div class="sheet confirmSheet">
+    <div class="sheetHead"><h3 id="confirmTitle">確認</h3></div>
+    <p id="confirmText"></p>
+    <div class="roomActions" id="confirmBtns"></div>
+  </div>
+</div>
+
 <!-- ===== JOIN overlay ===== -->
 <div class="overlay" id="joinOverlay" role="dialog" aria-label="輸入房間碼加入">
   <div class="sheet">
     <div class="sheetHead"><h3>輸入房間碼</h3>
       <button class="iconBtn" data-close="joinOverlay" aria-label="關閉">✕</button></div>
-    <p class="lead">主機畫面上的 6 位數字。賽別由主機決定，加入後自動同步男子賽／女子賽。</p>
+    <p class="lead">輸入房主畫面上的 6 位房間碼；私人房間還要密碼。賽別、隊色與難度由房主設定，加入後自動同步。</p>
+    <div class="joinInputs">
+      <input id="joinName" maxlength="12" placeholder="你的名字（例：小明）" aria-label="你的名字">
+      <input id="joinPassword" inputmode="numeric" maxlength="8" placeholder="私人房間密碼（公開房免填）" aria-label="私人房間密碼">
+    </div>
     <div class="codeSlots" id="codeSlots"></div>
     <div class="keypad" id="keypad"></div>
     <div class="roleRow">
@@ -1967,6 +2184,7 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
     <div class="tacGrid" id="tacOff"></div>
     <div class="segLbl">防守戰術</div>
     <div class="tacGrid" id="tacDef"></div>
+    <div class="pauseKeys" id="pauseKeys"></div>
     <p class="lead" id="fpsInfo" style="margin-top:10px"></p>
     <div class="zoneNote">區域防守不是一般防守選項：Sixes 只有人數劣勢罰時才能用區域，屆時自動啟用（人數優勢／劣勢情境可練）。一般防守請用人盯人、協防 slide／recover 與掩護 switch／stay 溝通。</div>
     <div class="lobbyBtns">
@@ -2201,12 +2419,12 @@ body.forceLand #hint{font-size:10.5px;padding:4px 10px;max-width:40dvh;bottom:8p
       <div class="qcGrid">
         <div class="qcCell"><div class="q">上手時間</div><div class="v" id="qcOnboard">—</div><div class="d">選賽別 → 開賽</div></div>
         <div class="qcCell"><div class="q">首射時間</div><div class="v" id="qcFirstShot">—</div><div class="d">開賽 → 你第一次射門</div></div>
-        <div class="qcCell"><div class="q">進球 / 射門</div><div class="v" id="qcGoals">0/0</div><div class="d">全場即時累計</div></div>
-        <div class="qcCell"><div class="q">失誤</div><div class="v" id="qcTurnovers">0</div><div class="d">球權易主次數</div></div>
-        <div class="qcCell"><div class="q">最長冷場</div><div class="v" id="qcCold">—</div><div class="d">無射門／進球／失誤間隔</div></div>
+        <div class="qcCell"><div class="q">你的進球 / 射門</div><div class="v" id="qcGoals">0/0</div><div class="d">只算你親自射門，不含 AI 隊友／對手</div></div>
+        <div class="qcCell"><div class="q">你的失誤</div><div class="v" id="qcTurnovers">0</div><div class="d">只算你持球／出手造成的球權易主</div></div>
+        <div class="qcCell"><div class="q">最長未參與</div><div class="v" id="qcCold">—</div><div class="d">你上次射門／進球／失誤至今</div></div>
         <div class="qcCell"><div class="q">再玩意願</div><div class="v" id="qcReplay">—</div><div class="d">再戰次數＋回饋評分</div></div>
         <div class="qcCell"><div class="q">開賽場次</div><div class="v" id="qcMatches">0</div><div class="d">本次開啟累計</div></div>
-        <div class="qcCell"><div class="q">首球時間</div><div class="v" id="qcFirstGoal">—</div><div class="d">開賽 → 第一球進網</div></div>
+        <div class="qcCell"><div class="q">你的首球</div><div class="v" id="qcFirstGoal">—</div><div class="d">開賽 → 你親自第一球進網</div></div>
       </div>
 
       <h4 class="betaH">四種用戶完整流程檢查 <small>PM/QC 模擬走查，非真人實測</small></h4>
@@ -2279,7 +2497,7 @@ function styleFor(team){return TEAM_STYLE[teamKit[team]]||TEAM_STYLE[0]}
 // smooth ladder: adjacent levels differ in small steps, top level still errs,
 // bottom level still completes basic pass-and-cut and shots
 var DIFF=[
- {aiSpeed:5.4,react:.58,shotErr:.34,gkSave:0.78,gkSpeed:3.6,check:.18,err:.11,label:"入門"},
+ {aiSpeed:4.95,react:.76,shotErr:.46,gkSave:0.64,gkSpeed:3.05,check:.10,err:.16,label:"入門"},
  {aiSpeed:5.8,react:.46,shotErr:.26,gkSave:0.88,gkSpeed:4.0,check:.25,err:.07,label:"一般"},
  {aiSpeed:6.2,react:.36,shotErr:.19,gkSave:0.98,gkSpeed:4.4,check:.33,err:.04,label:"進階"},
  {aiSpeed:6.5,react:.28,shotErr:.13,gkSave:1.08,gkSpeed:4.8,check:.41,err:.02,label:"職業"}
@@ -2295,10 +2513,15 @@ function diffFor(team){
     base=(humanTeam>=0&&team===humanTeam)?DIFF[1]:DIFF[settings.diff];
   }
   var st=styleFor(team);
-  return{aiSpeed:base.aiSpeed*st.aiSpeed,react:base.react*st.react,
+  var out={aiSpeed:base.aiSpeed*st.aiSpeed,react:base.react*st.react,
     shotErr:base.shotErr*st.shotErr,gkSave:base.gkSave*st.gkSave,
     gkSpeed:base.gkSpeed*st.gkSpeed,check:base.check*st.check,
     err:base.err,label:base.label};
+  /* 入門只放慢電腦對手；玩家隊友維持一般水準幫忙清場與接應。 */
+  if(humanSlots.length===1&&settings.diff===0&&team!==humanSlots[0]){
+    out.aiSpeed*=.92;out.react*=1.18;out.check*=.72;out.gkSave*=.9;out.gkSpeed*=.92;
+  }
+  return out;
 }
 var $=function(id){return document.getElementById(id)};
 function clamp(v,a,b){return v<a?a:v>b?b:v}
@@ -2325,6 +2548,8 @@ function advanceAnim(pl,dt){
 var perfTier=0,perfLow=false;              // 0 full / 1 reduced decor / 2 low (DPR+detail)
 function dist(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.hypot(dx,dy)}
 function len(x,y){return Math.hypot(x,y)}
+function escHtml(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){
+  return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");
   clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show")},2600)}
 
@@ -2574,19 +2799,33 @@ function setPossession(g,team){
 function switchBoth(g){autoSwitch(g,0);autoSwitch(g,1)}
 function autoSwitch(g,team){
   if(humanSlots.indexOf(team)<0)return;
-  var ps=teamPlayers(g,team),best=null,bd=1e9;
+  var ps=teamPlayers(g,team),best=null,bs=1e9;
   if(g.ball.state==="held"&&g.ball.holder.team===team&&g.ball.holder.role!=="gk"){
     g.activeIdx[team]=g.ball.holder.idx;return;
   }
-  for(var i=1;i<=5;i++){if(isBenched(g,ps[i]))continue;var d=dist(ps[i],g.ball);if(d<bd){bd=d;best=ps[i]}}
-  if(best)g.activeIdx[team]=best.idx;
+  if(g.ball.state==="pass"&&g.ball.target&&g.ball.target.team===team&&g.ball.target.role!=="gk"){
+    g.activeIdx[team]=g.ball.target.idx;return;
+  }
+  for(var i=1;i<=5;i++){if(isBenched(g,ps[i]))continue;
+    var sc=typeof switchScore==="function"?switchScore(g,team,ps[i]):dist(ps[i],g.ball);
+    if(sc<bs){bs=sc;best=ps[i]}}
+  if(!best)return;
+  var cur=ps[g.activeIdx[team]];
+  if(cur&&cur.role!=="gk"&&!isBenched(g,cur)&&best.idx!==cur.idx){
+    var curScore=typeof switchScore==="function"?switchScore(g,team,cur):dist(cur,g.ball);
+    if(bs>curScore-1.25)return; // stay: avoids flicker / far jumps
+  }
+  g.activeIdx[team]=best.idx;
 }
 function beginIntro(g){
-  g.introT=g.introDur;g.refPos={x:0,y:-FIELD_W/2+1.5};
-  g.ball.state="held";g.ball.holder=null;g.ball.x=0;g.ball.y=-FIELD_W/2+1.5;
+  g.introT=g.introDur;g.refPos={x:0,y:-7.2};
+  g.ball.state="held";g.ball.holder=null;g.ball.x=0;g.ball.y=-7.2;
   g.players.forEach(function(pl){
-    pl._from={x:pl.team===0?-FIELD_L/2+2:FIELD_L/2-2,y:(pl.idx-2.5)*3.2};
-    pl.x=pl._from.x;pl.y=pl._from.y;pl.pose=null});
+    /* Two visible lines either side of centre, then spread to formation.
+       Starting at the far ends left the opening shot as empty grass. */
+    pl._from={x:(pl.team===0?-4.6:4.6)+(pl.idx%2?-.7:.7),y:(pl.idx-2.5)*3.05};
+    pl.x=pl._from.x;pl.y=pl._from.y;pl.pose=null;
+    pl.face=pl.team===0?0:Math.PI});
   showBanner(g,divLabel()+" · "+modeLabel(),"兩隊進場列隊，裁判持球走向中圈",2.6);
   beep(660,.1);
 }
@@ -2611,9 +2850,9 @@ function updateIntro(g,dt){
       pl.face=dampAngle(pl.face,(pl.team===0)==away?Math.PI:0,6,dt,5)}
     pl.pose=(pl.idx===1&&t>2.5)?(isWomen()?"drawWomen":"drawMen"):null;
   });
-  var refP=easeIO(clamp((t-1.4)/1.2,0,1));
+  var refP=easeIO(clamp((t-.55)/1.55,0,1));
   var stepBack=easeIO(clamp((t-3.0)/.55,0,1));   // place ball, back out of the circle
-  g.refPos={x:4.4*stepBack,y:(-FIELD_W/2+1.5)*(1-refP)*(1-stepBack)-2.0*stepBack};
+  g.refPos={x:4.4*stepBack,y:-7.2*(1-refP)*(1-stepBack)-2.0*stepBack};
   if(t<3.0){g.ball.x=g.refPos.x;g.ball.y=g.refPos.y}
   else{g.ball.x=0;g.ball.y=0}                    // ball set between the sticks
   if(t>3.0&&!g._introWhistle){g._introWhistle=true;
@@ -2698,8 +2937,15 @@ function startQuarter(g,q){
     isWomen()?"女子 Draw：球棍腰部以上空中上揮 · 哨聲前按抄截搶反應":"男子 Draw：球棍貼地先下壓再上撥 · 哨聲前按抄截搶反應",1.9);
   autoSwitch(g,0);autoSwitch(g,1);beep(880,.12);
 }
+function isHumanControlled(g,p){
+  return !!p&&humanSlots.indexOf(p.team)>=0&&g.activeIdx[p.team]===p.idx&&p.role!=="gk";
+}
 function turnover(g,toTeam,reason,sub){
-  if(g.decision&&g.possTeam>=0)g.decision[g.possTeam].turnovers++;if(window.__qc){window.__qc.turnovers++;window.__qc.lastEvent=Date.now()}
+  if(g.decision&&g.possTeam>=0)g.decision[g.possTeam].turnovers++;
+  var qcHolder=g.ball.state==="held"?g.ball.holder:null;
+  var qcMine=isHumanControlled(g,qcHolder)||
+    (g.ball.fromTeam>=0&&humanSlots.indexOf(g.ball.fromTeam)>=0&&g.ball.shooterHuman);
+  if(window.__qc&&qcMine){window.__qc.turnovers++;window.__qc.lastEvent=Date.now()}
   g.transitionT=Math.max(g.transitionT||0,3.5);g.lastEventT=g.time;
   var ps=teamPlayers(g,toTeam),best=ps[1],bd=1e9;
   for(var i=1;i<=5;i++){if(isBenched(g,ps[i]))continue;var d=dist(ps[i],g.ball);if(d<bd){bd=d;best=ps[i]}}
@@ -2708,7 +2954,9 @@ function turnover(g,toTeam,reason,sub){
   g.possTeam=-1;giveBall(g,best);g.freeze=Math.max(g.freeze,.16);
 }
 function goalScored(g,team){
-  if(window.__qc){window.__qc.goals++;window.__qc.lastEvent=Date.now();if(!window.__qc.firstGoalAt)window.__qc.firstGoalAt=Date.now()}
+  if(window.__qc&&humanSlots.indexOf(team)>=0&&g.ball.shooterHuman){
+    window.__qc.goals++;window.__qc.lastEvent=Date.now();
+    if(!window.__qc.firstGoalAt)window.__qc.firstGoalAt=Date.now()}
   resolveShotHot(g,"goal");
   g.score[team]++;
   if(g.flag&&g.flag.team!==team){g._flagAfterGoal=g.flag.team;g.flag=null}spawnConfetti(team);startReplay("進球重播");buzz(humanSlots.indexOf(team)>=0?[60,40,90]:40);
@@ -2722,7 +2970,7 @@ function goalScored(g,team){
   var scorer=g.ball.shooterIdx!==undefined?teamPlayers(g,team)[g.ball.shooterIdx]:null;
   var hotNote=scorer&&hotLevel(scorer)>=2?"　🔥 手感正熱 ×"+Math.floor(hotLevel(scorer))+"，防守將加強盯防":"";
   showBanner(g,"⚽ "+TEAM_NAME[team]+"進球！",g.score[0]+" : "+g.score[1]+hotNote+
-    (close?"　比分咬住——守門員立即長傳反擊":"　守門員立即重新發動（不回中場）"),2.0);
+    (close?"　比分咬住 · 守門員長傳反擊":"　守門員立即重啟"),1.35);
   var conceding=1-team,ps=teamPlayers(g,conceding);
   g.netFx={team:conceding,t:0,hitY:clamp(g.ball.y,-GOAL_HALF,GOAL_HALF),
     hitH:clamp(.35+Math.abs(g.ball.y)*.55,.3,1.5),spd:len(g.ball.vx,g.ball.vy)};
@@ -2757,6 +3005,9 @@ function doPass(g,p,inp){
   var early=p.role==="gk"||tac==="early"||g.transitionT>0;
   for(var i=1;i<=5;i++){var q=ps[i];if(q===p||isBenched(g,q))continue;
     if(!inp&&g.crossed&&q.x*d<0.5)continue; // AI avoids over-and-back
+    var clearing=g.clearTimer>0&&!g.crossed&&g.possTeam===p.team;
+    if(clearing&&!inp&&g.clearTimer<6.5&&q.x*d<1&&
+       ps.some(function(m){return m!==p&&m.role!=="gk"&&!isBenched(g,m)&&m.x*d>=1}))continue;
     var dx=q.x-p.x,dy=q.y-p.y,dd=len(dx,dy)||1,score=0;
     score+=(dx*d)*(early?1.5:1.0);                        // prefer forward / outlet
     if(hasAim)score+=((dx/dd)*aimx+(dy/dd)*aimy)*(len(aimx,aimy)>.6?24:16); // direction+pass picks the lane
@@ -2768,6 +3019,12 @@ function doPass(g,p,inp){
     if(pl.roles&&(q.idx===pl.roles.screener||q.idx===pl.roles.cutter||q.idx===pl.roles.sealer)
        &&axOf(q)>15)score+=4.5;                           // slip / roll / seal feed
     if(early&&Math.abs(q.y)>8)score+=4;                   // wide lane on the break
+    if(clearing){
+      if(q.x*d>=2)score+=26;                              // already across: clear solved
+      else if(q.x*d>=-2)score+=13;
+      score+=Math.max(0,(q.x-p.x)*d)*1.15;
+      if((q.x-p.x)*d<0)score-=18;                         // never pass backwards on the clear
+    }
     if(g.penalty&&g.penalty.team!==p.team&&axOf(q)>14)score+=2.5; // man-up feed
     if(score>bs){bs=score;best=q}}
   if(!best)return;
@@ -2818,7 +3075,7 @@ function doShoot(g,p,inp,isAI,power){
   if(!isAI&&(!inp||Math.abs(inp.y)<.2))aimY=(gkAim.y>0?-1:1)*GOAL_HALF*.72;
   if(isAI)aimY=(Math.random()<.5?-1:1)*GOAL_HALF*(.52+Math.random()*.36)
     +(Math.random()*2-1)*diffFor(p.team).shotErr*(1-Math.min(.09,hotLevel(p)*.03));
-  else aimY+=(Math.random()*2-1)*.18;
+  else aimY+=(Math.random()*2-1)*(settings.diff===0&&humanSlots.length===1?.09:.18);
   if(power!==undefined&&!isAI){
     var spread=shotSpread(g,p,power);
     aimY+=(Math.random()*2-1)*spread;
@@ -2850,13 +3107,15 @@ function doShoot(g,p,inp,isAI,power){
   g.ball.state="shot";g.ball.holder=null;g.ball.target=null;g.ball.kind="shot";
   g.ball.fromTeam=p.team;g.ball.shotOnGoal=false;g.ball.saveChecked=false;g.ball.age=0;
   g.ball.validShot=axOf(p)<GOAL_X; /* above GLE only */
-  g.ball.shooterIdx=p.idx;g.ball.shotQ=shotQuality(g,p);g.ball._hotResolved=false;
+  g.ball.shooterIdx=p.idx;g.ball.shooterHuman=!isAI&&isHumanControlled(g,p);g.ball.shotQ=shotQuality(g,p);g.ball._hotResolved=false;
   g.ball.x=p.x+Math.cos(p.face)*.58;g.ball.y=p.y+Math.sin(p.face)*.58;
   g.ball.ox=g.ball.x;g.ball.oy=g.ball.y;
   var sdx=tx-g.ball.x,sdy=ty-g.ball.y,sdl=len(sdx,sdy)||1;
   g.ball.vx=sdx/sdl*sp;g.ball.vy=sdy/sdl*sp;
   g.ball.fakeCommit=((p._lastCharge||0)>0.85);
-  g.lastTouch=p.team;p.swing=1;p.swingKind="shot";beep(340,.07);g.stats[p.team].shots++;if(window.__qc){window.__qc.shots++;window.__qc.lastEvent=Date.now();if(!isAI&&!window.__qc.firstShotAt)window.__qc.firstShotAt=Date.now()}
+  g.lastTouch=p.team;p.swing=1;p.swingKind="shot";beep(340,.07);g.stats[p.team].shots++;
+  if(window.__qc&&g.ball.shooterHuman){window.__qc.shots++;window.__qc.lastEvent=Date.now();
+    if(!window.__qc.firstShotAt)window.__qc.firstShotAt=Date.now()}
   if(g.decision){var xg=shotQuality(g,p);g.decision[p.team].shotQ+=xg;g.decision[p.team].xg+=xg;g.decision[p.team].shotN++}
   g.lastEventT=g.time;
   triggerCloseup((p.x+goal.x)/2,p.y*.5,.85,2.15);
@@ -3094,11 +3353,51 @@ function doCheck(g,p,isAI,inp){
         showBanner(g,"慢哨 Flag Down","危險抄截 · 進攻繼續，球權易主或進球後罰時",1.4);beep(880,.12)}}
   }
 }
+function switchScore(g,team,p){
+  var holder=g.ball.state==="held"?g.ball.holder:null;
+  var focus=g.ball.state==="pass"&&g.ball.target?g.ball.target:g.ball;
+  var score=dist(p,focus);
+  if(holder&&holder.team!==team){
+    var own=goalPos(team);
+    score+=Math.max(0,dist(p,own)-dist(holder,own))*.18; // goal-side value
+    if(p.x*dirOf(team)>holder.x*dirOf(team)+3)score+=2.2; // stranded upfield
+  }else if(holder&&holder.team===team&&holder!==p){
+    score+=Math.max(0,4-dist(p,holder))*.35;             // not on top of carrier
+  }else if(g.ball.state==="loose"){
+    score=dist(p,{x:g.ball.x+g.ball.vx*.28,y:g.ball.y+g.ball.vy*.28});
+  }
+  return score;
+}
 function switchPlayer(g,team){
-  var ps=teamPlayers(g,team),cur=g.activeIdx[team],best=cur,bd=1e9;
-  for(var i=1;i<=5;i++){if(i===cur||isBenched(g,ps[i]))continue;var d=dist(ps[i],g.ball);
-    if(d<bd){bd=d;best=i}}
-  g.activeIdx[team]=best;beep(600,.04);
+  var ps=teamPlayers(g,team),cur=g.activeIdx[team];
+  var holder=g.ball.state==="held"?g.ball.holder:null;
+  if(holder&&holder.team===team&&holder.role!=="gk"){
+    g.activeIdx[team]=holder.idx;beep(600,.04);return;
+  }
+  var ranked=[];
+  for(var i=1;i<=5;i++){if(isBenched(g,ps[i]))continue;
+    ranked.push({idx:i,score:switchScore(g,team,ps[i]),d:dist(ps[i],g.ball)})}
+  ranked.sort(function(a,b){return a.score-b.score});
+  if(!ranked.length)return;
+  var curRank=ranked.filter(function(r){return r.idx===cur})[0];
+  var best=ranked[0];
+  if(curRank&&best.idx===cur){
+    var next=ranked[1];
+    /* Already on the right player: only cycle to a genuinely nearby
+       alternative, never fling control to someone far from the play. */
+    if(next&&next.score<=curRank.score+2.4&&next.d<=8){
+      g.activeIdx[team]=next.idx;beep(620,.04);
+    }else{
+      beep(440,.035);
+      if(typeof toast==="function"&&humanSlots.indexOf(team)>=0)
+        toast("你已控制離球最近的人，不切到遠處隊友");
+    }
+    return;
+  }
+  if(curRank&&best.score>curRank.score-1.15){
+    beep(440,.035);return; // hysteresis: current is just as relevant
+  }
+  g.activeIdx[team]=best.idx;beep(600,.04);
 }
 
 
@@ -3270,6 +3569,10 @@ function carrierTarget(g,p){
   for(var i=1;i<=5;i++){if(isBenched(g,opps[i]))continue;
     var dd=dist(p,opps[i]);if(dd<ndd){ndd=dd;nd=opps[i]}}
   var tx=goal.x-d*3,ty=clamp(p.y*.35,-6,6);
+  if(g.clearTimer>0&&!g.crossed&&g.possTeam===team){
+    var laneY=Math.abs(p.y)>7?clamp(p.y*.72,-11,11):(p.y>=0?7.5:-7.5);
+    return{x:d*5.5,y:laneY,speed:spd*1.14};
+  }
   if(tac==="empty"||tac==="side"){ // use the screen toward middle
     var scr=teamPlayers(g,team)[pl.roles.screener];
     if(scr&&dist(p,scr)<4.5){tx=p.x+d*7;ty=p.y-side*6.5}
@@ -3516,6 +3819,13 @@ function aiTarget(g,p){
     if(holder)return defenseTarget(g,p,holder);
     return{x:clamp(p.home.x,-32,32),y:p.home.y*1.15,speed:diffFor(p.team).aiSpeed*.92};
   }
+  if(g.possTeam===p.team&&g.clearTimer>0&&!g.crossed&&p.role!=="gk"){
+    /* Clear support: sprint beyond midline into wide outlets so the
+       carrier always has a forward pass before the 10-second count. */
+    var lanes=[[7,-12],[7,12],[3,0],[11,-7],[11,7]];
+    var asgClear=assignToSlots(g,p.team,lanes,holder?holder.idx:-1);
+    if(asgClear[p.idx]){asgClear[p.idx].speed=diffFor(p.team).aiSpeed*1.13;return asgClear[p.idx]}
+  }
   if(myBall)return offenseTarget(g,p,holder);
   if(oppBall)return defenseTarget(g,p,holder);
   var shift=clamp(b.x*.42,-13,13);
@@ -3536,7 +3846,7 @@ function aiDecide(g,p,dt){
     var goal=attackGoal(p.team),dg=dist(p,goal);
     var nd=nearestOpp(g,p),opps=teamPlayers(g,1-p.team);
     if(p.role==="gk"){
-      if(p.gkAct&&p.gkAct.kind==="outlet"&&p.gkAct.t<p.gkAct.dur*.55){
+      if(p.gkAct&&p.gkAct.kind==="outlet"&&p.gkAct.t<p.gkAct.dur*.34){
         p.think=.08;return}                      // windup first, then long outlet
       doPass(g,p,null);return}
     var urgent=g.shotClock<4;
@@ -3549,17 +3859,27 @@ function aiDecide(g,p,dt){
       if(len(lo.x-(p.x+abx*tt),lo.y-(p.y+aby*tt))<1.25&&dist(p,lo)>2.5)laneBlocked=true}}
     if(laneBlocked&&!urgent){doPass(g,p,null);return}
     var q=shotQuality(g,p);
-    var thresh=.58-Math.min(.06,hotLevel(p)*.02)-lvl*.03-(g.shotClock<18?.05:0)-(g.shotClock<9?.16:0)-(late&&trailing?.12:0)+(late&&leading?.1:0);
+    var thresh=.58-Math.min(.06,hotLevel(p)*.02)-lvl*.03-(g.shotClock<18?.05:0)-(g.shotClock<9?.16:0)-(late&&trailing?.12:0)+(late&&leading?.1:0)
+      +(lvl===0&&humanSlots.length===1&&humanSlots[0]!==p.team?.10:0);
     if((q>thresh&&dg<14.5)||(g.shotClock<6&&dg<16)||(urgent&&dg<21)){doShoot(g,p,null,true);return}
     // read the slide: help came -> skip / feed the open man
     if(g.slideId[1-p.team]>0&&Math.random()<.45+lvl*.14){doPass(g,p,null);return}
     if(nd<3.1&&Math.random()<.5){doPass(g,p,null);return}       // swing under pressure
-    if(g.clearTimer>0&&g.clearTimer<3&&p.x*dirOf(p.team)<0){doPass(g,p,null);return}
+    if(g.clearTimer>0&&!g.crossed&&p.x*dirOf(p.team)<2){
+      var matesClear=teamPlayers(g,p.team);
+      var forwardOpen=matesClear.some(function(m){return m!==p&&m.role!=="gk"&&
+        !isBenched(g,m)&&m.x*dirOf(p.team)>=1&&openness(g,m)>2.2});
+      if(forwardOpen&&(g.clearTimer<7.6||nd<3.6||p.x*dirOf(p.team)<-11)){
+        doPass(g,p,null);return;
+      }
+      if(g.clearTimer<3.2){doPass(g,p,null);return}
+    }
     var swingRate=tactics[p.team].off==="cycle"?.15:tactics[p.team].off==="skip"?.18:.08;
     if(Math.random()<swingRate*styleFor(p.team).passRate*(0.7+lvl*.18))doPass(g,p,null);
     return;
   }
-  if(holder&&holder.team!==p.team&&dist(p,holder)<1.95&&Math.random()<.82)doCheck(g,p,true);
+  if(holder&&holder.team!==p.team&&dist(p,holder)<1.95&&
+     Math.random()<(lvl===0&&humanSlots.length===1&&humanSlots[0]!==p.team?.42:.82))doCheck(g,p,true);
   if(b.state==="loose"&&dist(p,b)<2.6)p.scoopT=.3;
 }
 
@@ -3944,7 +4264,9 @@ function updateBall(g,dt){
       var ckey=o.team+"-"+o.idx;
       if(dist(b,o)<rad&&!(b.checked&&b.checked[ckey])){
         if(b.checked)b.checked[ckey]=1;
-        if(Math.random()<(humanDef?.9:.38)){
+        var beginnerOpp=settings.diff===0&&humanSlots.length===1&&
+          humanSlots[0]!==o.team&&b.fromTeam===humanSlots[0];
+        if(Math.random()<(humanDef?.9:beginnerOpp?.16:.38)){
         o.swing=1;o.swingKind="check";o.checkKind="intercept";
         o._burstVx=o.vx+(b.x-o.x)*2.2;o._burstVy=o.vy+(b.y-o.y)*2.2;
         o.burstT=Math.max(o.burstT,.3);
@@ -3999,7 +4321,7 @@ function receiveBall(g,p){
 var cv=$("cv"),ctx=cv.getContext("2d");
 var cvDpr=1;
 function fitCanvas(){
-  var dpr=Math.min(window.devicePixelRatio||1,perfTier>=2?1:perfTier===1?1.5:2);
+  var dpr=Math.min(window.devicePixelRatio||1,perfTier>=2?1:perfTier===1?1.25:1.65);
   cvDpr=dpr;
   var w=cv.clientWidth||cv.parentElement.clientWidth;
   var h=cv.clientHeight||cv.parentElement.clientHeight;
@@ -4025,7 +4347,8 @@ function drawFieldWorld(c,X,Y,scale,vis){
   bg.addColorStop(0,"#0a1626");bg.addColorStop(.5,"#0d2016");bg.addColorStop(1,"#08170f");
   c.fillStyle=bg;rect(vis.x0,vis.y0,vis.x1,vis.y1);
   var ps=Math.max(1.6,scale*.10);
-  for(var i=0;i<crowdPts.length;i++){var cp=crowdPts[i];
+  var crowdStep=perfTier>=2?4:perfTier===1?2:1;
+  for(var i=0;i<crowdPts.length;i+=crowdStep){var cp=crowdPts[i];
     if(cp.x<vis.x0||cp.x>vis.x1||cp.y<vis.y0||cp.y>vis.y1)continue;
     if(Math.abs(cp.x)<38.4&&Math.abs(cp.y)<21.4)continue;   // inside boards
     c.fillStyle=cp.c;c.fillRect(X(cp.x),Y(cp.y),ps,ps)}
@@ -4047,11 +4370,15 @@ function drawFieldWorld(c,X,Y,scale,vis){
   // pitch with mowing stripes (clipped to the 70x36 boundary)
   c.save();c.beginPath();c.rect(X(-35),Y(-18),70*scale,36*scale);c.clip();
   for(var si=0;si<14;si++){
-    var g1=c.createLinearGradient(0,Y(-18),0,Y(18));
-    if(si%2){g1.addColorStop(0,"#378747");g1.addColorStop(.5,"#327f41");g1.addColorStop(1,"#2a7037")}
-    else{g1.addColorStop(0,"#3b8c4e");g1.addColorStop(.5,"#358546");g1.addColorStop(1,"#2d763b")}
-    c.fillStyle=g1;c.fillRect(X(-35+si*5),Y(-18),5*scale+1,36*scale)}
-  for(var gi=0;gi<grassPts.length;gi++){var gp=grassPts[gi];
+    c.fillStyle=si%2?"#327f41":"#358546";
+    c.fillRect(X(-35+si*5),Y(-18),5*scale+1,36*scale)}
+  var turfShade=c.createLinearGradient(0,Y(-18),0,Y(18));
+  turfShade.addColorStop(0,"rgba(255,255,220,.07)");
+  turfShade.addColorStop(.5,"rgba(0,0,0,0)");
+  turfShade.addColorStop(1,"rgba(0,30,10,.13)");
+  c.fillStyle=turfShade;c.fillRect(X(-35),Y(-18),70*scale,36*scale);
+  var grassStep=perfTier>=2?4:perfTier===1?2:1;
+  for(var gi=0;gi<grassPts.length;gi+=grassStep){var gp=grassPts[gi];
     if(gp.x<vis.x0||gp.x>vis.x1||gp.y<vis.y0||gp.y>vis.y1)continue;
     c.fillStyle=gp.l?"rgba(255,255,220,.07)":"rgba(6,40,14,.12)";
     c.fillRect(X(gp.x),Y(gp.y),scale*.035,scale*.055)}
@@ -4175,10 +4502,10 @@ function draw(g){
     zoom=clamp((W/viewW)/scale,1.05,7.5);
   }
   if(settings.camera===2){camViewW=10.2;zoom=clamp((W/10.2)/scale,1.8,8.5)}
-  if(g.introT>0){var ip=clamp(1-g.introT/(g.introDur||6),0,1);
-    /* ceremony starts ~20.5m and pushes in to ~15.7m at the draw, so
-       play begins already close instead of gliding in from full-field */
-    camViewW=18.5-3.0*Math.sin(ip*Math.PI)-5.3*smooth01(ip);
+  if(g.introT>0&&settings.camera>0){var ip=clamp(1-g.introT/(g.introDur||6),0,1);
+    /* Both lines start either side of centre: begin wide enough to see
+       the entrance, then push to the draw. No empty-grass opening. */
+    camViewW=23.5-10.2*smooth01(ip);
     zoom=clamp((W/camViewW)/scale,1,7.5);
     focus={x:0,y:0}}
   if(g.endT>0){camViewW=19;zoom=clamp((W/19)/scale,1.6,7.5);focus={x:0,y:0}}
@@ -4524,7 +4851,9 @@ function draw(g){
     ctx.lineWidth=eff*.045;ctx.setLineDash([eff*.45,eff*.38]);
     teamPlayers(g,mySlot).forEach(function(pl){
       if(pl.role==="gk")return;
-      var tg=aiTarget(g,pl);
+      if(!pl._arrowTg||now-(pl._arrowAt||0)>150){
+        pl._arrowTg=aiTarget(g,pl);pl._arrowAt=now}
+      var tg=pl._arrowTg;
       if(len(tg.x-pl.x,tg.y-pl.y)<2.5)return;
       var tdx=tg.x-pl.x,tdy=tg.y-pl.y,tdl=len(tdx,tdy)||1;
       var cap=Math.min(tdl,4.2);
@@ -4548,9 +4877,12 @@ function draw(g){
   if(holder&&holder.chargeT>=0&&humanSlots.indexOf(holder.team)>=0&&
      g.activeIdx[holder.team]===holder.idx){
     var gdpr=Math.min(window.devicePixelRatio||1,2);
-    var gR=clamp(Math.min(W,H)*.125,54*gdpr,108*gdpr);
-    var gcx=clamp(SX(holder.x),gR+12*gdpr,W-gR-12*gdpr);
-    var gcy=clamp(SY(holder.y)-2.05*scale*camZ-gR*.42,gR+66*gdpr,H-gR*.78);
+    var gR=clamp(Math.min(W,H)*.125,48*gdpr,104*gdpr);
+    var panelHalf=gR*1.34,panelTop=gR*1.38,panelBot=gR*.82;
+    var maxGx=W-panelHalf-10*gdpr-(padVisible?196*gdpr:0);
+    var gcx=clamp(SX(holder.x),panelHalf+10*gdpr,Math.max(panelHalf+10*gdpr,maxGx));
+    var gcy=clamp(SY(holder.y)-2.05*scale*camZ-gR*.42,
+      panelTop+58*gdpr,Math.max(panelTop+58*gdpr,H-panelBot-10*gdpr));
     var gval=needleValue(g,holder);
     drawShotGauge(ctx,gcx,gcy,gR,gval,sweetZone(holder),
       "力量 "+Math.round(gval*100)+"% · "+Math.round((18+gval*8)*3.6)+
@@ -4566,7 +4898,8 @@ function draw(g){
     ctx.shadowBlur=18;
     ctx.beginPath();ctx.arc(shotFx.x,shotFx.y,shotFx.R*(1.05+fk*.55),Math.PI,0);ctx.stroke();
     ctx.shadowBlur=0;
-    pill(ctx,shotFx.x,shotFx.y-shotFx.R*1.28-fk*14,
+    pill(ctx,clamp(shotFx.x,90,Math.max(90,W-90)),
+      Math.max(34,shotFx.y-shotFx.R*1.28-fk*14),
       shotFx.perfect?"完美節奏！":shotFx.sweet?"甜蜜區命中":"放開射門",
       "rgba(5,13,24,.92)",shotFx.perfect?"#ffe066":"#7dffb0",
       Math.max(14,shotFx.R*.30));
@@ -4634,6 +4967,7 @@ function draw(g){
   var bn=$("banner");
   var bnKey=g.bannerT>0&&g.banner?g.banner+"|"+(g.bannerSub||""):"";
   if(bnKey!==draw._bnKey){draw._bnKey=bnKey;
+    bn.classList.toggle("goal",/進球|GOAL/.test(g.banner||""));
     if(bnKey){bn.innerHTML="";bn.appendChild(document.createTextNode(g.banner));
       if(g.bannerSub){var s2=document.createElement("small");s2.textContent=g.bannerSub;bn.appendChild(s2)}
       bn.classList.add("show")}else bn.classList.remove("show")}
@@ -4704,14 +5038,15 @@ function needleSpeed(g,p){
   for(var i=1;i<=5;i++)nd=Math.min(nd,dist(p,opps[i]));
   var pressure=clamp(1-nd/6,0,1);
   var diff=settings.diff;
-  return .85+clamp(dg/22,0,1)*.45+pressure*.4+diff*.14;
+  return .85+clamp(dg/22,0,1)*.45+pressure*.4+diff*.14-
+    (diff===0&&humanSlots.indexOf(p.team)>=0?.16:0);
 }
 function needleValue(g,p){
   var ph=(p.chargeT||0)*needleSpeed(g,p);
   var m=ph%2;return m<1?m:2-m;
 }
 function sweetZone(p){
-  var w=([.30,.25,.20,.16][settings.diff]||.25)+Math.min(.045,hotLevel(p)*.015);
+  var w=([.38,.25,.20,.16][settings.diff]||.25)+Math.min(.045,hotLevel(p)*.015);
   return{lo:.62-w/2,hi:.62+w/2,c:.62};
 }
 function shotSpread(g,p,power){
@@ -4723,7 +5058,8 @@ function shotSpread(g,p,power){
   var sz=sweetZone(p);
   var zoneErr=power<sz.lo?(sz.lo-power)*.5:power>sz.hi?(power-sz.hi)*2.4:0;
   return (.10+dg*.012+angle*.35+len(p.vx,p.vy)*.028+pressure*.30+
-    (1-p.stamina)*.22+zoneErr)*(1-Math.min(.09,hotLevel(p)*.03));
+    (1-p.stamina)*.22+zoneErr)*(1-Math.min(.09,hotLevel(p)*.03))*
+    (settings.diff===0&&humanSlots.indexOf(p.team)>=0?.76:1);
 }
 var lastGauge=null,shotFx=null;
 /* Shared shot gauge (match + mini + PK): glass arc dial, gradient zones,
@@ -4812,7 +5148,11 @@ function drawShotGauge(c,cx,cy,R,val,sz,sub,hot){
     perfect?"rgba(120,84,0,.95)":inSweet?"rgba(10,80,40,.95)":"rgba(5,13,24,.92)",
     perfect?"#ffe066":inSweet?"#7dffb0":"#ffffff",Math.max(12.5,R*.235));
   if(sub){c.fillStyle=inSweet?"#b9ffd2":"rgba(255,255,255,.82)";
-    c.font="700 "+Math.max(10.5,R*.175)+"px 'Noto Sans TC',sans-serif";
+    var subFs=Math.max(10.5,R*.175);
+    c.font="700 "+subFs+"px 'Noto Sans TC',sans-serif";
+    var subW=c.measureText(sub).width,maxSubW=half*1.82;
+    if(subW>maxSubW){subFs*=maxSubW/subW;
+      c.font="700 "+subFs+"px 'Noto Sans TC',sans-serif"}
     c.fillText(sub,cx,cy+R*.575)}
   c.restore();
 }
@@ -5881,7 +6221,11 @@ function toggleTilt(btn){
 /* ================= networking (PeerJS room code) ================= */
 var control=["ai","ai"];            // per slot: ai | local | remote
 var remoteInput=[null,null], remoteSeen=[0,0];
-var net={peer:null,code:"",conns:{},spectators:[],hostConn:null,view:"",token:Math.random().toString(36).slice(2,10),retryT:null};
+var net={peer:null,code:"",conns:{},spectators:[],hostConn:null,view:"",token:Math.random().toString(36).slice(2,10),retryT:null,
+  ready:{0:false,1:false},reserved:{},kicked:{},joinName:"",joinPassword:"",intentionalLeave:false,denied:false};
+var roomState={active:false,code:"",name:"六人制練習房",visibility:"public",password:"",
+  mode:"phone2",division:null,kits:[0,1],diff:1,teamDiff:[1,1],hostSlot:0,guestSlot:0,
+  activity:"lobby",started:false,seats:[],spectators:[],yourSlot:-1,yourView:"",hostName:"房主"};
 function refreshHumanSlots(){humanSlots=[0,1].filter(function(i){return control[i]!=="ai"})}
 function peerAvailable(){return typeof Peer!=="undefined"}
 function makeCode(){var c="";
@@ -5907,12 +6251,17 @@ function snapshot(g){
 }
 function hostRoom(keepCode){
   if(!keepCode||!net.code)net.code=makeCode();$("roomcode").textContent=net.code;
+  if(roomState.active){roomState.code=net.code;if(typeof renderRoomLobby==="function")renderRoomLobby()}
   if(!peerAvailable()){$("lobbymsg").textContent="連線元件載入失敗：請檢查網路重新整理，手機掃碼加入暫時無法使用。";return}
   try{net.peer=new Peer("muse-sixes-"+net.code.toLowerCase(),{debug:0})}catch(e){
     $("lobbymsg").textContent="建立房間失敗，仍可先用鍵盤／本機手柄開始。";return}
-  net.peer.on("open",function(){$("lobbymsg").textContent="房間已開啟，等待手機輸入房間碼加入…";renderSlots()});
+  net.peer.on("open",function(){$("lobbymsg").textContent="房間已開啟，等待手機輸入房間碼加入…";
+    renderSlots();if(roomState.active&&typeof broadcastRoom==="function")broadcastRoom()});
   net.peer.on("error",function(err){
-    if(err&&err.type==="unavailable-id"){net.peer.destroy();hostRoom();return}
+    if(err&&err.type==="unavailable-id"){
+      if(roomState.active&&roomState.transferring){
+        setTimeout(function(){try{net.peer.destroy()}catch(e){}hostRoom(true)},900);return}
+      net.peer.destroy();hostRoom();return}
     $("lobbymsg").textContent="連線服務異常（"+(err&&err.type||"")+"）：可先用鍵盤／本機手柄開始，稍後手機再加入。";
   });
   net.peer.on("connection",function(conn){
@@ -5922,35 +6271,110 @@ function hostRoom(keepCode){
   });
 }
 function wantedSlots(){
-  if(mode==="phone2")return[1];
-  if(mode==="host1")return[0];
-  if(mode==="host2")return[0,1];
+  var m=roomState.active?roomState.mode:mode;
+  if(m==="phone2")return[1-(roomState.active?roomState.hostSlot:0)];
+  if(m==="host1")return[roomState.active?roomState.guestSlot:0];
+  if(m==="host2")return[0,1];
   return[];
+}
+function roomRequiredSlots(){
+  if(!roomState.active)return wantedSlots();
+  if(roomState.mode==="host1")return[roomState.guestSlot];
+  return[0,1];
 }
 function hostOnData(conn,msg){
   if(!msg)return;
   if(msg.type==="hello"){
-    if(msg.view==="spectate"){
-      conn._spectate=true;net.spectators.push(conn);
-      conn.send({type:"welcome",slot:-1,spectate:true,mode:mode,division:settings.division,kits:vsState.kit.slice()});
-      toast("👀 有觀眾加入觀戰（唯讀）");renderSlots();renderConn();return;
+    ensureRoomState(roomState.active?roomState.mode:(mode==="phone1"?"phone2":mode||"phone2"));
+    var token=String(msg.token||conn.peer||Math.random());
+    if(net.kicked[token]){
+      try{conn.send({type:"denied",reason:"kicked",text:"你已被房主移出這個房間。"})}catch(e){}
+      setTimeout(function(){try{conn.close()}catch(e){}},250);return;
     }
-    var slot=-1,want=wantedSlots();
-    if(msg.slot!==undefined&&want.indexOf(msg.slot)>=0&&
-       (!net.conns[msg.slot]||net.conns[msg.slot]._token===msg.token))slot=msg.slot;
-    for(var i=0;slot<0&&i<want.length;i++){var s2=want[i];
-      if(!net.conns[s2]||net.conns[s2]._token===msg.token){slot=s2;break}}
-    if(slot<0){conn.send({type:"full"});setTimeout(function(){try{conn.close()}catch(e){}},300);return}
+    if(roomState.visibility==="private"&&String(msg.password||"")!==String(roomState.password||"")){
+      try{conn.send({type:"denied",reason:"password",text:"私人房間密碼不正確，請向房主確認。"})}catch(e){}
+      setTimeout(function(){try{conn.close()}catch(e){}},250);return;
+    }
+    var name=String(msg.name||"玩家").slice(0,12)||"玩家";
+    if(msg.view==="spectate"){
+      conn._spectate=true;conn._token=token;conn._name=name;conn._view="spectate";conn._ready=!!msg.ready;
+      net.spectators=net.spectators.filter(function(c){return c._token!==token});
+      net.spectators.push(conn);
+      conn.send({type:"welcome",slot:-1,spectate:true,mode:roomState.mode,division:settings.division,
+        kits:vsState.kit.slice(),room:serializeRoom(-1,"spectate"),started:started,activity:roomState.activity});
+      toast("👀 "+name+" 加入觀戰席");broadcastRoom();renderSlots();renderConn();return;
+    }
+    var slot=-1,want=wantedSlots(),now=Date.now();
+    function seatFree(sl){
+      if(net.conns[sl]&&net.conns[sl]._token===token)return true;
+      if(net.conns[sl])return false;
+      var r=net.reserved[sl];
+      return !r||r.until<now||r.token===token;
+    }
+    if(msg.slot!==undefined&&want.indexOf(msg.slot)>=0&&seatFree(msg.slot))slot=msg.slot;
+    for(var i=0;slot<0&&i<want.length;i++){var s2=want[i];if(seatFree(s2))slot=s2}
+    if(slot<0){
+      try{conn.send({type:"full",text:"玩家席位已滿或正為斷線成員保留，可改觀戰加入。"})}catch(e){}
+      setTimeout(function(){try{conn.close()}catch(e){}},300);return;
+    }
+    var reserved=net.reserved[slot];
+    var reconnected=!!(reserved&&reserved.token===token);
     if(net.conns[slot]&&net.conns[slot]!==conn){try{net.conns[slot].close()}catch(e){}}
-    conn._slot=slot;conn._token=msg.token;conn._view=msg.view;
+    conn._slot=slot;conn._token=token;conn._name=name;
+    conn._view=msg.view||(roomState.mode==="phone2"?"field":"pad");
+    conn._ready=reconnected?!!reserved.ready:!!msg.ready;
+    net.ready[slot]=conn._ready;
+    delete net.reserved[slot];
     net.conns[slot]=conn;control[slot]="remote";refreshHumanSlots();
-    conn.send({type:"welcome",slot:slot,mode:mode,quarterLen:settings.quarterLen,diff:settings.diff,division:settings.division,teamDiff:teamDiff,kits:vsState.kit.slice()});
-    toast("✅ P"+(slot+1)+" 手機已連線，接手"+TEAM_NAME[slot]);
-    beep(880,.1);renderSlots();renderConn();
+    conn.send({type:"welcome",slot:slot,mode:roomState.mode,quarterLen:settings.quarterLen,
+      diff:settings.diff,division:settings.division,teamDiff:teamDiff,kits:vsState.kit.slice(),
+      room:serializeRoom(slot,conn._view),started:started,activity:roomState.activity,reconnected:reconnected,
+      pk:roomState.activity==="pk"&&typeof pkSnapshot==="function"?pkSnapshot():null});
+    toast((reconnected?"↩️ ":"✅ ")+"P"+(slot+1)+" "+name+(reconnected?" 已重連，席位與 READY 已恢復":" 已加入房間"));
+    beep(880,.1);broadcastRoom();renderSlots();renderConn();
     if(G)autoSwitch(G,slot);
+    return;
+  }
+  if(msg.type==="ready"){
+    if(conn._slot!==undefined){conn._ready=!!msg.ready;net.ready[conn._slot]=conn._ready}
+    if(conn._spectate)conn._ready=!!msg.ready;
+    broadcastRoom();return;
+  }
+  if(msg.type==="viewChange"){
+    var v=["pad","field","spectate"].indexOf(msg.view)>=0?msg.view:conn._view;
+    conn._view=v;
+    if(v==="spectate"&&conn._slot!==undefined){
+      var oldSlot=conn._slot;delete net.conns[oldSlot];conn._slot=undefined;conn._spectate=true;
+      if(!net.spectators.includes(conn))net.spectators.push(conn);
+      control[oldSlot]="ai";refreshHumanSlots();
+    }else if(v!=="spectate"&&conn._spectate){
+      var free=wantedSlots().filter(function(sl){return !net.conns[sl]&&
+        !(net.reserved[sl]&&net.reserved[sl].until>Date.now())})[0];
+      if(free!==undefined){
+        net.spectators=net.spectators.filter(function(c){return c!==conn});
+        conn._spectate=false;conn._slot=free;net.conns[free]=conn;
+        control[free]="remote";refreshHumanSlots();
+        try{conn.send({type:"roomState",room:serializeRoom(free,v),activity:roomState.activity})}catch(e){}
+      }
+    }
+    broadcastRoom();renderSlots();renderConn();return;
+  }
+  if(msg.type==="leave"){
+    conn._intentionalLeave=true;
+    if(conn._slot!==undefined){delete net.reserved[conn._slot];net.ready[conn._slot]=false}
+    setTimeout(function(){try{conn.close()}catch(e){}},80);
+    hostOnClose(conn);return;
+  }
+  if(msg.type==="pkChoice"&&conn._slot!==undefined){
+    if(typeof pkHostChoice==="function")pkHostChoice(conn._slot,msg.choice);
+    return;
+  }
+  if(msg.type==="pkRematch"){
+    if(typeof startRoomPk==="function")startRoomPk(true);
+    return;
   }
   if(msg.type==="strength"&&conn._slot!==undefined){
-    teamDiff[conn._slot]=clamp(msg.v|0,0,3);renderTeamDiff();
+    teamDiff[conn._slot]=clamp(msg.v|0,0,3);renderTeamDiff();broadcastRoom();
     toast("P"+(conn._slot+1)+" 隊友強度："+DIFF[teamDiff[conn._slot]].label);
   }
   if(msg.type==="tactic"&&conn._slot!==undefined){
@@ -5974,13 +6398,24 @@ function hostOnData(conn,msg){
   }
 }
 function hostOnClose(conn){
-  if(conn._spectate){net.spectators=net.spectators.filter(function(c){return c!==conn});
-    renderSlots();renderConn();return}
+  if(conn._spectate){
+    net.spectators=net.spectators.filter(function(c){return c!==conn});
+    if(roomState.active)broadcastRoom();
+    renderSlots();renderConn();return;
+  }
   var slot=conn._slot;
   if(slot!==undefined&&net.conns[slot]===conn){
     delete net.conns[slot];remoteInput[slot]=null;
-    control[slot]=(mode==="host2"||mode==="host1")?"ai":"ai";refreshHumanSlots();
-    toast("⚠️ P"+(slot+1)+" 手機斷線，該隊暫由 AI 接手；重新輸入房間碼可接回");
+    if(roomState.active&&!conn._intentionalLeave){
+      net.reserved[slot]={token:conn._token,name:conn._name||("P"+(slot+1)),
+        view:conn._view,ready:!!conn._ready,until:Date.now()+90000};
+      toast("⚠️ P"+(slot+1)+" 斷線：席位保留 90 秒，自動重連可恢復");
+    }else{
+      net.ready[slot]=false;
+      toast("P"+(slot+1)+" 已離開房間，席位釋出");
+    }
+    control[slot]="ai";refreshHumanSlots();
+    if(roomState.active)broadcastRoom();
     renderSlots();renderConn();
   }
 }
@@ -5988,18 +6423,17 @@ function renderSlots(){
   if(typeof updateQrStatus==="function")updateQrStatus();
   var el=$("slots");if(!el)return;el.innerHTML="";
   wantedSlots().forEach(function(slot){
-    var c=net.conns[slot];
+    var c=net.conns[slot],r=net.reserved[slot];
     var div=document.createElement("div");div.className="slot";
     div.innerHTML="<b style='color:"+(slot===0?"#93c5fd":"#fca5a5")+"'>P"+(slot+1)+" "+TEAM_NAME[slot]+"</b>"+
-      "<span>"+(c?"✅ 手機已連線（"+(c._view==="field"?"看球場":"手柄模式")+"）":
-        (mode==="host2"?"等待手機加入（鍵盤可先控制）":"等待手機加入（AI 先補位）"))+"</span>";
+      "<span>"+(c?((net.ready[slot]?"✅ READY":"⏳ 已加入，未 READY")+" · "+escHtml(c._name||"玩家")+"（"+(c._view==="field"?"看球場":"手柄模式")+"）"):
+        r?"↩️ "+escHtml(r.name)+" 斷線，席位保留中":"等待掃 QR／輸入房間碼加入")+"</span>";
     el.appendChild(div);
   });
-  if(mode==="host1"||mode==="host2"){
-    var div2=document.createElement("div");div2.className="slot";
-    div2.innerHTML="<b>👀 觀眾觀戰</b><span>同一房間碼選「觀戰加入」即可唯讀看球，目前 "+net.spectators.length+" 人</span>";
-    el.appendChild(div2);
-  }
+  var div2=document.createElement("div");div2.className="slot";
+  div2.innerHTML="<b>👀 觀眾席</b><span>目前 "+net.spectators.length+" 人；同一房間碼選「觀戰加入」</span>";
+  el.appendChild(div2);
+  if(roomState.active&&typeof renderRoomLobby==="function")renderRoomLobby();
 }
 function renderConn(){
   var el=$("conn");el.innerHTML="";
@@ -6008,13 +6442,636 @@ function renderConn(){
   var s=document.createElement("span");s.className="pill ok";
   s.innerHTML="<i></i>"+parts.join(" · ");el.appendChild(s);
 }
+/* ================= full room system =================
+   One PeerJS connection shared by main match, mini PK and coach spectate.
+   Seats / READY survive activity switches and reconnects. */
+function ensureRoomState(m){
+  if(!roomState.active){
+    roomState.active=true;
+    roomState.mode=(m==="host1"||m==="host2"||m==="phone2")?m:"phone2";
+    roomState.code=net.code||roomState.code||"";
+    roomState.division=settings.division||"men";
+    roomState.kits=(typeof vsState!=="undefined"?vsState.kit.slice():[0,1]);
+    roomState.diff=settings.diff;roomState.teamDiff=teamDiff.slice();
+    roomState.hostSlot=0;roomState.guestSlot=0;
+    roomState.activity="lobby";roomState.started=false;
+    if(!roomState.password)roomState.password=String(1000+Math.floor(Math.random()*9000));
+  }
+  if(m&&isHost&&(m==="host1"||m==="host2"||m==="phone2"))roomState.mode=m;
+  roomState.code=net.code||roomState.code;
+  return roomState;
+}
+function syncRoomFromSettings(){
+  if(!roomState.active)return;
+  roomState.division=settings.division||roomState.division||"men";
+  if(typeof vsState!=="undefined")roomState.kits=vsState.kit.slice();
+  roomState.diff=settings.diff;roomState.teamDiff=teamDiff.slice();
+  roomState.code=net.code||roomState.code;
+}
+function roomSeatInfo(slot){
+  var kit=(typeof KITS!=="undefined"&&KITS[roomState.kits[slot]])?KITS[roomState.kits[slot]].name:TEAM_NAME[slot];
+  if(roomState.mode==="phone2"&&slot===roomState.hostSlot){
+    return{slot:slot,name:roomState.hostName||"房主",role:"房主",kit:kit,connected:true,
+      ready:!!net.ready[slot],view:"field",host:true};
+  }
+  if(roomState.mode==="host1"&&slot!==roomState.guestSlot){
+    return{slot:slot,name:"電腦",role:"CPU",kit:kit,connected:true,ready:true,view:"cpu",cpu:true};
+  }
+  var c=net.conns[slot],r=net.reserved[slot];
+  if(c)return{slot:slot,name:c._name||("P"+(slot+1)),role:"玩家",kit:kit,connected:true,
+    ready:!!c._ready,view:c._view||"pad"};
+  if(r&&r.until>Date.now())return{slot:slot,name:r.name||("P"+(slot+1)),role:"斷線保留",
+    kit:kit,connected:false,reserved:true,ready:!!r.ready,view:r.view||"pad",
+    reserveLeft:Math.max(0,Math.round((r.until-Date.now())/1000))};
+  return{slot:slot,name:"等待加入",role:"空席",kit:kit,connected:false,ready:false,view:"",empty:true};
+}
+function serializeRoom(yourSlot,yourView){
+  syncRoomFromSettings();
+  var seats,specs;
+  if(isHost){
+    seats=[roomSeatInfo(0),roomSeatInfo(1)];
+    specs=net.spectators.map(function(c){return{name:c._name||"觀眾",connected:true,
+      ready:!!c._ready,view:"spectate"}});
+  }else{
+    seats=roomState.seats&&roomState.seats.length?roomState.seats:[roomSeatInfo(0),roomSeatInfo(1)];
+    specs=roomState.spectators||[];
+  }
+  return{active:true,code:roomState.code||net.code,name:roomState.name,
+    visibility:roomState.visibility,password:roomState.password,mode:roomState.mode,
+    division:roomState.division,kits:roomState.kits.slice(),diff:roomState.diff,
+    teamDiff:roomState.teamDiff.slice(),hostSlot:roomState.hostSlot,guestSlot:roomState.guestSlot,
+    activity:roomState.activity,started:roomState.started,seats:seats,spectators:specs,
+    yourSlot:yourSlot===undefined?mySlot:yourSlot,
+    yourView:yourView===undefined?net.view:yourView,hostName:roomState.hostName};
+}
+function applyRoomState(r){
+  if(!r)return;
+  var activity=r.activity;
+  roomState=Object.assign({},roomState,r,{active:true});
+  roomState.activity=activity||roomState.activity||"lobby";
+  net.code=r.code||net.code;
+  if(r.yourSlot!==undefined){mySlot=r.yourSlot;net.wantSlot=r.yourSlot}
+  if(r.yourView)net.view=r.yourView;
+  if(r.division&&r.division!==settings.division)setDivision(r.division);
+  if(r.kits&&typeof applyKitsFrom==="function")applyKitsFrom(r.kits);
+  if(r.diff!==undefined){settings.diff=r.diff}
+  if(r.teamDiff){teamDiff=r.teamDiff.slice();if(typeof renderTeamDiff==="function")renderTeamDiff()}
+  if(r.seats)r.seats.forEach(function(s){net.ready[s.slot]=!!s.ready});
+  if(typeof renderVs==="function")renderVs();
+  renderRoomLobby();
+}
+function broadcastRoom(extra){
+  if(!isHost||!roomState.active)return;
+  syncRoomFromSettings();
+  Object.keys(net.conns).forEach(function(k){
+    var c=net.conns[k];if(!c.open)return;
+    try{c.send(Object.assign({type:"roomState",room:serializeRoom(+k,c._view),
+      activity:roomState.activity},extra||{}))}catch(e){}
+  });
+  net.spectators.forEach(function(c){
+    if(!c.open)return;
+    try{c.send(Object.assign({type:"roomState",room:serializeRoom(-1,"spectate"),
+      activity:roomState.activity},extra||{}))}catch(e){}
+  });
+  renderRoomLobby();
+  if(typeof updateQrStatus==="function")updateQrStatus();
+  if(typeof syncStartGate==="function")syncStartGate();
+}
+function roomInviteUrl(role,slot){
+  var base=(typeof PAGES_URL!=="undefined")?PAGES_URL:"https://mikeh1203.github.io/lacrosse-sixes-game/";
+  var url=base+"?room="+(roomState.code||net.code)+"&role="+role+"&slot="+slot;
+  if(roomState.visibility==="private"&&roomState.password)
+    url+="&pw="+encodeURIComponent(roomState.password);
+  return url;
+}
+function roomQrTargets(){
+  if(roomState.mode==="host2")return[{role:"pad",slot:0,label:"P1 手柄掃這裡"},
+    {role:"pad",slot:1,label:"P2 手柄掃這裡"}];
+  if(roomState.mode==="host1")return[{role:"pad",slot:roomState.guestSlot,
+    label:"P"+(roomState.guestSlot+1)+" 手柄掃這裡"}];
+  return[{role:"field",slot:1-roomState.hostSlot,
+    label:"P"+(2-roomState.hostSlot)+" 玩家掃這裡"}];
+}
+function copyText(text,okMsg){
+  function done(){toast(okMsg)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){fallback()});
+  }else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=text;
+    ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");done()}
+    catch(e){toast(text)}ta.remove();
+  }
+}
+function confirmDialog(title,text,buttons){
+  $("confirmTitle").textContent=title;
+  $("confirmText").textContent=text;
+  var box=$("confirmBtns");box.innerHTML="";
+  buttons.forEach(function(b){
+    var btn=document.createElement("button");btn.textContent=b[0];
+    if(b[2])btn.className=b[2];
+    btn.addEventListener("click",function(){
+      $("confirmOverlay").classList.remove("open");if(b[1])b[1]()});
+    box.appendChild(btn);
+  });
+  $("confirmOverlay").classList.add("open");
+}
+function createRoom(m){
+  if(roomState.active){openRoomLobby();return}
+  if(!settings.division)setDivision("men");
+  isHost=true;net.intentionalLeave=false;net.denied=false;
+  net.conns={};net.spectators=[];net.reserved={};net.ready={0:false,1:false};
+  roomState.active=false;
+  ensureRoomState(m||(typeof vsState!=="undefined"&&vsState.type!=="phone1"?vsState.type:"phone2"));
+  roomState.name=roomState.name||"六人制練習房";
+  roomState.activity="lobby";roomState.started=false;
+  if(!net.peer||!net.code)hostRoom(false);
+  else roomState.code=net.code;
+  window.__vsRoomMode=roomState.mode;
+  openRoomLobby();
+  toast("房間已創建：分享 QR／房間碼，成員 READY 後開始");
+}
+function openRoomLobby(){
+  if(!roomState.active){createRoom();return}
+  renderRoomLobby();
+  $("roomOverlay").classList.add("open");
+}
+function roomGate(){
+  var waiting=[];
+  roomRequiredSlots().forEach(function(slot){
+    var s=isHost?roomSeatInfo(slot):(roomState.seats||[])[slot];
+    if(!s||!s.connected)waiting.push("P"+(slot+1)+" 未加入");
+    else if(!s.ready)waiting.push("P"+(slot+1)+" 未 READY");
+  });
+  return{ok:waiting.length===0,waiting:waiting};
+}
+function setSeg(id,value,disabled){
+  var el=$(id);if(!el)return;
+  Array.prototype.forEach.call(el.children,function(c){
+    c.classList.toggle("on",String(c.dataset.v)===String(value));
+    c.disabled=!!disabled;
+  });
+}
+function renderRoomLobby(){
+  var sheet=$("roomOverlay");if(!sheet)return;
+  var btn=$("btnRoomLobby");if(btn)btn.hidden=!roomState.active;
+  var vsBtn=$("btnVsRoom");
+  if(vsBtn)vsBtn.hidden=!(roomState.active||(typeof vsState!=="undefined"&&vsState.type!=="phone1"));
+  if(!roomState.active)return;
+  syncRoomFromSettings();
+  var gate=roomGate();
+  $("roomTitle").textContent=(roomState.name||"房間大廳");
+  $("roomStatus").textContent=(roomState.visibility==="private"?"私人房間":"公開房間")+" · "+
+    {phone2:"玩家 vs 玩家",host1:"大螢幕手柄 1 人",host2:"大螢幕手柄 2 人"}[roomState.mode]+
+    " · "+{lobby:"大廳等待",main:"主賽進行中",pk:"小遊戲 PK",coach:"教練觀戰"}[roomState.activity]+
+    (gate.ok?" · 全員 READY":" · "+gate.waiting.join("、"));
+  $("roomHostNote").textContent=isHost?"（你是房主，可改設定）":"（設定由房主控制，你可 READY／換視角／離開）";
+  var nameEl=$("roomName");
+  if(document.activeElement!==nameEl)nameEl.value=roomState.name||"";
+  nameEl.disabled=!isHost;
+  setSeg("roomVisibility",roomState.visibility,!isHost);
+  $("roomPasswordRow").style.display=roomState.visibility==="private"?"":"none";
+  var pw=$("roomPassword");
+  if(document.activeElement!==pw)pw.value=roomState.password||"";
+  pw.disabled=!isHost;
+  setSeg("roomMode",roomState.mode,!isHost);
+  setSeg("roomDivision",roomState.division||settings.division||"men",!isHost);
+  [0,1].forEach(function(slot){
+    var box=$("roomKit"+slot);
+    if(box&&typeof KITS!=="undefined"){
+      box.innerHTML="";
+      KITS.forEach(function(k,i){
+        var b=document.createElement("button");b.dataset.v=i;b.textContent=k.name;
+        b.className=roomState.kits[slot]===i?"on":"";b.disabled=!isHost;
+        b.style.borderColor=k.color;
+        box.appendChild(b);
+      });
+    }
+  });
+  setSeg("roomDiff",roomState.diff,!isHost);
+  setSeg("roomActivity",roomState.activity,!isHost);
+  $("roomCodeBig").textContent=roomState.code||net.code||"------";
+  var targets=roomQrTargets(),qrBox=$("roomQrBoxes");
+  var key=targets.map(function(t){return roomInviteUrl(t.role,t.slot)}).join("|");
+  if(qrBox.dataset.key!==key){
+    qrBox.dataset.key=key;qrBox.innerHTML="";
+    targets.forEach(function(t){
+      var wrap=document.createElement("div");wrap.className="qrBox";
+      var img=document.createElement("div");img.className="qrImg";
+      var cap=document.createElement("div");cap.className="qrCap";cap.textContent=t.label;
+      wrap.appendChild(img);wrap.appendChild(cap);qrBox.appendChild(wrap);
+      var url=roomInviteUrl(t.role,t.slot);
+      if(typeof QRCode!=="undefined"&&QRCode.toDataURL){
+        QRCode.toDataURL(url,{width:336,margin:1},function(err,data){
+          if(err){img.innerHTML='<div class="qrFallback">'+url+"</div>";return}
+          var im=document.createElement("img");im.src=data;im.alt=t.label+" QR code";
+          img.innerHTML="";img.appendChild(im);
+        });
+      }else img.innerHTML='<div class="qrFallback">'+url+"</div>";
+    });
+  }
+  $("roomInviteNote").textContent=roomState.visibility==="private"?
+    "私人房間：QR／邀請連結已含密碼；手輸房間碼者需輸入密碼。":
+    "公開房間：掃 QR 或輸入房間碼即可加入；觀眾選觀戰席。";
+  var seats=isHost?[roomSeatInfo(0),roomSeatInfo(1)]:(roomState.seats||[]);
+  var seatBox=$("roomSeats");seatBox.innerHTML="";
+  seats.forEach(function(s){
+    var card=document.createElement("div");
+    card.className="seatCard p"+(s.slot+1);
+    var badge=s.empty?'<span class="readyBadge">空席</span>':
+      s.reserved?'<span class="readyBadge off">斷線保留 '+s.reserveLeft+'s</span>':
+      s.ready?'<span class="readyBadge on">READY</span>':
+      '<span class="readyBadge off">未 READY</span>';
+    card.innerHTML='<div class="seatTop"><b>P'+(s.slot+1)+' '+escHtml(s.kit)+'</b>'+badge+"</div>"+
+      '<div class="seatMeta">'+escHtml(s.name)+" · "+escHtml(s.role)+"<br>"+
+      (s.empty?"掃 QR／輸入房間碼加入":
+       s.view==="field"?"看球場操作":s.view==="pad"?"手機手柄":
+       s.view==="cpu"?"電腦補位":"觀戰")+"</div>";
+    if(isHost&&!s.host&&!s.cpu&&!s.empty){
+      var kick=document.createElement("button");
+      kick.className="miniBtn danger";kick.textContent="踢出";
+      kick.style.marginTop="8px";
+      kick.addEventListener("click",function(){kickMember(s.slot)});
+      card.appendChild(kick);
+    }
+    seatBox.appendChild(card);
+  });
+  var specs=isHost?net.spectators.map(function(c,i){
+    return{name:c._name||"觀眾",ready:!!c._ready,connected:true,idx:i}}):
+    (roomState.spectators||[]);
+  var specBox=$("roomSpectators");specBox.innerHTML="";
+  if(specs.length){
+    var h=document.createElement("h4");h.textContent="觀眾席（"+specs.length+"）";
+    h.style.marginTop="14px";specBox.appendChild(h);
+    specs.forEach(function(s,i){
+      var row=document.createElement("div");row.className="memberRow";
+      row.innerHTML="<span>👀 "+escHtml(s.name)+"</span><small>觀戰</small>"+
+        '<span class="readyBadge '+(s.ready?"on":"")+'">'+(s.ready?"READY":"未 READY")+"</span>"+
+        '<span class="sp"></span>';
+      if(isHost){
+        var kick=document.createElement("button");
+        kick.className="miniBtn danger";kick.textContent="踢出";
+        kick.addEventListener("click",function(){kickSpectator(i)});
+        row.appendChild(kick);
+      }
+      specBox.appendChild(row);
+    });
+  }
+  $("roomSwap").disabled=!isHost||roomState.activity!=="lobby";
+  $("roomSwap").textContent=isHost?"房主換邊":"換邊（房主）";
+  $("roomView").textContent=isHost?
+    (roomState.activity==="coach"?"回到主賽視角":"教練觀戰視角"):
+    "切換我的視角（"+(net.view==="pad"?"手柄":net.view==="spectate"?"觀戰":"看球場")+"）";
+  var readyBtn=$("roomReady"),myReady=false,canReady=false;
+  if(isHost&&roomState.mode==="phone2"){canReady=true;myReady=!!net.ready[roomState.hostSlot]}
+  if(!isHost){canReady=true;myReady=mySlot>=0?!!net.ready[mySlot]:
+    !!roomState._spectatorReady}
+  readyBtn.disabled=!canReady;
+  readyBtn.textContent=!canReady?"等待成員 READY":myReady?"✅ READY（點取消）":"READY";
+  readyBtn.className=myReady?"readyOn":"main";
+  var startBtn=$("roomStart");
+  startBtn.disabled=!isHost||!gate.ok;
+  startBtn.textContent=!isHost?"等待房主開始":
+    gate.ok?"房主開始主賽":"等待："+gate.waiting.join("、");
+  $("roomFootNote").textContent=
+    "同一連線共用主賽／小遊戲 PK／教練觀戰，切換不重連、席位保留。"+
+    "斷線自動重連並恢復席位與 READY；手動離開需確認。";
+}
+function roomReadyToggle(){
+  if(isHost){
+    if(roomState.mode!=="phone2")return;
+    net.ready[roomState.hostSlot]=!net.ready[roomState.hostSlot];
+    broadcastRoom();return;
+  }
+  if(mySlot>=0)net.ready[mySlot]=!net.ready[mySlot];
+  else roomState._spectatorReady=!roomState._spectatorReady;
+  var ready=mySlot>=0?net.ready[mySlot]:roomState._spectatorReady;
+  if(net.hostConn&&net.hostConn.open)
+    net.hostConn.send({type:"ready",ready:ready});
+  renderRoomLobby();
+}
+function broadcastActivity(text){
+  if(!isHost)return;
+  syncRoomFromSettings();
+  Object.keys(net.conns).forEach(function(k){
+    var c=net.conns[k];if(!c.open)return;
+    try{c.send({type:"activity",activity:roomState.activity,
+      room:serializeRoom(+k,c._view),text:text||""})}catch(e){}
+  });
+  net.spectators.forEach(function(c){
+    if(!c.open)return;
+    try{c.send({type:"activity",activity:roomState.activity,
+      room:serializeRoom(-1,"spectate"),text:text||""})}catch(e){}
+  });
+  renderRoomLobby();
+}
+function setRoomActivity(activity){
+  if(!roomState.active){createRoom();return}
+  if(!isHost){toast("活動由房主切換；你的席位會保留");return}
+  if(activity==="lobby"){
+    roomState.activity="lobby";
+    if(started)paused=true;
+    broadcastActivity("回到房間大廳，席位保留");
+    openRoomLobby();return;
+  }
+  if(activity==="pk"){startRoomPk(false);return}
+  if(activity==="main"||activity==="coach"){
+    var gate=roomGate();
+    if(!gate.ok){toast("還不能開始："+gate.waiting.join("、"));openRoomLobby();return}
+    startRoomMatch(activity==="coach");
+  }
+}
+function startRoomMatch(coach){
+  roomState.activity=coach?"coach":"main";
+  roomState.started=true;paused=false;
+  $("roomOverlay").classList.remove("open");
+  broadcastActivity(coach?"教練觀戰開始，席位保留":"主賽開始");
+  window.__vsRoomMode=roomState.mode;
+  if(typeof vsState!=="undefined")vsState.type=roomState.mode;
+  startMode(roomState.mode);
+  if(coach)setCoachBar(true);
+  renderRoomLobby();
+}
+function roomPkMe(){
+  if(isHost){
+    if(roomState.mode==="phone2")return roomState.hostSlot;
+    if(roomState.mode==="host1")return 1-roomState.guestSlot;
+    return -1;
+  }
+  return mySlot;
+}
+function pkSnapshot(){
+  if(!mini||!mini.pk)return{score:[0,0],shot:0};
+  return{score:mini.pk.score.slice(),shot:mini.pk.shot};
+}
+function startRoomPk(rematch){
+  if(!roomState.active){createRoom();return}
+  if(!isHost){
+    if(net.hostConn&&net.hostConn.open)net.hostConn.send({type:"pkRematch"});
+    return;
+  }
+  var gate=roomGate();
+  if(!gate.ok){toast("PK 還不能開始："+gate.waiting.join("、"));openRoomLobby();return}
+  roomState.activity="pk";roomState.started=true;
+  $("roomOverlay").classList.remove("open");
+  pkNet={peer:null,conn:null,spectators:[],role:"room-host",code:roomState.code,me:roomPkMe()};
+  startMini("pk",{pk:newPkState(pkNet.me,false)});
+  Object.keys(net.conns).forEach(function(k){
+    var c=net.conns[k];if(!c.open)return;
+    try{c.send({type:"pkStart",room:serializeRoom(+k,c._view),pk:pkSnapshot()})}catch(e){}
+  });
+  net.spectators.forEach(function(c){
+    if(!c.open)return;
+    try{c.send({type:"pkStart",room:serializeRoom(-1,"spectate"),pk:pkSnapshot()})}catch(e){}
+  });
+  miniMsg(rematch?"PK 再戰":"小遊戲 PK","同一房間席位 · 五輪決勝");
+  renderRoomLobby();
+}
+function enterRoomPkGuest(snapshot){
+  roomState.activity="pk";
+  $("roomOverlay").classList.remove("open");
+  pkNet={peer:null,conn:null,spectators:[],
+    role:mySlot<0?"room-spectate":"room-guest",code:roomState.code,me:mySlot};
+  var state=newPkState(mySlot,false);
+  if(snapshot){state.score=(snapshot.score||[0,0]).slice();state.shot=snapshot.shot||0}
+  startMini("pk",{pk:state});
+  miniMsg(mySlot<0?"PK 觀戰":"小遊戲 PK","同一房間席位 · 五輪決勝");
+}
+function swapRoomSides(){
+  if(!isHost||roomState.activity!=="lobby")return;
+  var c0=net.conns[0],c1=net.conns[1];
+  if(c1){c1._slot=0;net.conns[0]=c1}else delete net.conns[0];
+  if(c0){c0._slot=1;net.conns[1]=c0}else delete net.conns[1];
+  var r0=net.reserved[0],r1=net.reserved[1];
+  if(r1)net.reserved[0]=r1;else delete net.reserved[0];
+  if(r0)net.reserved[1]=r0;else delete net.reserved[1];
+  var ready0=net.ready[0];net.ready[0]=net.ready[1];net.ready[1]=ready0;
+  var ri=remoteInput[0];remoteInput[0]=remoteInput[1];remoteInput[1]=ri;
+  var ct=control[0];control[0]=control[1];control[1]=ct;
+  if(roomState.mode==="phone2")roomState.hostSlot=1-roomState.hostSlot;
+  if(roomState.mode==="host1")roomState.guestSlot=1-roomState.guestSlot;
+  refreshHumanSlots();
+  broadcastRoom();
+  toast("已換邊：P1／P2 席位與 READY 已交換");
+}
+function kickMember(slot){
+  var c=net.conns[slot],r=net.reserved[slot];
+  var token=c?c._token:r?r.token:null;
+  if(token)net.kicked[token]=true;
+  if(c){
+    try{c.send({type:"kicked",text:"你已被房主移出房間。"})}catch(e){}
+    setTimeout(function(){try{c.close()}catch(e){}},200);
+    delete net.conns[slot];
+  }
+  delete net.reserved[slot];net.ready[slot]=false;remoteInput[slot]=null;
+  control[slot]="ai";refreshHumanSlots();
+  broadcastRoom();renderSlots();renderConn();
+  toast("已踢出 P"+(slot+1)+"，席位釋出");
+}
+function kickSpectator(idx){
+  var c=net.spectators[idx];if(!c)return;
+  if(c._token)net.kicked[c._token]=true;
+  try{c.send({type:"kicked",text:"你已被房主移出房間。"})}catch(e){}
+  setTimeout(function(){try{c.close()}catch(e){}},200);
+  net.spectators.splice(idx,1);
+  broadcastRoom();renderSlots();
+  toast("已踢出觀眾");
+}
+function resetRoomLocal(showMenu){
+  clearTimeout(net.retryT);
+  try{if(net.peer)net.peer.destroy()}catch(e){}
+  net.peer=null;net.conns={};net.spectators=[];net.hostConn=null;
+  net.reserved={};net.ready={0:false,1:false};
+  roomState.active=false;roomState.activity="lobby";roomState.started=false;
+  window.__vsRoomMode=null;mode=null;isHost=true;mySlot=0;
+  started=false;paused=false;G=null;S=null;mini=null;
+  setCoachBar(false);closeOverlays();
+  var stage=$("stage"),pad=$("pad");
+  if(pad&&pad.parentElement!==stage)stage.appendChild(pad);
+  if(showMenu!==false)showScreen(settings.division?"menu":"division");
+  renderRoomLobby();
+}
+function leaveRoomConfirm(){
+  if(!roomState.active){
+    confirmDialog("離線確認","目前不在房間中。要回到主選單嗎？",[
+      ["回主選單",function(){quitToMenu()},"main"],["取消",null]]);
+    return;
+  }
+  if(!isHost){
+    confirmDialog("離開房間？","離開後席位會釋出，不會自動重連；要回來需重新掃 QR 或輸入房間碼。",[
+      ["確認離開",function(){
+        net.intentionalLeave=true;
+        if(net.hostConn&&net.hostConn.open){
+          try{net.hostConn.send({type:"leave"})}catch(e){}
+        }
+        setTimeout(function(){resetRoomLocal(true);toast("已離開房間")},120);
+      },"main"],["取消",null]]);
+    return;
+  }
+  var guests=Object.keys(net.conns).map(function(k){return net.conns[k]})
+    .concat(net.spectators);
+  if(!guests.length){
+    confirmDialog("離開並關閉房間？","房間目前沒有其他成員，離開後房間碼失效。",[
+      ["確認離開",function(){resetRoomLocal(true);toast("房間已關閉")},"main"],
+      ["取消",null]]);
+    return;
+  }
+  confirmDialog("房主離開房間",
+    "房間還有 "+guests.length+" 位成員。你可以把房主轉移給第一位連線成員（席位保留、自動重連），或直接解散房間。",
+    [["轉移房主並離開",transferHost,"main"],
+     ["解散房間",dissolveRoom],
+     ["取消",null]]);
+}
+function dissolveRoom(){
+  Object.keys(net.conns).forEach(function(k){
+    try{net.conns[k].send({type:"dissolved",text:"房主已解散房間。"})}catch(e){}
+  });
+  net.spectators.forEach(function(c){
+    try{c.send({type:"dissolved",text:"房主已解散房間。"})}catch(e){}
+  });
+  setTimeout(function(){resetRoomLocal(true);toast("房間已解散")},180);
+}
+function transferHost(){
+  var candidate=null,candidateSlot=-1;
+  [0,1].forEach(function(slot){
+    if(!candidate&&net.conns[slot]){candidate=net.conns[slot];candidateSlot=slot}
+  });
+  if(!candidate&&net.spectators.length)candidate=net.spectators[0];
+  if(!candidate){dissolveRoom();return}
+  var reserved={};
+  Object.keys(net.conns).forEach(function(k){
+    var c=net.conns[k];
+    if(c!==candidate)reserved[k]={token:c._token,name:c._name,view:c._view,
+      ready:!!c._ready,until:Date.now()+90000};
+  });
+  Object.keys(net.reserved).forEach(function(k){reserved[k]=net.reserved[k]});
+  try{candidate.send({type:"hostTransfer",room:serializeRoom(candidateSlot,candidate._view),
+    reserved:reserved,ready:Object.assign({},net.ready)})}catch(e){}
+  Object.keys(net.conns).forEach(function(k){
+    var c=net.conns[k];if(c===candidate)return;
+    try{c.send({type:"hostChanging",text:"房主離開，正在轉移房主…席位保留"})}catch(e){}
+  });
+  net.spectators.forEach(function(c){
+    if(c===candidate)return;
+    try{c.send({type:"hostChanging",text:"房主離開，正在轉移房主…席位保留"})}catch(e){}
+  });
+  setTimeout(function(){resetRoomLocal(true);toast("房主已轉移，你已離開房間")},420);
+}
+function acceptHostTransfer(msg){
+  clearTimeout(net.retryT);
+  var r=msg.room||{};
+  roomState=Object.assign({},roomState,r,{active:true});
+  isHost=true;net.intentionalLeave=false;net.denied=false;
+  net.code=r.code||net.code;roomState.code=net.code;
+  if(roomState.mode==="phone2"&&r.yourSlot>=0)roomState.hostSlot=r.yourSlot;
+  if(r.yourSlot>=0)mySlot=r.yourSlot;
+  net.conns={};net.spectators=[];net.hostConn=null;
+  net.reserved=msg.reserved||{};
+  net.ready=msg.ready||{0:false,1:false};
+  roomState.transferring=true;
+  try{if(net.peer)net.peer.destroy()}catch(e){}
+  net.peer=null;
+  setTimeout(function(){hostRoom(true)},650);
+  setTimeout(function(){roomState.transferring=false;broadcastRoom()},2600);
+  toast("你已成為新房主：同一房間碼，成員自動重連恢復席位");
+  if(roomState.activity==="lobby")openRoomLobby();
+  else renderRoomLobby();
+}
+function switchMyView(){
+  if(isHost){
+    if(roomState.activity==="coach")setRoomActivity("main");
+    else setRoomActivity("coach");
+    return;
+  }
+  var order=["pad","field","spectate"];
+  var next=order[(order.indexOf(net.view)+1)%order.length];
+  net.view=next;
+  if(net.hostConn&&net.hostConn.open)
+    net.hostConn.send({type:"viewChange",view:next});
+  toast("視角切換："+(next==="pad"?"手機手柄":next==="field"?"看球場":"觀戰")+"（席位保留）");
+  if(roomState.activity==="main"||roomState.activity==="coach")
+    enterRoomActivity(roomState.activity);
+  else renderRoomLobby();
+}
+function wireRoomUi(){
+  $("createFromDiv").addEventListener("click",function(){createRoom("phone2")});
+  $("btnCreateRoom").addEventListener("click",function(){
+    createRoom(vsState.type==="phone1"?"phone2":vsState.type)});
+  $("btnRoomLobby").addEventListener("click",openRoomLobby);
+  $("btnVsRoom").addEventListener("click",function(){
+    if(roomState.active)openRoomLobby();
+    else createRoom(vsState.type==="phone1"?"phone2":vsState.type)});
+  $("btnQrRoomLobby").addEventListener("click",openRoomLobby);
+  $("btnRoom").addEventListener("click",openRoomLobby);
+  $("btnRoom2").addEventListener("click",openRoomLobby);
+  $("roomClose").addEventListener("click",function(){
+    $("roomOverlay").classList.remove("open")});
+  $("roomOverlay").addEventListener("click",function(e){
+    if(e.target===$("roomOverlay"))$("roomOverlay").classList.remove("open")});
+  $("roomReady").addEventListener("click",roomReadyToggle);
+  $("roomStart").addEventListener("click",function(){setRoomActivity("main")});
+  $("roomSwap").addEventListener("click",swapRoomSides);
+  $("roomView").addEventListener("click",switchMyView);
+  $("roomLeave").addEventListener("click",leaveRoomConfirm);
+  function copyInvite(){
+    var t=roomQrTargets()[0];
+    copyText(roomInviteUrl(t.role,t.slot),"邀請連結已複製");
+  }
+  $("roomCopyLink").addEventListener("click",copyInvite);
+  $("btnCopyInvite").addEventListener("click",copyInvite);
+  $("roomCopyCode").addEventListener("click",function(){
+    copyText(roomState.code||net.code,"房間碼已複製")});
+  $("roomName").addEventListener("input",function(){
+    if(!isHost)return;roomState.name=this.value.slice(0,20);broadcastRoom()});
+  $("roomPassword").addEventListener("input",function(){
+    if(!isHost)return;roomState.password=this.value.replace(/\D/g,"").slice(0,8);
+    this.value=roomState.password;broadcastRoom()});
+  function segWire(id,fn){
+    $(id).addEventListener("click",function(e){
+      var b=e.target.closest("button");if(!b||b.disabled)return;fn(b.dataset.v)});
+  }
+  segWire("roomVisibility",function(v){
+    roomState.visibility=v;
+    if(v==="private"&&!roomState.password)
+      roomState.password=String(1000+Math.floor(Math.random()*9000));
+    broadcastRoom()});
+  segWire("roomMode",function(v){
+    roomState.mode=v;window.__vsRoomMode=v;
+    if(typeof vsState!=="undefined")vsState.type=v;
+    if(v==="host1"&&!net.conns[roomState.guestSlot]&&net.conns[1-roomState.guestSlot])
+      roomState.guestSlot=1-roomState.guestSlot;
+    broadcastRoom();
+    if(typeof renderVs==="function")renderVs()});
+  segWire("roomDivision",function(v){setDivision(v);broadcastRoom()});
+  segWire("roomDiff",function(v){
+    settings.diff=parseInt(v,10);teamDiff=[settings.diff,settings.diff];
+    setDiff(settings.diff);renderTeamDiff();broadcastRoom()});
+  segWire("roomActivity",function(v){setRoomActivity(v)});
+  [0,1].forEach(function(slot){
+    $("roomKit"+slot).addEventListener("click",function(e){
+      var b=e.target.closest("button");if(!b||b.disabled||!isHost)return;
+      var kit=parseInt(b.dataset.v,10),other=1-slot;
+      if(vsState.kit[other]===kit)vsState.kit[other]=vsState.kit[slot];
+      vsState.kit[slot]=kit;roomState.kits=vsState.kit.slice();
+      if(typeof renderVs==="function")renderVs();
+      broadcastRoom();
+    });
+  });
+}
+wireRoomUi();
+
 /* ---- guest ---- */
 var S=null,lastScore=[0,0];
 function joinRoom(code,view){
   code=(code||"").trim().toUpperCase();
-  if(!/^\d{6}$/.test(code)){$("joinmsg").textContent="請輸入主機畫面上的 6 位數字房間碼。";return}
+  if(!/^\d{6}$/.test(code)){$("joinmsg").textContent="請輸入房主畫面上的 6 位數字房間碼。";return}
   if(!peerAvailable()){$("joinmsg").textContent="連線元件載入失敗，請檢查網路後重新整理再試。";return}
-  net.code=code;net.view=view;isHost=false;
+  net.code=code;net.view=view;isHost=false;net.intentionalLeave=false;net.denied=false;
+  net.joinName=(($("joinName")&&$("joinName").value)||net.joinName||"玩家").trim().slice(0,12)||"玩家";
+  var pw=$("joinPassword");
+  if(pw&&pw.value)net.joinPassword=pw.value.trim();
+  roomState.active=true;roomState.code=code;roomState.activity="lobby";
   $("joinmsg").textContent="連線到房間 "+code+" 中…";
   connectGuest();
 }
@@ -6025,41 +7082,115 @@ function connectGuest(){
   net.peer.on("open",function(){
     var conn=net.peer.connect("muse-sixes-"+net.code.toLowerCase(),{reliable:true});
     net.hostConn=conn;
-    conn.on("open",function(){conn.send({type:"hello",view:net.view,token:net.token,slot:net.wantSlot})});
+    conn.on("open",function(){conn.send({type:"hello",view:net.view,token:net.token,
+      slot:net.wantSlot,name:net.joinName,password:net.joinPassword,
+      ready:mySlot>=0?!!net.ready[mySlot]:false})});
     conn.on("data",guestOnData);
     conn.on("close",guestLost);conn.on("error",guestLost);
   });
   net.peer.on("error",function(err){
+    if(net.intentionalLeave||net.denied)return;
     if(err&&err.type==="peer-unavailable"){
-      $("joinmsg").textContent="找不到房間 "+net.code+"：請確認主機已建立房間、房間碼正確。";
-      if(mode&&mode.indexOf("guest")===0)scheduleRetry("找不到主機，重連中…");
-    }else if(mode&&mode.indexOf("guest")===0)scheduleRetry("連線異常，重連中…");
+      $("joinmsg").textContent="找不到房間 "+net.code+"：請確認房主已創建房間、房間碼正確。";
+      if(roomState.active)scheduleRetry("找不到房主，自動重連中…");
+    }else if(roomState.active)scheduleRetry("連線異常，自動重連中…");
   });
 }
 function scheduleRetry(msg){
-  setPadStatus(msg+"（請勿關閉畫面）");renderConn();
+  if(net.intentionalLeave||net.denied)return;
+  setPadStatus(msg+"（席位保留中，請勿關閉畫面）");renderConn();
+  if($("roomStatus"))$("roomStatus").textContent=msg+" · 席位保留中";
   clearTimeout(net.retryT);
-  net.retryT=setTimeout(function(){if(!isHost&&mode)connectGuest()},2600);
+  net.retryT=setTimeout(function(){if(!isHost&&roomState.active)connectGuest()},2400);
 }
 function guestLost(){
-  if(isHost||!mode)return;
-  scheduleRetry("⚠️ 與主機斷線，自動重連中…");
+  if(isHost||net.intentionalLeave||net.denied)return;
+  if(roomState.active)scheduleRetry("⚠️ 與房主斷線，自動重連中…");
+}
+function enterRoomActivity(activity){
+  roomState.activity=activity||roomState.activity||"lobby";
+  if(roomState.activity==="lobby"){openRoomLobby();return}
+  $("roomOverlay").classList.remove("open");
+  if(roomState.activity==="pk"){
+    if(typeof enterRoomPkGuest==="function")enterRoomPkGuest();
+    return;
+  }
+  if(mySlot<0||net.view==="spectate"){enterGuestField();return}
+  if(net.view==="pad")enterPadOnly();else enterGuestField();
 }
 function guestOnData(msg){
   if(!msg)return;
-  if(msg.type==="full"){$("joinmsg").textContent="這個房間的玩家位置已滿，可改用「觀戰加入」。";return}
+  if(msg.type==="full"){$("joinmsg").textContent=msg.text||"玩家席位已滿，可改觀戰加入。";return}
+  if(msg.type==="denied"){
+    net.denied=true;clearTimeout(net.retryT);
+    $("joinmsg").textContent=msg.text||"無法加入這個房間。";
+    toast(msg.text||"無法加入房間");
+    roomState.active=false;openJoin();return;
+  }
+  if(msg.type==="kicked"){
+    net.denied=true;net.intentionalLeave=true;clearTimeout(net.retryT);
+    try{if(net.peer)net.peer.destroy()}catch(e){}
+    roomState.active=false;mode=null;isHost=true;
+    closeOverlays();showScreen(settings.division?"menu":"division");
+    toast(msg.text||"你已被房主移出房間");return;
+  }
+  if(msg.type==="dissolved"){
+    net.intentionalLeave=true;clearTimeout(net.retryT);
+    try{if(net.peer)net.peer.destroy()}catch(e){}
+    roomState.active=false;mode=null;isHost=true;
+    closeOverlays();showScreen(settings.division?"menu":"division");
+    toast(msg.text||"房主已解散房間");return;
+  }
+  if(msg.type==="hostChanging"){
+    toast(msg.text||"房主離開，正在轉移房主…席位保留");
+    scheduleRetry("房主轉移中，自動重連…");return;
+  }
+  if(msg.type==="hostTransfer"){
+    acceptHostTransfer(msg);return;
+  }
+  if(msg.type==="roomState"){
+    applyRoomState(msg.room);
+    if(msg.activity&&msg.activity!==roomState.activity)enterRoomActivity(msg.activity);
+    else renderRoomLobby();
+    return;
+  }
+  if(msg.type==="activity"){
+    applyRoomState(msg.room);
+    enterRoomActivity(msg.activity);
+    if(msg.text)toast(msg.text);
+    return;
+  }
+  if(msg.type==="pkStart"){
+    applyRoomState(msg.room);
+    if(typeof enterRoomPkGuest==="function")enterRoomPkGuest(msg.pk);
+    return;
+  }
+  if(msg.type==="pkResult"){
+    if(mini&&mini.pk){
+      mini.pk.score=msg.score.slice();mini.pk.shot=msg.shot;
+      mini.actualCell=msg.shotCell;mini.diveCell=msg.diveCell;
+      mini.outcome=msg.outcome;mini.phase="anim";mini.anim=0;mini.animDur=.8;
+      mini.feedback=(msg.outcome==="goal"?"進球！":"守門員撲出！")+
+        " 比分 "+msg.score[0]+" : "+msg.score[1];
+      syncMiniHud();
+    }
+    return;
+  }
   if(msg.type==="welcome"){
-    mySlot=msg.slot;
+    mySlot=msg.slot;net.wantSlot=msg.slot;
+    if(msg.room)applyRoomState(msg.room);
     if(msg.division)setDivision(msg.division);
     if(msg.teamDiff){teamDiff=msg.teamDiff.slice();renderTeamDiff()}
     if(msg.kits)applyKitsFrom(msg.kits);
     closeOverlays();
     settings.quarterLen=480;
     if(msg.diff!==undefined)settings.diff=msg.diff;
-    if(net.view==="pad")enterPadOnly();else enterGuestField();
-    toast(msg.spectate?"已加入觀戰（唯讀）· "+divLabel():
-      "已加入 P"+(mySlot+1)+"（"+TEAM_NAME[mySlot]+"）· "+divLabel()+
-      " · 隊友強度 P1 "+DIFF[teamDiff[0]].label+"／P2 "+DIFF[teamDiff[1]].label);
+    roomState.active=true;roomState.code=net.code;
+    if(msg.activity==="pk")enterRoomPkGuest(msg.pk);
+    else enterRoomActivity(msg.activity||roomState.activity||"lobby");
+    toast(msg.reconnected?"↩️ 已重連，恢復原席位與 READY 狀態":
+      msg.spectate?"已加入觀戰席 · "+divLabel():
+      "已加入 P"+(mySlot+1)+"（"+TEAM_NAME[mySlot]+"）· "+divLabel()+" · 請按 READY");
     renderConn();return;
   }
   if(msg.type==="state")applySnapshot(msg);
@@ -6128,12 +7259,95 @@ function setPadStatus(text,scoreText){
 
 /* ================= UI flow ================= */
 var padWhoEl=null,padVisible=false;
+
+function isDesktopKeyboard(){
+  try{
+    return window.innerWidth>=760&&
+      window.matchMedia("(pointer:fine)").matches&&
+      window.matchMedia("(hover:hover)").matches&&
+      !document.body.classList.contains("forceLand");
+  }catch(e){return window.innerWidth>=900}
+}
+function keyCap(k){return '<span class="keyCap">'+k+'</span>'}
+function keyboardRowsHTML(){
+  var p2=(mode==="host2");
+  var rows=[
+    ["W A S D","移動","方向同時決定傳球、閃切與射門瞄準"],
+    ["F","傳球","朝移動方向傳給該側空檔隊友"],
+    ["按住 G","蓄力射門","指針進綠／金區放開；蓄力中按 F 假射取消"],
+    ["H","抄截／撿球","防守敲桿；地滾球靠近時 scoop"],
+    ["E","切換最近的人","只切到球附近最相關隊友，不跳遠處"],
+    ["R＋方向","閃切／假動作","側移 crossover、後拉 spin、無方向假動作"],
+    ["Shift","衝刺","切入與回防加速，注意體力"],
+    ["T / C","戰術／鏡頭","戰術開啟時比賽暫停；鏡頭選擇會保留到下一場"],
+    ["Esc","關閉選單／暫停","戰術選單關閉後自動繼續"]
+  ];
+  var html='<div class="keyGrid">'+rows.map(function(r){
+    return '<div class="keyRow"><span class="keys">'+r[0].split(" ").map(keyCap).join(" ")+
+      '</span><span>'+r[1]+'<small>'+r[2]+'</small></span></div>'}).join("")+'</div>';
+  if(p2)html+='<p class="tutLead"><b>P2：</b>方向鍵移動 · <span class="keyCap">,</span> 傳球 · '+
+    '按住 <span class="keyCap">.</span> 射門 · <span class="keyCap">/</span> 抄截 · '+
+    '<span class="keyCap">M</span> 切換 · <span class="keyCap">N</span> 閃切 · 右 Shift 衝刺 · '+
+    '<span class="keyCap">U</span> P2 戰術</p>';
+  return html;
+}
+function touchRowsHTML(){
+  var rows=[
+    ["左搖桿","移動","推的方向同時決定傳球與閃切"],
+    ["傳球","傳給空檔","朝哪推就傳哪邊"],
+    ["按住射門","蓄力射門","指針進綠／金區放開；蓄力中按傳球假射"],
+    ["抄截·撿球","防守／scoop","逼邊線敲桿，地滾球衝過去撿"],
+    ["切換","最近的人","只切球附近最相關隊友"],
+    ["閃切＋方向","過人／假動作","無方向是假動作"],
+    ["衝刺","加速","切入與回防，注意體力"]
+  ];
+  return '<div class="keyGrid">'+rows.map(function(r){
+    return '<div class="keyRow"><span class="keys">'+r[0]+'</span><span>'+r[1]+
+      '<small>'+r[2]+'</small></span></div>'}).join("")+'</div>';
+}
+function renderGuide(){
+  var desktop=isDesktopKeyboard()&&!padVisible;
+  $("tutTitle").textContent=desktop?"新手引導 · 鍵盤對照表":"新手引導 · 先過中線，再找空檔射門";
+  $("tutLead").textContent=(desktop?"桌面預設鍵盤操作，觸控手柄已關閉（右上「手柄」可再開啟）。":
+    "左搖桿移動、右手按鈕操作。")+
+    "目前難度："+DIFF[settings.diff].label+"；鏡頭："+CAM_NAMES[settings.camera]+"（會保留，不會每場重置）。";
+  $("tutBody").innerHTML=
+    '<div class="tutGoal">'+
+    '<div><b>1 · 10 秒過中線</b>防守半場得球後，隊友會衝到中線前接應；往前帶或傳給已過線的人。</div>'+
+    '<div><b>2 · 方向＋傳球</b>被協防包夾時，朝空檔方向傳球；弱邊空檔最值得打。</div>'+
+    '<div><b>3 · 蓄力射門</b>按住射門看指針，進綠／金區放開；太強會散，太弱守門員好撲。</div></div>'+
+    (desktop?keyboardRowsHTML():touchRowsHTML());
+  var pk=$("pauseKeys");
+  if(pk)pk.innerHTML="<b>操作對照</b>　"+(isDesktopKeyboard()?
+    "P1：WASD 移動 · F 傳球 · 按住 G 蓄力射 · H 抄截／撿球 · E 切換最近的人 · R＋方向閃切 · Shift 衝刺 · T 戰術（暫停）· C 鏡頭（保留設定）"+
+    (mode==="host2"?"<br>P2：方向鍵 · , 傳 · 按住 . 射 · / 抄截 · M 切換 · N 閃切 · 右 Shift 衝刺 · U 戰術":""):
+    "左搖桿移動 · 傳球／按住射門蓄力／抄截·撿球／切換最近的人／閃切＋方向／衝刺");
+}
+function refreshInputChrome(){
+  var desktop=isDesktopKeyboard();
+  document.body.classList.toggle("desktopKeys",desktop);
+  var legend=$("keyLegend");
+  if(legend){
+    legend.innerHTML=mode==="host2"?
+      "<b>P1</b> WASD · F 傳 · G 射 · H 抄 · E 切 · R 閃 · Shift 衝<br><b>P2</b> 方向鍵 · , 傳 · . 射 · / 抄 · M 切 · N 閃 · 右Shift 衝":
+      "<b>WASD</b> 移動 · <b>F</b> 傳 · <b>按住 G</b> 蓄力射 · <b>H</b> 抄／撿 · <b>E</b> 切最近 · <b>R</b> 閃切 · <b>Shift</b> 衝 · <b>T</b> 戰術 · <b>C</b> 鏡頭";
+    legend.classList.toggle("on",desktop&&!!mode&&mode!=="guest-pad");
+  }
+  var bp=$("btnPad");if(bp)bp.textContent=padVisible?"手柄：開":"手柄：關";
+  var pp=$("pausePad");if(pp)pp.textContent=padVisible?"觸控手柄：開（點我關閉）":"觸控手柄：關（鍵盤操作）";
+}
+function actionName(action,slot){
+  if(padVisible)return {pass:"傳球",shoot:"射門",check:"抄截",sw:"切換",dodge:"閃切"}[action]||action;
+  if(slot===1)return {pass:"按 ,",shoot:"按住 .",check:"按 /",sw:"按 M",dodge:"按 N"}[action]||action;
+  return {pass:"按 F",shoot:"按住 G",check:"按 H",sw:"按 E",dodge:"按 R"}[action]||action;
+}
 function showScreen(name){
   var map={division:"divisionScreen",menu:"menu",game:"game",pad:"padonly",mini:"mini",miniplay:"miniPlay"};
   ["divisionScreen","menu","game","padonly","mini","miniPlay"].forEach(function(id){
     $(id).classList.toggle("active",map[name]===id)});
   document.body.classList.toggle("ingame",name==="game"||name==="pad"||name==="miniplay");
   if(typeof refreshOrientation==="function")refreshOrientation();
+  refreshInputChrome();
   if(name==="game"){fieldKey="";fitCanvas();setTimeout(function(){fieldKey="";fitCanvas()},60)}
 }
 function setDivision(d){
@@ -6146,6 +7360,7 @@ function setDivision(d){
   $("hudDiv").textContent=w?"女子賽":"男子賽";
   $("lobbyDiv").textContent=(w?"女子賽":"男子賽")+" · WORLD LACROSSE SIXES";
   fieldKey="";if(typeof renderVs==="function")renderVs();
+  if(roomState.active&&isHost&&typeof broadcastRoom==="function")broadcastRoom();
 }
 function openOverlay(id){$(id).classList.add("open")}
 function closeOverlays(){document.querySelectorAll(".overlay").forEach(function(o){o.classList.remove("open")})}
@@ -6155,9 +7370,11 @@ function hintFor(slot,g){
      !(g.slideId&&g.slideId[1-slot]>0))return{text:"",glow:[]}; // pro: fade feedback
   var holder=g.ball.state==="held"?g.ball.holder:null;
   var active=teamPlayers(g,slot)[g.activeIdx[slot]];
-  if(g.drawPending)return{text:isWomen()?"女子 Draw：背對背空中上揮，哨聲前按抄截搶反應":"男子 Draw：貼地夾球，哨聲前按抄截搶反應",glow:["btnCheck"]};
+  if(g.drawPending)return{text:isWomen()?"女子 Draw：背對背空中上揮，哨聲前"+actionName("check",slot)+"搶反應":"男子 Draw：貼地夾球，哨聲前"+actionName("check",slot)+"搶反應",glow:["btnCheck"]};
+  if(g.possTeam===slot&&g.clearTimer>0&&!g.crossed&&holder&&holder.team===slot&&holder.role!=="gk")
+    return{text:"10 秒過中線剩 "+Math.ceil(g.clearTimer)+" 秒：往前帶，或"+actionName("pass",slot)+"給已衝過中線的隊友",glow:["btnPass"]};
   if(holder&&holder.team===slot&&holder.role==="gk")
-    return{text:"守門員持球：按傳球長傳快攻，crease 內 5 秒出手",glow:["btnPass"]};
+    return{text:"守門員持球："+actionName("pass",slot)+"長傳快攻，crease 內 5 秒出手",glow:["btnPass"]};
   if(isWomen()&&holder&&holder.team===slot&&(g.cradleT||0)>.35)
     return{text:"球桿太靠近臉部！放開衝刺或快傳球",glow:["btnPass"]};
   if(g.possTeam===slot&&g.shotClock<=6&&holder&&holder.team===slot)
@@ -6171,15 +7388,16 @@ function hintFor(slot,g){
       seal:"等 seal 卡位，傳到遠離防守的手",skip:"吸引協防後 skip 弱邊",
       x:"餵門後 X 或等 X 傳導切入",shape:"五人門上 swing，弱邊拉寬",
       early:"快攻！防守未落位，先打空檔"}[tac];
-    if(active.chargeT>=0)return{text:"放開射門（方向瞄角落）· 按傳球取消假射",glow:["btnShoot","btnPass"]};
+    if(active.chargeT>=0)return{text:"指針進綠／金區放開射門（方向瞄角落）· "+actionName("pass",slot)+"取消假射",glow:["btnShoot","btnPass"]};
     if(settings.diff<=1&&window.__qc&&!window.__qc.firstShotAt)
-      return{text:"第一次持球：按住射門蓄力，指針進金區放開；或傳球找空檔",glow:["btnShoot","btnPass"]};
+      return{text:"第一次持球："+actionName("shoot",slot)+"蓄力，指針進綠／金區放開；或"+actionName("pass",slot)+"找空檔",glow:["btnShoot","btnPass"]};
     return{text:(read?read+" · ":"")+"方向+閃切：Crossover／Spin／In-Out／急停",glow:["btnDodge","btnPass"]};}
   if(holder&&holder.team!==slot&&g.callout&&g.callout.team===slot)
     return{text:g.callout.text+" 溝通！守中路、逼邊線",glow:["btnCheck","btnSwitch"]};
-  if(holder&&holder.team===slot)return{text:"隊友持球：跑位接應，準備接傳球",glow:[]};
-  if(g.ball.state==="loose")return{text:"球在地上：跑過去撿球（scoop）",glow:["btnCheck"]};
-  if(holder&&holder.team!==slot)return{text:"防守：方向+敲桿逼邊線抄截 · 切換追最近的人",glow:["btnCheck","btnSwitch"]};
+  if(holder&&holder.team===slot)return{text:g.clearTimer>0&&!g.crossed?
+    "隊友清場中：衝過中線拉開接應，不要回防守半場接球":"隊友持球：跑位接應，準備接傳球",glow:[]};
+  if(g.ball.state==="loose")return{text:"球在地上：衝過去，靠近時"+actionName("check",slot)+"撿球（scoop）",glow:["btnCheck"]};
+  if(holder&&holder.team!==slot)return{text:"防守："+actionName("sw",slot)+"切最近的人，逼邊線後"+actionName("check",slot)+"抄截",glow:["btnCheck","btnSwitch"]};
   return{text:"",glow:[]};
 }
 function updateHints(){
@@ -6198,6 +7416,7 @@ function updateHints(){
 function setPad(on,label){
   padVisible=on;$("pad").classList.toggle("on",on);
   if(padWhoEl&&label)padWhoEl.textContent=label;
+  refreshInputChrome();
 }
 function tryFullscreen(){try{
   var p=document.documentElement.requestFullscreen&&
@@ -6292,23 +7511,27 @@ function startMode(m){
   if(!settings.division){showScreen("division");return}
   closeOverlays();
   padWhoEl=$("stage").querySelector("#padwho");
-  mode=m;if(window.__qc){window.__qc.startAt=Date.now();window.__qc.matches++;window.__qc.lastEvent=Date.now()}confetti=[];isHost=true;mySlot=0;paused=false;started=false;S=null;
+  mode=m;if(window.__qc){window.__qc.startAt=Date.now();window.__qc.matches++;
+    window.__qc.firstShotAt=0;window.__qc.firstGoalAt=0;window.__qc.shots=0;
+    window.__qc.goals=0;window.__qc.turnovers=0;window.__qc.maxCold=0;
+    window.__qc.lastEvent=Date.now()}confetti=[];isHost=true;mySlot=(roomState.active&&m==="phone2")?roomState.hostSlot:0;paused=false;started=false;S=null;
   coachFreeze=false;coachSlow=false;
-  var preRoom=(m!=="phone1"&&net.peer&&net.code&&window.__vsRoomMode===m);
-  if(!preRoom){net.conns={};net.spectators=[];remoteInput=[null,null]}
+  var preRoom=(m!=="phone1"&&roomState.active&&net.code&&roomState.mode===m);
+  if(!preRoom&&!roomState.active){net.conns={};net.spectators=[];remoteInput=[null,null]}
   G=newGame();setFormation(G,true);G.ball.x=0;G.ball.y=0;
   document.body.classList.toggle("bigscreen",m==="host1"||m==="host2");
-  setCamera(1,true);camInit=false; // default: close tracking, full field is opt-in
+  setCamera(settings.camera,true);camInit=false; // preserve chosen full/follow/close camera
   if(m==="host1"||m==="host2")setCloseup(2);
   if(m==="phone1"){control=["local","ai"];refreshHumanSlots();
-    showScreen("game");$("lobby").style.display="none";setPad(true,"P1 "+TEAM_NAME[0]+" · 左搖桿移動、右按鈕傳球／射門");
+    showScreen("game");$("lobby").style.display="none";
+    setPad(!isDesktopKeyboard(),isDesktopKeyboard()?"P1 "+TEAM_NAME[0]+" · 鍵盤操作（WASD＋F/G/H/E/R）":"P1 "+TEAM_NAME[0]+" · 左搖桿移動、右按鈕傳球／射門");
     beginMatch();tryFullscreen();return}
-  if(m==="phone2"){control=["local","ai"]}
-  if(m==="host1"){control=["local","ai"]}
-  if(m==="host2"){control=["local","local"]}
+  if(m==="phone2"){control=["ai","ai"];control[roomState.active?roomState.hostSlot:0]="local"}
+  if(m==="host1"){control=["ai","ai"];if(!roomState.active)control[0]="local"}
+  if(m==="host2"){control=roomState.active?["ai","ai"]:["local","local"]}
   if(preRoom)Object.keys(net.conns).forEach(function(k){control[k]="remote"});
   refreshHumanSlots();showScreen("game");
-  setPad(m==="phone2","P1 "+TEAM_NAME[0]+" · 你是主機，P2 掃 QR 或輸入房間碼加入");
+  setPad(m==="phone2"&&!isDesktopKeyboard(),"P"+(mySlot+1)+" "+TEAM_NAME[mySlot]+" · 你是房主，成員在房間大廳 READY");
   setDivision(settings.division);setDiff(settings.diff);
   $("lobbyDiff1P").style.display=(m==="phone2"||m==="host2")?"none":"";
   $("lobbyDiff2P").style.display=(m==="phone2"||m==="host2")?"":"none";
@@ -6316,8 +7539,8 @@ function startMode(m){
   $("lobbytitle").textContent=m==="phone2"?"手機 2 人 · 比賽大廳":
     m==="host1"?"大螢幕＋手機手柄 1 人":"大螢幕＋手機手柄 2 人";
   $("lobbydesc").textContent=m==="phone2"?
-    "請 P2 用手機掃 VS 頁的 QR 直接加入，或輸入房間碼選「看球場加入」。賽別已鎖定"+divLabel()+"，自動同步給 P2。":
-    "手機掃 VS 頁的 QR 直接當手柄，或輸入房間碼選「手柄加入」；觀眾選「觀戰」。賽別已鎖定"+divLabel()+"，自動同步給手機與觀眾。";
+    "成員在房間大廳掃 QR／輸入房間碼加入並 READY。賽別已鎖定"+divLabel()+"，自動同步。":
+    "成員在房間大廳掃 QR 當手柄並 READY；觀眾坐觀戰席。賽別已鎖定"+divLabel()+"，自動同步。";
   $("lobby").style.display="flex";
   $("roomcode").textContent=preRoom?net.code:"------";
   $("lobbymsg").textContent=preRoom?"房間已開啟，等待手機掃 QR 加入…":"建立房間中…";
@@ -6325,18 +7548,35 @@ function startMode(m){
   if(!preRoom)hostRoom();
   var want=wantedSlots();
   if(preRoom&&want.length&&want.every(function(sl){return !!net.conns[sl]})){
-    toast("手機已連線，直接開賽");beginMatch();tryFullscreen()}
+    toast("成員已連線，直接開賽");beginMatch();tryFullscreen()}
+  if(roomState.active&&typeof broadcastRoom==="function")broadcastRoom()
 }
-function beginMatch(){
-  setCamera(1,true);camInit=false; // every entry: close tracking default
-  $("lobby").style.display="none";
-  if(tutorialSeen){doBegin();return}
-  tutorialSeen=true;
+var guideResume=false;
+function openGuide(){
+  renderGuide();
   var tut=$("tutorial");tut.classList.remove("open");void tut.offsetWidth;
   tut.classList.add("open");
-  clearTimeout(tutTimer);tutTimer=setTimeout(doBegin,5200);
+  $("btnTutSkip").textContent=started?"看懂了，繼續比賽":"知道了，開球";
 }
-$("tutorial").addEventListener("click",function(){clearTimeout(tutTimer);doBegin()});
+function closeGuide(){
+  clearTimeout(tutTimer);$("tutorial").classList.remove("open");
+  if(guideResume){guideResume=false;paused=false;$("btnPause").textContent="暫停";return}
+  doBegin();
+}
+function beginMatch(){
+  setCamera(settings.camera,true);camInit=false; // preserve chosen camera across matches
+  $("lobby").style.display="none";
+  if(tutorialSeen){doBegin();return}
+  tutorialSeen=true;guideResume=false;openGuide();
+  clearTimeout(tutTimer);
+  tutTimer=setTimeout(closeGuide,isDesktopKeyboard()?14000:9000);
+}
+$("btnTutSkip").addEventListener("click",closeGuide);
+$("tutorial").addEventListener("click",function(e){if(e.target===$("tutorial"))closeGuide()});
+$("btnKeys").addEventListener("click",function(){
+  if(started&&isHost){guideResume=true;paused=true;$("btnPause").textContent="繼續"}
+  openGuide();
+});
 function doBegin(){
   clearTimeout(tutTimer);$("tutorial").classList.remove("open");
   if(!G||started)return;
@@ -6357,17 +7597,31 @@ function enterPadOnly(){
 }
 function enterGuestField(){
   mode=mySlot<0?"guest-spectate":"guest-field";
-  setCamera(1,true);camInit=false; // own phone, close tracking default
+  setCamera(settings.camera,true);camInit=false; // preserve chosen camera
   if(mySlot<0)setCloseup(2);
   document.body.classList.remove("bigscreen");
   showScreen("game");$("lobby").style.display="none";
   if(mySlot<0){setPad(false);toast("觀戰模式：只能看比賽，不能操作")}
-  else setPad(true,"P"+(mySlot+1)+" "+TEAM_NAME[mySlot]+" · 左搖桿移動、右按鈕傳球／射門");
+  else setPad(!isDesktopKeyboard(),"P"+(mySlot+1)+" "+TEAM_NAME[mySlot]+(isDesktopKeyboard()?" · 鍵盤操作":" · 左搖桿移動、右按鈕傳球／射門"));
   $("btnPause").style.display="none";
   if(!S){S=newGame();setFormation(S,true)}
   tryFullscreen();
 }
 function quitToMenu(){
+  if(typeof closeTacticQuick==="function")closeTacticQuick(false);
+  if(roomState.active){
+    // Leaving a match is not leaving the room: connection + seats stay.
+    started=false;paused=false;setCoachBar(false);
+    document.body.classList.remove("bigscreen");
+    $("btnPause").style.display="";
+    var stage2=$("stage"),pad2=$("pad");
+    if(pad2&&pad2.parentElement!==stage2)stage2.appendChild(pad2);
+    closeOverlays();camInit=false;replayBuf=[];
+    showScreen(settings.division?"menu":"division");
+    if(isHost){roomState.activity="lobby";broadcastActivity("回到選單，房間與席位保留")}
+    openRoomLobby();
+    return;
+  }
   clearTimeout(net.retryT);
   try{if(net.peer)net.peer.destroy()}catch(e){}
   net.peer=null;net.conns={};net.spectators=[];net.hostConn=null;
@@ -6392,7 +7646,8 @@ function setDiff(v){settings.diff=v;
   ["segdiff","segdiffMenu","segdiffPause","segdiffLobby"].forEach(function(id){var el=$(id);if(!el)return;
     Array.prototype.forEach.call(el.children,function(c){
       c.classList.toggle("on",parseInt(c.dataset.v,10)===v)})});
-  updateSettingsSummary();if(typeof renderVs==="function")renderVs()}
+  updateSettingsSummary();if(typeof renderVs==="function")renderVs();
+  if(roomState.active&&isHost&&typeof broadcastRoom==="function")broadcastRoom()}
 ["segdiff","segdiffMenu","segdiffPause","segdiffLobby"].forEach(function(id){var el=$(id);if(!el)return;
   el.addEventListener("click",function(e){var b=e.target.closest("button");
     if(b)setDiff(parseInt(b.dataset.v,10))})});
@@ -6508,7 +7763,7 @@ function renderVs(){
     b.addEventListener("click",function(ev){
       ev.stopPropagation();beep(760,.05);if(navigator.vibrate)navigator.vibrate(12);
       if(vsState.kit[1-side]===i)vsState.kit[1-side]=vsState.kit[side];
-      vsState.kit[side]=i;vsState.sel=side;applyKits();renderVs();
+      vsState.kit[side]=i;vsState.sel=side;applyKits();renderVs();if(roomState.active&&isHost)broadcastRoom();
     });
     box.appendChild(b);
   });
@@ -6518,20 +7773,28 @@ function renderVs(){
 document.querySelectorAll(".vsType").forEach(function(b){
   b.addEventListener("click",function(){
     vsState.type=b.dataset.mode;beep(700,.05);
-    if(navigator.vibrate)navigator.vibrate(12);renderVs()});
+    if(navigator.vibrate)navigator.vibrate(12);renderVs();
+    if(b.dataset.mode!=="phone1"){
+      if(roomState.active&&isHost){roomState.mode=b.dataset.mode;window.__vsRoomMode=b.dataset.mode;broadcastRoom();openRoomLobby()}
+      else if(!roomState.active)createRoom(b.dataset.mode);
+    }});
 });
 document.querySelectorAll(".vsStep button").forEach(function(b){
   b.addEventListener("click",function(){
     var t=parseInt(b.dataset.team,10);
     teamDiff[t]=clamp(teamDiff[t]+parseInt(b.dataset.dir,10),0,3);
-    beep(700,.05);renderTeamDiff();renderVs()});
+    beep(700,.05);renderTeamDiff();renderVs();if(roomState.active&&isHost)broadcastRoom()});
 });
 $("btnStart").addEventListener("click",function(){
-  if(typeof qrTargets==="function"){
-    var wait=qrTargets(vsState.type).filter(function(t){return !net.conns[t.slot]});
-    if(wait.length){toast("等待 "+wait.map(function(t){return "P"+(t.slot+1)}).join("、")+" 手機掃 QR 加入，READY 後才能開始");return}}
   beep(880,.09);if(navigator.vibrate)navigator.vibrate(22);
-  applyKits();startMode(vsState.type)});
+  applyKits();
+  if(vsState.type!=="phone1"){
+    if(!roomState.active)createRoom(vsState.type);
+    var gate=roomGate();
+    if(!gate.ok){toast("還不能開始："+gate.waiting.join("、"));openRoomLobby();return}
+    setRoomActivity("main");return;
+  }
+  startMode(vsState.type)});
 $("btnMore").addEventListener("click",function(){
   var d=$("vsDrawer"),open=d.hidden;d.hidden=!open;
   $("btnMore").setAttribute("aria-expanded",open?"true":"false");
@@ -6599,7 +7862,6 @@ window.addEventListener("keydown",function(e){
 $("joinpad").addEventListener("click",function(){joinRoom(joinCodeStr,"pad")});
 $("joinfield").addEventListener("click",function(){joinRoom(joinCodeStr,"field")});
 $("joinspectate").addEventListener("click",function(){joinRoom(joinCodeStr,"spectate")});
-$("btnTutSkip").addEventListener("click",doBegin);
 $("btnSkip").addEventListener("click",function(){
   if(isHost)skipCeremony();
   else if(net.hostConn&&net.hostConn.open)net.hostConn.send({type:"skip"})});
@@ -6615,7 +7877,9 @@ document.querySelectorAll(".hotspot").forEach(function(h){
   h.addEventListener("click",function(){
     document.querySelectorAll(".hotspot").forEach(function(o){o.classList.toggle("on",o===h)});
     $("fieldInfo").innerHTML=h.dataset.info;beep(760,.05)})});
-$("btnLobbyStart").addEventListener("click",function(){beginMatch();tryFullscreen()});
+$("btnLobbyStart").addEventListener("click",function(){
+  if(roomState.active&&!roomGate().ok){toast("等待："+roomGate().waiting.join("、"));openRoomLobby();return}
+  beginMatch();tryFullscreen()});
 $("btnLobbyQuit").addEventListener("click",quitToMenu);
 $("btnQuit").addEventListener("click",quitToMenu);
 $("btnPadQuit").addEventListener("click",quitToMenu);
@@ -6751,7 +8015,7 @@ function startScenario(id){
   var keepDiff=settings.diff;
   startMode("phone1");
   settings.diff=keepDiff;setDiff(keepDiff);
-  setCoachBar(true);setCamera(1,true);camInit=false; // coach scenarios: same close tracking
+  setCoachBar(true);setCamera(settings.camera,true);camInit=false; // coach keeps chosen camera
   var g=G;g.introDone=true;g.introT=0;started=true;paused=false;
   g.score=[0,0];g.quarter=2;g.clock=180;g.shotClock=30;g.clearTimer=-1;g.crossed=true;
   g.penalty=null;g.players.forEach(function(p){p.benched=false;p.stamina=1});
@@ -6864,6 +8128,7 @@ function coachTick(g,dt){
 }
 
 function renderTacticBoard(){
+  renderGuide();
   var team=mode==="host2"?0:Math.max(0,mySlot);
   function fill(id,list,key){
     var el=$(id);el.innerHTML="";
@@ -6892,11 +8157,15 @@ function renderTacticBoard(){
 }
 $("btnPause").addEventListener("click",function(){
   if(!isHost||!G)return;
+  if(!$("tacQuick").hidden){closeTacticQuick(false);
+    paused=true;$("btnPause").textContent="繼續";
+    renderTacticBoard();openOverlay("pauseOverlay");return}
   if(paused){resumeGame();return}
   paused=true;$("btnPause").textContent="繼續";
   renderTacticBoard();openOverlay("pauseOverlay");
 });
 function resumeGame(){
+  if(typeof closeTacticQuick==="function")closeTacticQuick(false);
   paused=false;coachFreeze=false;updateCoachBarBtns();$("btnPause").textContent="暫停";
   $("pauseOverlay").classList.remove("open");
   if(G)G.bannerT=0;
@@ -6907,45 +8176,65 @@ $("btnPauseQuit").addEventListener("click",function(){
 $("btnPad").addEventListener("click",function(){
   setPad(!padVisible,"P"+(mySlot+1)+" "+TEAM_NAME[Math.max(0,mySlot)]+" 手柄");
 });
-var tacQuickTimer=null,tacQuickPadWas=false;
-function closeTacticQuick(){
+var tacQuickTimer=null,tacQuickPadWas=false,tacQuickPaused=false;
+function closeTacticQuick(resume){
   var el=$("tacQuick");if(el)el.hidden=true;
   if(tacQuickTimer){clearTimeout(tacQuickTimer);tacQuickTimer=null}
-  /* controls always come back exactly as they were */
   if(tacQuickPadWas&&!padVisible)setPad(true);
+  if(tacQuickPaused&&resume!==false&&isHost&&started&&
+     !$("pauseOverlay").classList.contains("open")&&
+     !$("tutorial").classList.contains("open")){
+    paused=false;$("btnPause").textContent="暫停";
+  }
+  tacQuickPaused=false;
 }
 function openTacticQuick(){
   var team=mySlot>=0?mySlot:0;
   var el=$("tacQuick");if(!el)return;
   tacQuickPadWas=padVisible;
+  /* Host: freeze the match while choosing. Guest cannot pause the host,
+     so say that plainly instead of pretending. */
+  tacQuickPaused=!!(isHost&&started&&!paused);
+  if(tacQuickPaused){paused=true;$("btnPause").textContent="繼續"}
   $("tqTitle").textContent="戰術 · "+TEAM_NAME[team];
+  $("tqNote").textContent=tacQuickPaused?"比賽已暫停 · 選完自動繼續":
+    (isHost?"比賽已暫停 · 選完自動繼續":"主機比賽繼續 · 快速選完自動關閉");
+  $("tqDesc").textContent="把游標移到戰術上看判讀；"+(tacQuickPaused?
+    "不用怕被抄截，選定後才繼續。":"選定後立即套用。");
   function fill(id,list,key){
     var box=$(id);box.innerHTML="";
     list.forEach(function(t){
       var b=document.createElement("button");b.type="button";b.textContent=t[1];
       b.className=tactics[team][key]===t[0]?"on":"";
+      b.title=t[2];
+      function describe(){
+        $("tqDesc").innerHTML="<b>"+t[1]+"</b>："+t[2];
+      }
+      b.addEventListener("mouseenter",describe);
+      b.addEventListener("focus",describe);
       b.addEventListener("click",function(){
+        describe();
         if(isHost){toast(setTactic(team,key,t[0]))}
         else if(net.hostConn&&net.hostConn.open){
           tactics[team][key]=t[0];
           net.hostConn.send({type:"tacticSet",key:key,id:t[0]});
           toast((key==="off"?"進攻戰術：":"防守戰術：")+t[1]);
         }
-        closeTacticQuick();
+        closeTacticQuick(true);
       });
       box.appendChild(b)});
   }
   fill("tqOff",OFF_TACTICS,"off");fill("tqDef",DEF_TACTICS,"def");
   el.hidden=false;
   if(tacQuickTimer)clearTimeout(tacQuickTimer);
-  tacQuickTimer=setTimeout(closeTacticQuick,6000); /* timeout auto-close */
+  tacQuickTimer=setTimeout(function(){closeTacticQuick(true)},14000);
 }
 function callTactic(){
   var el=$("tacQuick");
-  if(el&&!el.hidden){closeTacticQuick();return} /* toggle = cancel */
+  if(el&&!el.hidden){closeTacticQuick(true);return}
   openTacticQuick();
 }
-$("tqClose").addEventListener("click",closeTacticQuick);
+$("tqClose").addEventListener("click",function(){closeTacticQuick(true)});
 $("btnTactic").addEventListener("click",callTactic);
 $("btnTactic2").addEventListener("click",callTactic);
 $("btnStrength2").addEventListener("click",function(){
@@ -6955,9 +8244,10 @@ $("btnStrength2").addEventListener("click",function(){
     net.hostConn.send({type:"strength",v:teamDiff[mySlot]});
   toast("我的隊友強度："+DIFF[teamDiff[mySlot]].label)});
 window.addEventListener("keydown",function(e){
-  if(!isHost||!started)return;
-  if(e.code==="KeyT")callTactic();
-  if(e.code==="Escape")closeTacticQuick();
+  if(e.code==="Escape"&&$("tutorial").classList.contains("open")){closeGuide();return}
+  if(!started)return;
+  if(e.code==="KeyT"&&(isHost||mode==="guest-field"))callTactic();
+  if(e.code==="Escape")closeTacticQuick(true);
   if(e.code==="KeyU"&&mode==="host2")toast(cycleTactic(1));
 });
 $("btnTilt").addEventListener("click",function(){toggleTilt($("btnTilt"))});
@@ -6975,9 +8265,11 @@ $("coachApply").addEventListener("click",function(){
   setTactic(Math.max(0,mySlot),coachSel.key,coachSel.id);
   toast(tacticName(Math.max(0,mySlot))+"（已套用）");renderCoachBoard()});
 $("coachStartMatch").addEventListener("click",function(){
-  closeOverlays();tutorialSeen=true;startMode("phone1");
+  closeOverlays();tutorialSeen=true;
+  if(roomState.active&&isHost){setRoomActivity("coach");return}
+  startMode("phone1");
   setCoachBar(true);
-  toast("教練模式：近距離跟隨預設，凍結看跑位時可切全場戰術鏡頭")});
+  toast("教練模式：保留目前鏡頭（"+CAM_NAMES[settings.camera]+"），凍結看跑位時可切全場")});
 $("cbBoard").addEventListener("click",function(){
   paused=true;$("btnPause").textContent="繼續";
   coachSel={key:G&&G.possTeam===Math.max(0,mySlot)?"off":"def",
@@ -7002,6 +8294,7 @@ $("btnSlowReplay").addEventListener("click",function(){
 $("btnScenarioFromPause").addEventListener("click",function(){
   $("pauseOverlay").classList.remove("open");renderCoachBoard();openOverlay("coachOverlay")});
 padWhoEl=buildPad($("pad"));
+refreshInputChrome();setCamera(settings.camera,true);
 
 
 /* ================= mini games: shooting / GK reaction / PK =================
@@ -7026,6 +8319,12 @@ function starTxt(n){return "★★★".slice(0,n)+"☆☆☆".slice(0,3-n)}
 function openMiniHub(){
   if(!settings.division)setDivision("men");
   closeOverlays();mode="mini";started=false;paused=false;
+  var pkRoomBtn=$("pkRoom");
+  if(pkRoomBtn){
+    pkRoomBtn.disabled=!roomState.active;
+    pkRoomBtn.textContent=roomState.active?
+      "用目前房間席位打 PK（"+(roomState.code||net.code)+"）":"先創建／加入房間再用席位打 PK";
+  }
   $("miniDivChip").textContent=divLabel();
   var d=dailyInfo();
   $("dailyChip").textContent="每日挑戰 · "+d.label;
@@ -7166,7 +8465,9 @@ function finishMini(){
 function quitMini(){
   if(pkNet.peer){try{pkNet.peer.destroy()}catch(e){}}
   pkNet={peer:null,conn:null,spectators:[],role:null,code:""};
-  mini=null;openMiniHub();
+  mini=null;
+  if(roomState.active&&isHost){roomState.activity="lobby";broadcastActivity("回到房間大廳，席位保留")}
+  openMiniHub();
 }
 /* --- shooting challenge --- */
 function miniShootRelease(){
@@ -7354,6 +8655,9 @@ function pkSendChoice(choice){
   if(mini.choiceSent)return;mini.choiceSent=true;
   mini.feedback="已送出，等待對手…";syncMiniHud();
   if(pkNet.role==="host"){pkHostChoice(0,choice)}
+  else if(pkNet.role==="room-host"){pkHostChoice(pkNet.me,choice)}
+  else if(pkNet.role==="room-guest"&&net.hostConn&&net.hostConn.open)
+    net.hostConn.send({type:"pkChoice",choice:choice});
   else if(pkNet.conn&&pkNet.conn.open)pkNet.conn.send({type:"pkChoice",choice:choice});
 }
 function pkHostChoice(player,choice){
@@ -7371,10 +8675,21 @@ function pkHostChoice(player,choice){
   }
 }
 function pkBroadcast(msg){
+  if(pkNet.role==="room-host"){
+    Object.keys(net.conns).forEach(function(k){
+      var c=net.conns[k];if(c.open){try{c.send(msg)}catch(e){}}});
+    net.spectators.forEach(function(c){if(c.open){try{c.send(msg)}catch(e){}}});
+    return;
+  }
   if(pkNet.conn&&pkNet.conn.open){try{pkNet.conn.send(msg)}catch(e){}}
   pkNet.spectators.forEach(function(c){if(c.open){try{c.send(msg)}catch(e){}}});
 }
 function pkRematch(){
+  if(pkNet.role==="room-host"){startRoomPk(true);return}
+  if(pkNet.role==="room-guest"){
+    if(net.hostConn&&net.hostConn.open)net.hostConn.send({type:"pkRematch"});
+    mini.feedback="已送出再戰請求…";syncMiniHud();return;
+  }
   if(pkNet.role==="host"){
     mini.pk=newPkState(0,false);pkBroadcast({type:"pkStart"});
     mini.over=false;mini.score=0;mini.streak=0;setMiniBtns([]);pkNextTurn();
@@ -7446,7 +8761,7 @@ var miniCvEl=null,miniCtx=null;
 function fitMiniCanvas(){
   miniCvEl=$("miniCv");if(!miniCvEl)return;
   var el=miniCvEl.parentElement;
-  var dpr=Math.min(window.devicePixelRatio||1,perfTier>=2?1:perfTier===1?1.5:2);
+  var dpr=Math.min(window.devicePixelRatio||1,perfTier>=2?1:perfTier===1?1.25:1.65);
   miniCvEl.width=Math.max(300,el.clientWidth*dpr);miniCvEl.height=Math.max(200,el.clientHeight*dpr);
   miniCtx=miniCvEl.getContext("2d");
 }
@@ -7953,19 +9268,19 @@ function drawMiniGkView(c,W,H,animR,extra){
   /* outcome banner: top centre, clear of stick and shooter */
   if((phase==="wait"||phase==="anim"&&animR>(mini.animDur||1)*.72)&&mini.outcome){
     var txt=mini.outcome==="goal"?"GOAL!":mini.outcome==="save"?"SAVED!":"MISS";
-    var fs=Math.max(22,H*.05);
+    var fs=Math.max(19,H*.042);
     c.font="900 "+fs+"px 'Barlow Condensed',sans-serif";
-    var tw=c.measureText(txt).width+fs*1.6,th=fs*1.45,tx=W/2-tw/2,ty=H*.115;
+    var tw=c.measureText(txt).width+fs*1.35,th=fs*1.38,tx=Math.max(10,W*.018),ty=H*.105;
     c.fillStyle="rgba(5,13,24,.90)";
     c.beginPath();c.moveTo(tx+10,ty);c.lineTo(tx+tw,ty);c.lineTo(tx+tw-10,ty+th);
     c.lineTo(tx,ty+th);c.closePath();c.fill();
     c.fillStyle=mini.outcome==="goal"?"#ffc94d":"#7dd3fc";c.fillRect(tx,ty,5,th);
     c.textAlign="center";c.textBaseline="middle";
-    c.fillText(txt,W/2,ty+th/2+1);
+    c.fillText(txt,tx+tw/2,ty+th/2+1);
   }
   if(mini.streak>=2){
     c.fillStyle="rgba(255,140,0,.92)";
-    roundRect(12,H*.105,Math.min(W*.20,mini.streak*W*.028),Math.max(5,H*.010),99);
+    roundRect(12,H*.175,Math.min(W*.20,mini.streak*W*.028),Math.max(5,H*.010),99);
     c.fill();
   }
 }
@@ -8075,22 +9390,22 @@ function drawMini(){
   /* outcome lower-third (broadcast, clear of the goal) */
   if((mini.phase==="wait"||mini.phase==="anim"&&animR>(mini.animDur||1)*.72)&&mini.outcome){
     var txt=mini.outcome==="goal"?"GOAL!":mini.outcome==="save"?"SAVED!":"MISS";
-    var fs=Math.max(20,H*.045);
+    var fs=Math.max(19,H*.04);
     c.font="900 "+fs+"px 'Barlow Condensed',sans-serif";
-    var tw=c.measureText(txt).width+fs*1.5,th=fs*1.45;
-    var tx=W/2-tw/2,ty=H*.865;
+    var tw=c.measureText(txt).width+fs*1.35,th=fs*1.38;
+    var tx=Math.max(10,W*.018),ty=H*.105;
     c.fillStyle="rgba(5,13,24,.90)";
     c.beginPath();c.moveTo(tx+10,ty);c.lineTo(tx+tw,ty);c.lineTo(tx+tw-10,ty+th);
     c.lineTo(tx,ty+th);c.closePath();c.fill();
     c.fillStyle=mini.outcome==="goal"?"#ffc94d":"#7dd3fc";
     c.fillRect(tx,ty,5,th);
     c.textAlign="center";c.textBaseline="middle";
-    c.fillText(txt,W/2,ty+th/2+1);
+    c.fillText(txt,tx+tw/2,ty+th/2+1);
   }
   /* needle gauge: same dial as the match, bottom-right clear of goal */
   if(mini.needleT>=0){
-    var R=Math.min(W*.098,H*.168);
-    var gx2=W-R*1.42,gy2=H-R*.80;
+    var R=Math.min(W*.092,H*.155);
+    var gx2=W-R*1.48,gy2=H-R*.92;
     var savedNeedle=mini.needleT;mini.needleT+=extra;
     var val=needleMiniValue();mini.needleT=savedNeedle;
     var sz=miniSweet();
@@ -8194,6 +9509,10 @@ $("cardDaily").addEventListener("click",function(){
   startMini(d.kind,{daily:true,mod:d.mod,
     pk:d.kind==="pk"?newPkState(0,true):null})});
 $("pkAi").addEventListener("click",function(){startMini("pk",{pk:newPkState(0,true)})});
+$("pkRoom").addEventListener("click",function(){
+  if(!roomState.active){toast("先創建或加入房間，PK 會共用同一連線與席位");return}
+  if(isHost)startRoomPk(false);
+  else toast("等待房主在房間大廳切換到小遊戲 PK")});
 $("pkHost").addEventListener("click",pkHostRoom);
 $("pkJoin").addEventListener("click",function(){pkJoinRoom("field")});
 $("pkWatch").addEventListener("click",function(){pkJoinRoom("spectate")});
@@ -8326,12 +9645,12 @@ function updateFrameStats(rawDt){
   frameRing.push(rawDt*1000);if(frameRing.length>240)frameRing.shift();
   /* decor first: sustained slow frames drop a tier, sustained fast
      frames restore it (hysteresis, no oscillation). */
-  if(rawDt>.0195){slowFrames++;fastFrames=0}else if(rawDt<.0135){fastFrames++;slowFrames=0}
+  if(rawDt>.0185){slowFrames++;fastFrames=0}else if(rawDt<.0135){fastFrames++;slowFrames=0}
   else{slowFrames=Math.max(0,slowFrames-1);fastFrames=0}
-  if(slowFrames>110&&perfTier<2){perfTier++;perfLow=perfTier>=1;
+  if(slowFrames>42&&perfTier<2){perfTier++;perfLow=perfTier>=1;
     slowFrames=0;fitCanvas();if(mode==="miniplay")fitMiniCanvas();
     document.body.dataset.perfTier=perfTier}
-  if(fastFrames>900&&perfTier>0){perfTier--;perfLow=perfTier>=1;
+  if(fastFrames>720&&perfTier>0){perfTier--;perfLow=perfTier>=1;
     fastFrames=0;fitCanvas();if(mode==="miniplay")fitMiniCanvas();
     document.body.dataset.perfTier=perfTier}
   if(++statsTick>=30){statsTick=0;
@@ -8348,23 +9667,26 @@ function updateFrameStats(rawDt){
 var PAGES_URL="https://mikeh1203.github.io/lacrosse-sixes-game/";
 var qrCacheKey="";
 function qrJoinUrl(role,slot){
+  if(roomState.active)return roomInviteUrl(role,slot);
   return PAGES_URL+"?room="+net.code+"&role="+role+"&slot="+slot;
 }
 function ensureVsRoom(m){
-  if(window.__vsRoomMode&&net.code){window.__vsRoomMode=m;mode=m;
-    if(!net.peer)hostRoom(true);return} // same room/code across network modes
-  mode=m;isHost=true;window.__vsRoomMode=m;
-  net.conns={};net.spectators=[];remoteInput=[null,null];
-  hostRoom();
+  if(roomState.active&&!isHost)return; // guest settings sync must not become host
+  isHost=true;window.__vsRoomMode=m;
+  ensureRoomState(m);
+  roomState.mode=m;roomState.code=net.code||roomState.code;
+  if(!net.peer)hostRoom(!!net.code);
+  roomState.code=net.code;
 }
 function destroyVsRoom(){
-  if(!window.__vsRoomMode)return;
-  window.__vsRoomMode=null;qrCacheKey="";
-  try{if(net.peer)net.peer.destroy()}catch(e){}
-  net.peer=null;net.code="";net.conns={};net.spectators=[];
-  if(!started)mode=null;
+  // Room connection is shared by the whole game: switching VS type to solo
+  // never tears down seats. Only explicit leave/dissolve closes it.
+  var panel=$("qrPanel");if(panel)panel.hidden=true;
+  var btn=$("btnVsRoom");if(btn)btn.hidden=!roomState.active;
 }
 function qrTargets(m){
+  if(roomState.active&&m===roomState.mode)
+    return roomQrTargets().map(function(t){return{role:t.role,slot:t.slot,cap:t.label}});
   if(m==="host1")return[{role:"pad",slot:0,cap:"P1 手柄掃這裡"}];
   if(m==="host2")return[{role:"pad",slot:0,cap:"P1 手柄掃這裡"},
                          {role:"pad",slot:1,cap:"P2 手柄掃這裡"}];
@@ -8373,85 +9695,64 @@ function qrTargets(m){
 }
 function syncStartGate(){
   var m=vsState.type,targets=qrTargets(m);
-  var waiting=targets.filter(function(t){return !net.conns[t.slot]});
-  var btn=$("btnStart");
+  var btn=$("btnStart"),gate=roomState.active?roomGate():{ok:false,waiting:[]};
   if(btn){
     if(!targets.length){btn.disabled=false;btn.textContent="開始比賽"}
-    else if(waiting.length){btn.disabled=true;
-      btn.textContent="等待 "+waiting.map(function(t){return "P"+(t.slot+1)}).join("、")+" 掃碼加入"}
+    else if(!gate.ok){btn.disabled=false;
+      btn.textContent="等待成員 READY"}
     else{btn.disabled=false;btn.textContent="開始比賽"}
   }
   var lobbyBtn=$("btnLobbyStart");
   if(lobbyBtn&&mode&&qrTargets(mode).length){
-    var lw=qrTargets(mode).filter(function(t){return !net.conns[t.slot]});
-    lobbyBtn.disabled=lw.length>0;
-    lobbyBtn.textContent=lw.length?
-      "等待 "+lw.map(function(t){return "P"+(t.slot+1)}).join("、")+" 掃碼加入":"開始比賽";
+    lobbyBtn.disabled=roomState.active?!gate.ok:false;
+    lobbyBtn.textContent=roomState.active&&!gate.ok?
+      "等待："+gate.waiting.join("、"):"開始比賽";
   }
-  // READY badges follow real connections in network modes
   [0,1].forEach(function(side){
     var el=$("vsSide"+side);if(!el)return;
     var rdy=el.querySelector(".vsReady");if(!rdy)return;
-    var need=targets.some(function(t){return t.slot===side});
-    if(need){var on=!!net.conns[side];
-      rdy.textContent=on?"READY":"待掃碼";rdy.classList.toggle("on",on)}
-    else{rdy.textContent="READY";rdy.classList.add("on")}
+    var seat=roomState.active?(isHost?roomSeatInfo(side):(roomState.seats||[])[side]):null;
+    if(seat){
+      rdy.textContent=seat.empty?"待加入":seat.reserved?"斷線保留":
+        seat.ready?"READY":"未 READY";
+      rdy.classList.toggle("on",!!seat.ready&&seat.connected);
+    }else{rdy.textContent="READY";rdy.classList.add("on")}
   });
   if(targets.length){
-    $("vsStatus").textContent=waiting.length?
-      "房間碼 "+(net.code||"建立中")+" · 等待 "+
-        waiting.map(function(t){return "P"+(t.slot+1)}).join("、")+" 手機掃 QR，READY 後可開始":
-      targets.map(function(t){return "P"+(t.slot+1)+" READY"}).join(" · ")+" · 可以開始比賽";
+    $("vsStatus").textContent=gate.ok?
+      "房間 "+(roomState.code||net.code)+" · 全員 READY，可以開始":
+      "房間 "+(roomState.code||net.code||"建立中")+" · "+gate.waiting.join("、")+
+      "（QR 在房間大廳）";
   }
+  var vsBtn=$("btnVsRoom");
+  if(vsBtn)vsBtn.hidden=!(roomState.active||targets.length);
 }
 function updateQrStatus(){
-  var box=$("qrStatus");if(!box)return;
-  var m=window.__vsRoomMode||vsState.type;
-  box.innerHTML=qrTargets(m).map(function(t){
-    var on=!!net.conns[t.slot];
-    return '<span class="'+(on?"ok":"")+'">P'+(t.slot+1)+(on?" ✅ READY":" ⏳ 等待掃碼")+"</span>"}).join("");
+  var box=$("qrStatus");
+  if(box){
+    var m=window.__vsRoomMode||vsState.type;
+    box.innerHTML=qrTargets(m).map(function(t){
+      var seat=roomState.active?roomSeatInfo(t.slot):null;
+      var on=seat&&seat.connected&&seat.ready;
+      return '<span class="'+(on?"ok":"")+'">P'+(t.slot+1)+
+        (on?" ✅ READY":seat&&seat.connected?" ⏳ 未 READY":" ⏳ 等待加入")+"</span>"}).join("");
+  }
   syncStartGate();
 }
 function updateQrPanel(){
-  var panel=$("qrPanel");if(!panel)return;
+  var panel=$("qrPanel");if(panel)panel.hidden=true; // independent room lobby instead
   var m=vsState.type,targets=qrTargets(m);
-  if(!targets.length||!settings.division){panel.hidden=true;
-    if(!targets.length)destroyVsRoom();syncStartGate();return}
+  if(!targets.length||!settings.division){destroyVsRoom();syncStartGate();return}
   ensureVsRoom(m);
-  panel.hidden=false;
-  $("qrTitle").textContent=m==="phone2"?"P2 手機掃 QR 直接對戰":
-    m==="host2"?"兩支手機各掃一個 QR 當手柄":"手機掃 QR 直接當 P1 手柄";
-  $("qrRoom").textContent=net.code||"------";
-  $("qrDesc").textContent=(m==="phone2"?
-    "掃碼後自動以 P2 加入、自己手機看球場，免輸入房間碼。也可以手動輸入左邊房間碼。":
-    "掃碼後自動變成手柄（左搖桿、右按鈕），免輸入房間碼。全部 READY 後「開始比賽」才會亮起。")+
-    (peerAvailable()?"":"（連線元件載入失敗，請檢查網路重新整理）");
-  var key=m+"|"+net.code;
-  if(key!==qrCacheKey){
-    qrCacheKey=key;
-    var boxes=$("qrBoxes");boxes.innerHTML="";
-    targets.forEach(function(t){
-      var url=qrJoinUrl(t.role,t.slot);
-      var wrap=document.createElement("div");wrap.className="qrBox";
-      var img=document.createElement("div");img.className="qrImg";
-      img.setAttribute("role","img");
-      img.setAttribute("aria-label",t.cap+" QR code，房間碼 "+net.code);
-      wrap.appendChild(img);
-      var cap=document.createElement("div");cap.className="qrCap";cap.textContent=t.cap;
-      wrap.appendChild(cap);boxes.appendChild(wrap);
-      if(typeof QRCode!=="undefined"){
-        try{new QRCode(img,{text:url,width:256,height:256,
-          correctLevel:QRCode.CorrectLevel.M})}catch(e){img.innerHTML='<div class="qrFallback">'+url+"</div>"}
-      }else img.innerHTML='<div class="qrFallback">'+url+"</div>";
-    });
-  }
-  updateQrStatus();
+  syncStartGate();
 }
 /* scan-to-join: ?room=123456&role=pad|field&slot=0|1 */
 (function autoJoinFromQr(){
   var q;
   try{q=new URLSearchParams(window.location.search)}catch(e){return}
   var room=(q.get("room")||"").trim(),role=q.get("role"),slot=parseInt(q.get("slot"),10);
+  net.joinPassword=(q.get("pw")||"").trim();
+  if(net.joinPassword&&$("joinPassword"))$("joinPassword").value=net.joinPassword;
   if(!/^\d{6}$/.test(room))return;
   if(role!=="pad"&&role!=="field")role="pad";
   net.wantSlot=(slot===0||slot===1)?slot:undefined;
