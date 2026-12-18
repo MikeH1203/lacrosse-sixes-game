@@ -2995,7 +2995,7 @@ body.forceLand .sheetHead h3{font-size:20px}
       <div><b>稽核通過（照 World Lacrosse Sixes）</b>：6v6（5＋守門員）；球場 70×36m、球門距中線 25m、門後 10m；crease 半徑 3m；球門 1.83×1.83m；4 節 × 8 分鐘、延長 3 分鐘＋黃金進球、進球 1 分；30 秒 shot clock；10 秒 clear 過中線；over-and-back 回場違例；守門員不越中線、crease 內持球 5 秒；進球後守門員快速重啟、不回中場；draw 僅每節／延長開始，男子貼地、女子空中背對背上揮；男女皆禁止身體衝撞；區域防守僅人數劣勢罰時；術語 cradle／scoop／clear／ride／check／dodge／pick／slide／switch／X／empty crease／GLE 中英對照。</div>
       <div><b>本次修正</b>：GLE 以下出手打中門柱／被守門員彈回不再重置 shot clock（有效射門才重置，進攻方搶回反彈球時鐘續走）；守門員帶球離開 crease 後 5 秒計時歸零、再入圈重新計；新增慢哨 Flag Down——危險抄截丟旗、進攻繼續，球權易主或進球後執行 30 秒罰時形成 man-up。</div>
       <div><b>戰術對照</b>：進攻用國家／職業 Sixes 常見系統——自由流動 cycling、雙人遊戲 two-man game、invert 反打、skip pass 打弱邊、X 牽動；防守人盯人＋slide／recover、掩護 switch／stay、ride 前場壓迫；區域僅罰時人數劣勢。</div>
-      <div><b>比例對照表（單一比例尺）</b>：球場 70×36m；球門 1.83×1.83m、距中線 25m（門後 10m）；crease 半徑 3m／直徑 6m，球門寬約圈直徑 30.5%，門柱遠在圈內；draw 圈半徑 5m；球員身高約 1.81m、裁判約 1.78m（長褲）；球棍男子 1.06m（100–110cm）、女子 1.02m（90–110cm）、守門員 1.28m；球徑 6.4cm；場地線寬約 10cm。主賽人物不相對場地放大，靠預設轉播 tracking 約 18.6–19.6m 視野（傳球依球速自動拉遠、持球近景約 13.6m、全場戰術才看全場）兼顧動作清晰與傳球預判；僅球標記、光圈、標籤與 HUD 為可讀性放大（球標記約真實 2 倍），小遊戲透視壓縮深度但保持球門／crease／守門員相對寬度。</div>
+      <div><b>比例對照表（單一比例尺）</b>：球場 70×36m；球門 1.83×1.83m、距中線 25m（門後 10m）；crease 半徑 3m／直徑 6m，球門寬約圈直徑 30.5%，門柱遠在圈內；draw 圈半徑 5m；球員身高約 1.81m、裁判約 1.78m（長褲）；球棍男子 1.06m（100–110cm）、女子 1.02m（90–110cm）、守門員 1.28m；球徑 6.4cm；場地線寬約 10cm。主賽人物不相對場地放大，靠預設轉播 tracking 約 21.6–22.6m 視野（傳球依球速自動拉遠、持球近景約 15.4m、全場戰術才看全場）兼顧動作清晰與傳球預判；僅球標記、光圈、標籤與 HUD 為可讀性放大（球標記約真實 2 倍），小遊戲透視壓縮深度但保持球門／crease／守門員相對寬度。</div>
       <div><b>遊戲化簡化（標明非正式規則）</b>：計時器約 2 倍速（顯示照正式 4×8 分鐘、30 秒 shot clock）；一般犯規多以球權易主處理，罰時以 30 秒計；抄截／撲救機率判定；蓄力慢動作、體力條、指針射門為遊戲設定；換人滾動進行。</div>
     </div>
   </div>
@@ -3078,7 +3078,7 @@ body.forceLand .sheetHead h3{font-size:20px}
    line width ~0.10 · referee height ~1.78 in long trousers.
    Main match: eff = field px per metre exactly (no athlete inflation);
    players stay readable because the default tracking camera frames
-   ~18.6-19.6m, widening with pass speed (close view ~13.6m);
+   ~21.6-22.6m, widening with pass speed (close view ~15.4m);
    full-field is opt-in only. */
 var FIELD_L=70, FIELD_W=36;
 var GOAL_X=25, GOAL_W=1.83, GOAL_H=1.83;
@@ -3256,10 +3256,10 @@ setInterval(function(){
     }
     /* rAF watchdog: a stalled chain restarts in place, never home */
     if(!document.hidden&&typeof mode!=="undefined"&&mode&&
-       performance.now()-frameAliveAt>3500&&typeof frame==="function"){
+       performance.now()-frameAliveAt>3500&&typeof scheduleFrame==="function"){
       frameAliveAt=performance.now();
       recoverFromError("watchdog",new Error("rAF stall"));
-      requestAnimationFrame(frame);
+      scheduleFrame(true); // generation-guarded: old chain dies, never two loops
     }
   }catch(e){}
 },2000);
@@ -4056,7 +4056,7 @@ function setGkAct(p,kind,dur,side,high){
   p.gkAct={kind:kind,t:0,dur:dur||.7,side:side||0,high:!!high};
 }
 function doCheck(g,p,isAI,inp){
-  if(p.checkCd>0)return;p.checkCd=isAI?1.3:.5;p.swing=Math.max(p.swing,.7);p.swingKind="check";
+  if(p.checkCd>0)return;p.checkCd=isAI?1.3:.5;p.swing=1;p.swingKind="check";
   var b=g.ball;
   if(b.state==="loose"){ // scoop boost: wider pickup handled in update via flag
     p.scoopT=.35;p.bend=1;return;
@@ -4789,7 +4789,8 @@ function update(g,dt){
       var hdG=g.ball.state==="held"?g.ball.holder:null;
       if(hdG&&hdG.team!==p.team&&(hdG.chargeT>.22||hdG.fakeT>0)&&dist(hdG,goalPos(p.team))<14){
         var lvlG=diffFor(p.team).check;
-        setGkAct(p,"readfake",.42-lvlG*.12,Math.sign(hdG.y)||1,hdG.fakeT>0);
+        if(!p.gkAct||p.gkAct.kind!=="readfake")
+          setGkAct(p,"readfake",.42-lvlG*.12,Math.sign(hdG.y)||1,hdG.fakeT>0);
       }else if(hdG&&hdG.team!==p.team&&dist(hdG,p)>15&&!p.gkAct){
         p._cmdCd-=dt;
         if(p._cmdCd<=0){setGkAct(p,"command",1.0,Math.sign(hdG.y)||1,false);
@@ -5343,38 +5344,38 @@ function draw(g){
   camWideW=damp(camWideW,inFlight?1:0,inFlight?10:2.0,dtF); // 拉遠快、推回慢
   var camViewW=null;
   if(settings.camera===1){
-    /* 轉播鏡頭拉遠（~18.6m 手機 / ~19.6m 桌面）：傳球 14-26m/s，
+    /* 轉播鏡頭拉遠（~21.6m 手機 / ~22.6m 桌面）：傳球 14-26m/s，
        舊 12m 視野球半秒就衝出畫面、控制跟不上。拉遠後傳球線、
        接球員與協防同框，球員仍約佔手機橫向高度 1/5 可讀。
        傳/射越快、傳球距離越長再自動拉遠；進攻三區只小幅收。 */
-    var viewW=smallScr?18.6:19.6;
+    var viewW=smallScr?21.6:22.6; // pulled back again: pass line + receiver + help stay framed
     var hSpeed=holder?len(holder.vx||0,holder.vy||0):0;
     viewW+=3.2*clamp((hSpeed-4.6)/3.4,0,1)*clamp((g.transitionT||0)/1.2,0,1); // true fast break
     viewW+=camWideW*(2.4+3.2*clamp((ballSpd-12)/14,0,1)); // 球速越快拉越遠
     if(b.state==="pass"&&b.target)                 // 長傳同框：球＋接球點
-      viewW=Math.max(viewW,Math.min(len(b.target.x-b.x,b.target.y-b.y)+7.5,27.5));
+      viewW=Math.max(viewW,Math.min(len(b.target.x-b.x,b.target.y-b.y)+8.5,29));
     if(myActive&&myActive.role!=="gk")             // 自己離球遠時同框
-      viewW=Math.max(viewW,Math.min(len(myActive.x-b.x,myActive.y-b.y)*.85+6.5,24));
-    viewW-=.7*smooth01((Math.abs(b.x)-15)/6);      // attacking third: tighten a little
-    if(holder)viewW-=.6*smooth01((Math.abs(holder.x)-20)/5); // crease battle
-    viewW=clamp(viewW,16.4,27.5);
+      viewW=Math.max(viewW,Math.min(len(myActive.x-b.x,myActive.y-b.y)*.85+7,26));
+    viewW-=.5*smooth01((Math.abs(b.x)-15)/6);      // attacking third: tighten a little
+    if(holder)viewW-=.4*smooth01((Math.abs(holder.x)-20)/5); // crease battle
+    viewW=clamp(viewW,19.2,29);
     camViewW=viewW;
     zoom=clamp((W/viewW)/scale,1.05,7.5);
   }
-  if(settings.camera===2){camViewW=13.6;zoom=clamp((W/13.6)/scale,1.4,8.5)}
+  if(settings.camera===2){camViewW=15.4;zoom=clamp((W/15.4)/scale,1.4,8.5)}
   if(g.introT>0&&settings.camera>0){var ip=clamp(1-g.introT/(g.introDur||6),0,1);
     /* Both lines start either side of centre: begin wide enough to see
        the entrance, then push to the draw. No empty-grass opening. */
-    camViewW=26-7.2*smooth01(ip);
+    camViewW=28-6.5*smooth01(ip);
     zoom=clamp((W/camViewW)/scale,1,7.5);
     focus={x:0,y:0}}
-  if(g.endT>0&&settings.camera>0){camViewW=22;zoom=clamp((W/22)/scale,1.3,7.5);focus={x:0,y:0}}
+  if(g.endT>0&&settings.camera>0){camViewW=24;zoom=clamp((W/24)/scale,1.3,7.5);focus={x:0,y:0}}
   closeW=damp(closeW,(closeup.t>0&&settings.camera>0)?1:0,5.5,dtF);
   if(closeW>.01){
     focus.x=focus.x+(closeup.x-focus.x)*closeW;
     focus.y=focus.y+(closeup.y-focus.y)*closeW;
     var rawZ=closeup.z/1.55;                       // trigger strength 2.15-2.65
-    var closeViewW=clamp(30.5-rawZ*6.2,13.8,17.6); // 特寫也拉遠，不跟丟
+    var closeViewW=clamp(34-rawZ*6.2,16.8,20.5); // 特寫也拉遠，不跟丟
     var closeZoom=clamp((W/closeViewW)/scale,zoom,8.5);
     zoom=zoom+(closeZoom-zoom)*closeW;
   }
@@ -6221,10 +6222,11 @@ function gripTargets(p,holding,g,gk){
   if(p.pose==="drawMen"){top=.70;bot=.30}     // both gloved hands on the ground
   if(incoming||(p.recvT||0)>.28){top=.65;bot=.30} // catch: brief rise, never at throat
   if(p.swing>0.02){
-    var s=Math.sin(clamp(p.swing,0,1)*Math.PI);
-    if(p.swingKind==="shot"){top=.58-.10*s;bot=.20-.12*s}
-    else if(p.swingKind==="pass"){top=.58-.05*s;bot=.20-.05*s}
-    else if(p.swingKind==="check"){top=.62;bot=.30} // poke: hands come together
+    var q=1-clamp(p.swing,0,1),qe=q*q*(3-2*q);
+    if(p.swingKind==="shot"){top=.44+.14*qe;bot=.05+.13*qe} // release grips = charge grips
+    else if(p.swingKind==="pass"){top=.58-.06*qe;bot=.20-.05*qe}
+    else if(p.swingKind==="check"){var ext=q<.35?q/.35:1-(q-.35)/.65;
+      top=.60+.04*ext;bot=.24+.07*ext} // poke: hands come together, then back
   }
   if((p.chargeT||-1)>=0){var c=clamp(p.chargeT/1.1,0,1);c=c*c*(3-2*c);
     top=.58-.14*c;bot=.20-.15*c}             // wind-up: hands slide down, wide leverage
@@ -6246,7 +6248,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   var fx=Math.cos(p.face),fy=Math.sin(p.face);
   var dirRaw=fx>=0?1:-1;
   var dirS=W("dirS",dirRaw,15);              // facing flip sweeps, never snaps
-  var dir=dirS>=0?1:-1;
+  var dir=clamp(dirS,-1,1); // continuous: turning through vertical sweeps, never mirror-flips
   var front=clamp(Math.abs(fy),0,1);         // facing camera / away
   var backView=fy<-.52,frontView=fy>.52;
   var wScale=W("wScale",.62+.38*front,12);   // 3/4 torso width
@@ -6371,7 +6373,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   if((p.subIn||0)>0)ctx.globalAlpha=clamp(1-p.subIn/1.2,.3,1);
   var diveS=W("diveS",clamp(dive*1.7,0,1),15);
   var diveDirS=W("diveDirS",p.diveDir||1,11);
-  if(diveS>.01){ctx.translate(x,ground);ctx.rotate(diveDirS*.50*diveS);ctx.translate(-x,-ground)}
+  if(diveS>.01){ctx.translate(x,ground+diveDirS*u*.16*diveS);ctx.rotate(dir*.20*diveS);ctx.translate(-x,-ground)}
   /* hair behind the body (women) */
   if(womenField){
     var sway=Math.sin(ph)*u*.08*run+Math.sin((p._idleT||0)*2.6+p.idx*2)*u*.02
@@ -6402,12 +6404,12 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     }
   }
   /* ===== legs: stance/swing gait cycle, IK knees, foot pitch ===== */
-  var stanceF=clamp(.64-speed*.030,.36,.64);
+  var stanceF=clamp(.50-speed*.032,.20,.50); // stance time ~.16s at jog: foot plants, no skating
   /* foot reach: contact ~.42m ahead of the hips, toe-off ~.68m behind at
      full sprint; the rest of the step length is flight-phase travel.
      Symmetric wide splits overextend the leg (hip-ankle > leg length). */
-  var ampB=Math.min(.68,.30+speed*.045)*(1-.30*backW);
-  var ampF=ampB*.62;
+  var ampB=Math.min(.64,.30+speed*.042)*(1-.30*backW);
+  var ampF=ampB*.60; // ampF+ampB ~= 2*stanceF*stepLength: stance travel matches ground
   var tnx=speed>.3?mvx2/speed:dir,tny=speed>.3?mvy2/speed:0;
   var plantW=moveKind==="hesitation"&&movePh<.34?Math.sin(movePh/.34*Math.PI):0;
   var crossW=(moveKind==="crossover"||moveKind==="inout")&&movePh>=.25&&movePh<.75?
@@ -6449,13 +6451,17 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     if(moveKind==="inout"&&sd===moveSide)
       foot.x+=dir*u*.20*Math.sin(Math.min(movePh/.45,1)*Math.PI); // jab step
     if(moveKind==="hesitation"&&movePh<.4){
-      foot.x+=dir*u*(sd===moveSide?.20:-.14)*Math.sin(movePh/.4*Math.PI);
-      foot.y=ground-u*.012}                                 // both feet plant, staggered
+      var hEnv=Math.sin(movePh/.4*Math.PI);
+      foot.x+=dir*u*(sd===moveSide?.20:-.14)*hEnv;
+      foot.y+=(ground-u*.012-foot.y)*hEnv}                  // both feet plant, staggered
     if(moveKind==="face"&&sd!==moveSide)
       foot.x+=dir*u*.18*Math.sin(movePh*Math.PI);           // step past the man
-    if(moveKind==="spin"&&sd===moveSide){foot.x=x+sd*u*.10;foot.y=ground-u*.012;footPitch=0}
+    if(moveKind==="spin"&&sd===moveSide){var spEnv=Math.sin(movePh*Math.PI);
+      foot.x+=(x+sd*u*.10-foot.x)*spEnv;
+      foot.y+=(ground-u*.012-foot.y)*spEnv;footPitch*=1-spEnv}
     if(moveKind==="spin"&&sd!==moveSide)foot.x+=-sd*dir*u*.16*Math.sin(movePh*Math.PI);
-    if(kneelW>0&&sd===(gkSide||1)){foot={x:hip.x+sd*u*.05,y:ground-u*.012};footPitch=.9}
+    if(kneelW>0&&sd===(gkSide||1)){foot.x+=(hip.x+sd*u*.05-foot.x)*kneelW;
+      foot.y+=(ground-u*.012-foot.y)*kneelW;footPitch=.9*kneelW}
     if(air>0)foot.y-=air*.82;
     if(celebW>.1)foot.y=ground-bob*.75*celebW-u*.012;
     var ankle={x:foot.x-dir*u*.018,y:foot.y-u*.082};
@@ -6491,10 +6497,10 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     ctx.save();ctx.translate(L.foot.x,L.foot.y);
     ctx.rotate(dir*L.pitch*.8*(1-.6*front));
     ctx.scale(Math.max(.45,1-.55*front),1); /* toe toward camera foreshortens */
-    var cg=ctx.createLinearGradient(-u*.09,-u*.07,u*.16,0);
+    if(perfTier>=2)ctx.fillStyle=L.far?"#cfd8e2":"#eef2f7";
+    else{var cg=ctx.createLinearGradient(-u*.09,-u*.07,u*.16,0);
     cg.addColorStop(0,L.far?"#cfd8e2":"#ffffff");cg.addColorStop(.62,"#e3eaf2");
-    cg.addColorStop(1,kitDeep);
-    ctx.fillStyle=cg;
+    cg.addColorStop(1,kitDeep);ctx.fillStyle=cg}
     ctx.beginPath();
     ctx.moveTo(-dir*u*.088,u*.004);
     ctx.quadraticCurveTo(-dir*u*.095,-u*.062,-dir*u*.028,-u*.082);
@@ -6590,17 +6596,19 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   }else if(chargeC>0){ /* wind-up: stick back over the shoulder, coiled */
     throat={x:x+dir*u*(.32-.50*chargeC),y:sho.y-u*(.02+.38*chargeC)};
     vx=dir*(.42-1.06*chargeC);vy=-.90+.24*chargeC;
-  }else if(swingS>.03&&p.swingKind==="shot"){ /* follow-through down across */
-    var q1=1-clamp(p.swing,0,1);
-    throat={x:x+dir*u*(.36+.34*q1),y:sho.y+u*(-.08+.52*q1)};
-    vx=dir*(.52+.42*q1);vy=-.86+1.02*q1;
-  }else if(swingS>.03&&p.swingKind==="pass"){
-    var q2=1-clamp(p.swing,0,1);
-    throat={x:x+dir*u*(.34+.30*q2),y:sho.y+u*(-.12+.34*q2)};
-    vx=dir*(.46+.40*q2);vy=-.89+.44*q2;
-  }else if(swingS>.03&&p.swingKind==="check"){ /* poke check at the stick */
-    throat={x:x+dir*u*(.50+.34*swingS),y:sho.y+u*.16};
-    vx=dir*(.84+.12*swingS);vy=-.52+.18*swingS;
+  }else if(p.swing>0.02&&p.swingKind==="shot"){ /* release: from coiled wind-up, whip through */
+    var q1=1-clamp(p.swing,0,1),qe1=q1*q1*(3-2*q1);
+    throat={x:x+dir*u*(-.18+.88*qe1),y:sho.y+u*(-.40+.84*qe1)};
+    vx=dir*(-.64+1.58*qe1);vy=-.66+.82*qe1;
+  }else if(p.swing>0.02&&p.swingKind==="pass"){ /* from cradle beside the ear, push through */
+    var q2=1-clamp(p.swing,0,1),qe2=q2*q2*(3-2*q2);
+    throat={x:x+dir*u*(.34+.32*qe2),y:head.y+u*(.03+.42*qe2)};
+    vx=dir*(.35+.51*qe2);vy=-.94+.49*qe2;
+  }else if(p.swing>0.02&&p.swingKind==="check"){ /* poke: extend from ready, retract */
+    var q3=1-clamp(p.swing,0,1);
+    var ext3=q3<.35?smooth01(q3/.35):1-smooth01((q3-.35)/.65);
+    throat={x:x+dir*u*(.42+.42*ext3),y:sho.y+u*(.01+.15*ext3)};
+    vx=dir*(.46+.50*ext3);vy=-.89+.55*ext3;
   }else if(scoop>.28){
     throat={x:x+dir*u*.60,y:ground-u*.09};vx=dir*.94;vy=-.34;
   }else if(fakeS>0.03){
@@ -6629,31 +6637,33 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   }else{ /* off-ball ready: stick up, head at shoulder height */
     throat={x:x+dir*u*.42,y:sho.y+u*.01};vx=dir*.46;vy=-.89;
   }
-  if(moveKind==="crossover"){
-    if(movePh<.3){throat={x:x-moveSide*dir*u*.04,y:sho.y+u*.06};vx=dir*.44;vy=-.90}
-    else{throat={x:x+dir*u*.54,y:sho.y+u*.22};vx=dir*.84;vy=-.55}
-  }else if(moveKind==="spin"){
+  if(moveKind==="crossover"&&p.swing<=0.02&&chargeC<=0){
+    var cxW=smooth01((movePh-.16)/.34); // stick crosses, then extends past the man
+    throat={x:x+dir*u*(-moveSide*.04+.58*cxW),y:sho.y+u*(.06+.16*cxW)};
+    vx=dir*(.44+.40*cxW);vy=-.90+.35*cxW;
+  }else if(moveKind==="spin"&&p.swing<=0.02&&chargeC<=0){
     var spW=Math.sin(movePh*Math.PI);
     throat={x:x+dir*u*(.40-.72*spW),y:sho.y+u*(.02+.16*spW)};
     vx=dir*(.56-1.08*spW);vy=-.83+.08*spW;
     if(movePh>.18&&movePh<.82)stickBehind=true;
-  }else if(moveKind==="hesitation"){
+  }else if(moveKind==="hesitation"&&p.swing<=0.02&&chargeC<=0){
     var hPump=movePh<.34?Math.sin(movePh/.34*Math.PI):0;
     throat={x:x+dir*u*.36,y:head.y-u*.02-u*.26*hPump};vx=dir*.48;vy=-.88;
-  }else if(moveKind==="inout"){
-    if(movePh<.3){throat={x:x+dir*u*.56,y:sho.y+u*.16};vx=dir*.82;vy=-.57}
-    else{throat={x:x+dir*u*.30,y:head.y+u*.04};vx=dir*.40;vy=-.92}
-  }else if(moveKind==="face"&&movePh>0){
+  }else if(moveKind==="inout"&&p.swing<=0.02&&chargeC<=0){
+    var ioW=smooth01((movePh-.16)/.34); // jab out, pull back to the ear
+    throat={x:x+dir*u*(.56-.26*ioW),y:sho.y+u*(.16-.12*ioW)-u*.16*ioW};
+    vx=dir*(.82-.42*ioW);vy=-.57-.35*ioW;
+  }else if(moveKind==="face"&&movePh>0&&p.swing<=0.02&&chargeC<=0){
     throat={x:x+dir*u*.20,y:head.y+u*.10};vx=dir*.28;vy=-.96;
   }
-  if(gk&&gkKind){
-    var gs=gkSide||1;
-    if(gkKind==="dive"){throat={x:x+gs*u*(.30+.55*gkW)+dir*u*.14,y:sho.y-u*.30*gkW};
-      vx=gs*.82;vy=-.57}
-    else if(gkKind==="kneel"){throat={x:x+gs*u*.52,y:ground-u*.13};vx=gs*.90;vy=-.44}
-    else if(gkKind==="stick"){throat={x:x+gs*u*.62,y:sho.y-u*.40*gkW};vx=gs*.62;vy=-.78}
+  if(gk&&gkKind&&p.swing<=0.02&&chargeC<=0){
+    var gs=gkSide||1; // gs = field-y side: on screen that is up/down, not left/right
+    if(gkKind==="dive"){throat={x:x+dir*u*(.37+.30*gkW),y:sho.y-u*.30*gkW+gs*u*.34*gkW};
+      vx=dir*.82;vy=-.57}
+    else if(gkKind==="kneel"){throat={x:x+dir*u*.52,y:ground-u*.13+gs*u*.16*gkW};vx=dir*.90;vy=-.44}
+    else if(gkKind==="stick"){throat={x:x+dir*u*.58,y:sho.y-u*.40*gkW+gs*u*.22*gkW};vx=dir*.62;vy=-.78}
     else if(gkKind==="body"){throat={x:x+dir*u*.31,y:sho.y+u*.28};vx=dir*.46;vy=-.89}
-    else if(gkKind==="readfake"){throat={x:x+gs*u*.32*gkW+dir*u*.2,y:sho.y+u*.18};vx=dir*.58;vy=-.81}
+    else if(gkKind==="readfake"){throat={x:x+dir*u*(.37+.10*gkW),y:sho.y+u*.18+gs*u*.20*gkW};vx=dir*.58;vy=-.81}
     else if(gkKind==="command"){throat={x:x+dir*u*.30,y:sho.y-u*.28};vx=dir*.22;vy=-.98}
     else if(gkKind==="outlet"){var ow=Math.sin(clamp(gkPh,0,1)*Math.PI);
       throat={x:x+dir*u*(.38-.40*ow),y:sho.y-u*(.04+.40*ow)};vx=dir*(.54-.82*ow);vy=-.84}
@@ -6662,7 +6672,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
       throat={x:x+dir*u*.46,y:ground-u*.05-Math.abs(Math.sin(gkPh*Math.PI*3))*u*.13*(1-gkPh)};
       vx=dir*.84;vy=-.54}
     else if(gkKind==="scoop"||gkKind==="rebound"){
-      throat={x:x+dir*u*.60,y:ground-u*.09};vx=dir*.94;vy=-.34}
+      throat={x:x+dir*u*.60,y:ground-u*.09+gs*u*.10*gkW};vx=dir*.94;vy=-.34}
   }
   /* stick carried on its side of the body; crosses on switch */
   if(p.pose!=="drawWomen"&&p.pose!=="drawMen")
@@ -6721,11 +6731,12 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     roundRect(-gl*.62,-gw*.52,gl*.30,gw*1.04,gw*.30);ctx.fill();
     ctx.strokeStyle="rgba(8,14,28,.5)";ctx.lineWidth=1;ctx.stroke();
     /* mitt wrapping the shaft */
-    var gg=ctx.createLinearGradient(-gl/2,-gw/2,gl/2,gw/2);
+    if(perfTier>=2)ctx.fillStyle=womenField||gk?"#eef2f7":kit;
+    else{var gg=ctx.createLinearGradient(-gl/2,-gw/2,gl/2,gw/2);
     if(womenField){gg.addColorStop(0,"#ffffff");gg.addColorStop(1,"#c9d2dc")}
     else if(gk){gg.addColorStop(0,"#ffffff");gg.addColorStop(.55,kitLite);gg.addColorStop(1,kitDeep)}
     else{gg.addColorStop(0,kitLite);gg.addColorStop(.55,kit);gg.addColorStop(1,kitDeep)}
-    ctx.fillStyle=gg;
+    ctx.fillStyle=gg}
     roundRect(-gl/2,-gw/2,gl,gw,gw*.44);ctx.fill();
     ctx.strokeStyle="rgba(8,14,28,.55)";ctx.lineWidth=1.1;ctx.stroke();
     /* finger segments curling over the shaft */
@@ -6937,9 +6948,10 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   }
   if(gk){ /* segmented chest protector over the jersey */
     var cpW=u*.210*bulk*(.72+.28*front);
-    var cpG=ctx.createLinearGradient(sho.x-cpW,sho.y,sho.x+cpW,hemY);
+    if(perfTier>=2)ctx.fillStyle="#dbe4ee";
+    else{var cpG=ctx.createLinearGradient(sho.x-cpW,sho.y,sho.x+cpW,hemY);
     cpG.addColorStop(0,"#ffffff");cpG.addColorStop(.6,"#dbe4ee");cpG.addColorStop(1,"#a9bccd");
-    ctx.fillStyle=cpG;
+    ctx.fillStyle=cpG}
     ctx.beginPath();
     ctx.moveTo(sho.x-cpW,sho.y+u*.015);
     ctx.quadraticCurveTo(sho.x,sho.y-u*.055,sho.x+cpW,sho.y+u*.015);
@@ -6989,10 +7001,10 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   ctx.fillStyle="rgba(60,30,10,.28)";
   ctx.fillRect(head.x-u*.042,head.y+u*.045,u*.084,u*.035);
   if(womenField){
-    var faceG=ctx.createLinearGradient(head.x-u*.1,head.y-u*.12,head.x+u*.1,head.y+u*.12);
+    if(perfTier>=2)ctx.fillStyle=skin;
+    else{var faceG=ctx.createLinearGradient(head.x-u*.1,head.y-u*.12,head.x+u*.1,head.y+u*.12);
     faceG.addColorStop(0,shade(skin,1.07));faceG.addColorStop(.6,skin);
-    faceG.addColorStop(1,shade(skin,.85));
-    ctx.fillStyle=faceG;
+    faceG.addColorStop(1,shade(skin,.85));ctx.fillStyle=faceG}
     ctx.beginPath();
     ctx.moveTo(head.x-u*.086,head.y-u*.052);
     ctx.quadraticCurveTo(head.x-u*.094,head.y+u*.042,head.x-u*.050,head.y+u*.096);
@@ -7077,9 +7089,10 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   }else{
     /* face under the helmet */
     if(!backView){
-      var faceG2=ctx.createLinearGradient(head.x-u*.09,head.y-u*.1,head.x+u*.09,head.y+u*.12);
+      if(perfTier>=2)ctx.fillStyle=skin;
+      else{var faceG2=ctx.createLinearGradient(head.x-u*.09,head.y-u*.1,head.x+u*.09,head.y+u*.12);
       faceG2.addColorStop(0,shade(skin,1.06));faceG2.addColorStop(1,shade(skin,.86));
-      ctx.fillStyle=faceG2;
+      ctx.fillStyle=faceG2}
       ctx.beginPath();ctx.ellipse(head.x,head.y+u*.012,u*.090,u*.106,0,0,7);ctx.fill();
       ctx.strokeStyle="rgba(50,26,8,.26)";ctx.lineWidth=1;ctx.stroke();
       if(detail){
@@ -7102,9 +7115,10 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
       }
     }
     /* helmet shell: fitted panels, peak, ear flap */
-    var helmG=ctx.createLinearGradient(head.x-u*.13,head.y-u*.16,head.x+u*.13,head.y+u*.08);
+    if(perfTier>=2)ctx.fillStyle=kit;
+    else{var helmG=ctx.createLinearGradient(head.x-u*.13,head.y-u*.16,head.x+u*.13,head.y+u*.08);
     helmG.addColorStop(0,kitLite);helmG.addColorStop(.52,kit);helmG.addColorStop(1,kitDeep);
-    ctx.fillStyle=helmG;
+    ctx.fillStyle=helmG}
     ctx.beginPath();
     ctx.ellipse(head.x-dir*u*.008,head.y-u*.018,u*.122,u*.132,0,Math.PI*.86,Math.PI*2.14);
     ctx.fill();
@@ -9786,17 +9800,21 @@ function keepAwake(){try{
       w.addEventListener("release",function(){wakeLockRef=null});
     }).catch(function(){});
 }catch(e){}}
+var fsFailT=0;
 function tryFullscreen(){try{
-  fsLockT=performance.now();
+  var nowFs=performance.now();
+  if(nowFs-fsFailT<4000){keepAwake();return} // webview denied it: don't spam rejections per tap
+  fsLockT=nowFs;
   var el=document.documentElement;
   var req=el.requestFullscreen||el.webkitRequestFullscreen;
   if(req&&!document.fullscreenElement&&!document.webkitFullscreenElement){
     var p;
     try{p=req.call(el,{navigationUI:"hide"})}catch(e){p=req.call(el)}
-    if(p&&p.then)p.then(lockLandscape).catch(function(){});
-  }
-  lockLandscape();keepAwake();
-}catch(e){}}
+    if(p&&p.then)p.then(lockLandscape).catch(function(){fsFailT=performance.now()});
+    else lockLandscape();
+  }else if(document.fullscreenElement||document.webkitFullscreenElement)lockLandscape();
+  keepAwake();
+}catch(e){fsFailT=performance.now()}}
 /* ===== 手機鎖定：全螢幕固定，防縮放／捲動／雙擊跑位 =====
    iPhone Safari 沒有 element fullscreen，靠 fixed 版面＋手勢封鎖
    把畫面釘死；Android 進真全螢幕＋橫向鎖，比賽中被滑出時
@@ -9812,6 +9830,10 @@ function recenterViewport(){try{
 ["gesturestart","gesturechange","gestureend"].forEach(function(ev){
   document.addEventListener(ev,function(e){e.preventDefault()},
     {passive:false})});                       // iOS 雙指縮放
+document.addEventListener("touchstart",function(e){
+  if(document.body.classList.contains("ingame")&&e.touches&&e.touches.length>1)
+    e.preventDefault();                        // pinch starts here: block before it zooms
+},{passive:false});
 document.addEventListener("touchmove",function(e){
   if(e.touches&&e.touches.length>1){e.preventDefault();return} // 雙指
   if(!e.target.closest||!e.target.closest(SCROLL_OK))
@@ -9826,7 +9848,7 @@ document.addEventListener("pointerdown",function(e){
   if(e.target.closest&&e.target.closest("input,textarea,select"))return;
   if(typeof isTouchPhone==="function"&&isTouchPhone()&&
      !document.fullscreenElement&&!document.webkitFullscreenElement&&
-     performance.now()-fsLockT>1500)tryFullscreen(); // 被滑出→點按鎖回
+     performance.now()-fsLockT>2500)tryFullscreen(); // 被滑出→點按鎖回
 },true);
 ["fullscreenchange","webkitfullscreenchange"].forEach(function(ev){
   document.addEventListener(ev,function(){
@@ -11428,7 +11450,8 @@ function pkJoinRoom(view){
   if(!peerAvailable()){$("pkMsg").textContent="連線元件載入失敗。";return}
   pkNet.role=view==="spectate"?"spectate":"guest";pkNet.code=code;
   $("pkMsg").textContent="連線中…";
-  pkNet.peer=new Peer({debug:0,config:ICE_CONFIG});
+  try{pkNet.peer=new Peer({debug:0,config:ICE_CONFIG})}
+  catch(e){$("pkMsg").textContent="連線元件載入失敗。";return}
   pkNet.peer.on("open",function(){
     var conn=pkNet.peer.connect("muse-sixes-pk-"+code,{reliable:true});
     pkNet.conn=conn;
@@ -12420,16 +12443,19 @@ function interpGuest(dt){
     pl.y=pa.y+(pb.y-pa.y)*alpha+pb.vy*extra;
     pl.face=pa.face+angDiff(pb.face,pa.face)*alpha;
     pl.vx=pb.vx;pl.vy=pb.vy;
-    pl.swing=damp(pl.swing||0,pl._tSwing||0,18,dt);
-    pl.bend=damp(pl.bend||0,pl._tBend||0,18,dt);
-    pl.dive=damp(pl.dive||0,pl._tDive||0,18,dt);
-    /* every pose timer eases toward its 30Hz target at display rate */
-    pl.fakeT=damp(pl.fakeT||0,pl._tFake||0,18,dt);
-    pl.beatT=damp(pl.beatT||0,pl._tBeat||0,18,dt);
-    pl.hipT=damp(pl.hipT||0,pl._tHip||0,18,dt);
-    pl.scoopT=damp(pl.scoopT||0,pl._tScoop||0,18,dt);
-    pl.recvT=damp(pl.recvT||0,pl._tRecv||0,18,dt);
-    pl.dodgeT=damp(pl.dodgeT||0,pl._tDodge||0,18,dt);
+    /* pose timers snap on attack (a swing/dive starts NOW, not 80ms
+       late and half-height) and ease on release at display rate */
+    function atk(cur,tgt){cur=cur||0;tgt=tgt||0;
+      return tgt>cur+.18?tgt:damp(cur,tgt,18,dt)}
+    pl.swing=atk(pl.swing,pl._tSwing);
+    pl.bend=atk(pl.bend,pl._tBend);
+    pl.dive=atk(pl.dive,pl._tDive);
+    pl.fakeT=atk(pl.fakeT,pl._tFake);
+    pl.beatT=atk(pl.beatT,pl._tBeat);
+    pl.hipT=atk(pl.hipT,pl._tHip);
+    pl.scoopT=atk(pl.scoopT,pl._tScoop);
+    pl.recvT=atk(pl.recvT,pl._tRecv);
+    pl.dodgeT=atk(pl.dodgeT,pl._tDodge);
     if((pl._tCharge===undefined?-1:pl._tCharge)<0)pl.chargeT=-1;
     else pl.chargeT=pl.chargeT<0?pl._tCharge
       :damp(pl.chargeT,pl._tCharge,22,dt);
@@ -12715,9 +12741,15 @@ var fbRole="新手",fbRatings={fun:0,control:0,visual:0,rules:0,replay:0};
 })();
 
 
+var frameGen=0;
+function scheduleFrame(restart){
+  if(restart)frameGen++;
+  var gen=frameGen;
+  requestAnimationFrame(function(now){if(gen===frameGen)frame(now)});
+}
 function frame(now){
   frameAliveAt=performance.now();
-  requestAnimationFrame(frame);
+  scheduleFrame(false);
   try{frameInner(now)}
   catch(err){
     /* one bad frame degrades decor and continues the same match;
@@ -12754,8 +12786,10 @@ function frameInner(now){
       var guard=0;
       while(accum>=SIM_STEP&&guard<4){
         capturePrev(G);
-        try{mergeInputs();update(G,SIM_STEP)}
+        try{mergeInputs();update(G,SIM_STEP);frameInner._simErr=0}
         catch(err){window.__lastSimError=String(err&&err.message||err);
+          frameInner._simErr=(frameInner._simErr||0)+1;
+          if(frameInner._simErr===5)recoverFromError("sim-repeat",err);
           repairSimState(G)}
         snapPrevIfTeleport(G);
         accum-=SIM_STEP;guard++;
@@ -12767,8 +12801,10 @@ function frameInner(now){
       if(G.introT<=0&&replayRecT<=0){replayRecT=1/20;recordReplay(G)}
     }else{renderAlpha=1;capturePrev(G)}
     repairSimState(G);
-    try{applyRenderInterp(G,renderAlpha);draw(G)}
+    try{applyRenderInterp(G,renderAlpha);draw(G);frameInner._drawErr=0}
     catch(err){window.__lastDrawError=String(err&&err.message||err);
+      frameInner._drawErr=(frameInner._drawErr||0)+1;
+      if(frameInner._drawErr===5)recoverFromError("draw-repeat",err);
       camInit=false;fitCanvas();
       try{ctx.setTransform(1,0,0,1,0,0);draw(G)}catch(e2){
         window.__lastDrawError=String(e2&&e2.message||e2)}}
@@ -12811,7 +12847,7 @@ function frameInner(now){
     }
   }
 }
-requestAnimationFrame(frame);
+scheduleFrame(false);
 </script>
 </body>
 </html>
