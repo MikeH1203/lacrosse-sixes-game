@@ -2217,6 +2217,15 @@ body.forceLand .sheetHead h3{font-size:20px}
 @media(max-height:500px) and (orientation:landscape){
   .tacDiagram svg{max-height:38dvh;width:auto;max-width:100%;display:block;margin:0 auto}
 }
+/* ===== shot gauge beside the shoot button / subtitles toggle / HUD cleanup =====
+   Gauge sits directly above the shoot button (thumb below it, never
+   covering it, never stranded on the left under the stick/minimap). */
+#shotGaugeCv{position:absolute;left:50%;bottom:calc(100% + 4px);
+  transform:translateX(-50%);width:168px;height:124px;z-index:3;
+  pointer-events:none;opacity:0;transition:opacity .12s}
+#shotGaugeCv.on{opacity:1}
+body.noSubs #commentary{display:none!important}
+body.noSubs #banner small{display:none}
 </style>
 </head>
 <body>
@@ -2788,6 +2797,11 @@ body.forceLand .sheetHead h3{font-size:20px}
       <button data-v="1" class="on">標準</button>
       <button data-v="2">電影感</button>
     </div>
+    <div class="segLbl">轉播字幕（播報下標＋事件說明）</div>
+    <div class="seg" id="segSubsPause">
+      <button data-v="1" class="on">開</button>
+      <button data-v="0">關</button>
+    </div>
     <div class="segLbl">進攻戰術</div>
     <div class="tacGrid" id="tacOff"></div>
     <div class="segLbl">防守戰術</div>
@@ -2887,6 +2901,11 @@ body.forceLand .sheetHead h3{font-size:20px}
       <button data-v="0">關閉</button>
       <button data-v="1" class="on">標準</button>
       <button data-v="2">電影感</button>
+    </div>
+    <div class="segLbl">轉播字幕（播報下標＋事件說明）</div>
+    <div class="seg" id="segSubs">
+      <button data-v="1" class="on">開</button>
+      <button data-v="0">關</button>
     </div>
     <div class="segLbl">觸控版面</div>
     <div class="seg" id="segpadside">
@@ -3272,7 +3291,7 @@ function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");
   clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show")},2600)}
 
 /* ================= settings / mode ================= */
-var settings={quarterLen:480,diff:1,division:null,tiltSens:22,invert:0,camera:1,padSide:0,closeup:1};
+var settings={quarterLen:480,diff:1,division:null,tiltSens:22,invert:0,camera:1,padSide:0,closeup:1,subs:1};
 var CAM_NAMES=["全場戰術","轉播跟隨","持球近景"];
 function setCamera(v,quiet){settings.camera=clamp(v,0,2);
   /* 戰術鏡頭同步：房內任一端切鏡頭，經主機同步到全房（快照＋房間狀態） */
@@ -3463,6 +3482,7 @@ function showBanner(g,main,sub,secs){
   setCommentary(main,sub)}
 var lastHudEvent={id:0,main:"",sub:""};
 function applyCommentary(main,sub){
+  if(!settings.subs)return; // 轉播字幕關：播報下標不顯示（事件橫幅主標保留）
   var el=$("commentary");if(!el)return;
   el.textContent=main+(sub?" · "+sub:"");
   el.classList.add("show");
@@ -3534,9 +3554,7 @@ function autoSwitch(g,team){
   if(g.ball.state==="held"&&g.ball.holder&&g.ball.holder.team===team&&g.ball.holder.role!=="gk"){
     g.activeIdx[team]=g.ball.holder.idx;return;
   }
-  if(g.ball.state==="pass"&&g.ball.target&&g.ball.target.team===team&&g.ball.target.role!=="gk"){
-    g.activeIdx[team]=g.ball.target.idx;return;
-  }
+  if(g.ball.state==="pass")return; // 飛行中不切操控者：接球成功（receiveBall）才切給接球者
   for(var i=1;i<=5;i++){if(isBenched(g,ps[i]))continue;
     var sc=typeof switchScore==="function"?switchScore(g,team,ps[i]):dist(ps[i],g.ball);
     if(sc<bs){bs=sc;best=ps[i]}}
@@ -3809,8 +3827,8 @@ function doPass(g,p,inp){
     else{var fill=slotXY(p.team,ax+6,side*11);
       p.act={kind:"fill",t:1.4,tx:fill.x,ty:fill.y};}
   }
-  if(humanSlots.indexOf(p.team)>=0)g.activeIdx[p.team]=best.idx; // control the receiver
-  autoSwitch(g,1-p.team);
+  /* 出手不切：飛行中仍操控傳球者，接球成功後 switchBoth 才切給接球者；
+     被攔截／出界則由 receiveBall／turnover 切換。防守方飛行中也不自動切。 */
 }
 function doShoot(g,p,inp,isAI,power){
   var goal=attackGoal(p.team),d=dirOf(p.team);
@@ -5477,7 +5495,6 @@ function draw(g){
     ctx.fillStyle=TEAM_COLOR[g.possTeam];
     ctx.font="900 "+(scale*.55)+"px sans-serif";ctx.textAlign="center";
     ctx.shadowColor="rgba(0,0,0,.6)";ctx.shadowBlur=6;
-    ctx.fillText(d2>0?"進攻 ▶":"◀ 進攻",X(d2*16),Y(-16.6));
     ctx.shadowBlur=0}
   var tNow=now/1000;
   /* --- ground markers (under players) --- */
@@ -5663,7 +5680,6 @@ function draw(g){
     ctx.fillStyle="#ffd54f";ctx.strokeStyle="rgba(0,0,0,.6)";ctx.lineWidth=1.8;
     ctx.beginPath();ctx.moveTo(bx,ay2+br*1.15);
     ctx.lineTo(bx-br*.95,ay2);ctx.lineTo(bx+br*.95,ay2);ctx.closePath();ctx.fill();ctx.stroke();
-    pill(ctx,bx,ay2-br*1.15,"撿球","rgba(5,13,24,.88)","#ffe1a1",13/camZ);
   }
   // shadow + halo + body
   if(!isFinite(bx+by+br)){bx=X(b.x);by=Y(b.y);br=eff*.085}
@@ -5700,36 +5716,17 @@ function draw(g){
     g.activeIdx[holder.team]===holder.idx;
   function onScr(pl){var sx=SX(pl.x),sy=SY(pl.y);
     return sx>30&&sx<W-30&&sy>40&&sy<H-10}
-  if(holder&&!holderIsActive&&onScr(holder)){
-    var hLp=labelFree(X(holder.x),Y(holder.y)-u*1.98-Math.abs(Math.sin(tNow*4.5))*u*.06);
-    var hy2=hLp.y;
-    ctx.fillStyle=TEAM_COLOR[holder.team];
-    ctx.strokeStyle="#fff";ctx.lineWidth=1.6;
-    ctx.beginPath();ctx.moveTo(X(holder.x),hy2+u*.30);
-    ctx.lineTo(X(holder.x)-u*.09,hy2+u*.17);ctx.lineTo(X(holder.x)+u*.09,hy2+u*.17);
-    ctx.closePath();ctx.fill();ctx.stroke();
-    pillS(hLp.x,hy2,"● 持球",TEAM_DARK[holder.team],"#fff",12.5);
-  }
+  /* 持球者靠隊色光圈辨識，不再加文字標籤 */
   humanSlots.forEach(function(slot){
     var ap=teamPlayers(g,slot)[g.activeIdx[slot]];if(!ap||ap.role==="gk"||!onScr(ap))return;
     var aLp=labelFree(X(ap.x),Y(ap.y)-u*1.98);var ly=aLp.y;
     var grow=1+switchFx[slot]*.4;
-    var txt=(slot===0?"▼ P1 你":"▼ P2 你")+(holder===ap?" · 持球":"");
+    var txt=humanSlots.length>1?(slot===0?"▼ P1":"▼ P2"):"▼ 你";
     pillS(aLp.x,ly,txt,"rgba(255,201,77,.97)","#241a02",
       Math.min(14,Math.max(10.5,eff*.29))*grow);
   });
-  if(openMate&&onScr(openMate)){
-    var oLp=labelFree(X(openMate.x),Y(openMate.y)-u*1.98);
-    pillS(oLp.x,oLp.y,openLane>2.2?"傳球線 · 空檔":openLane>1.2?"傳球線 · 可傳":"傳球線被堵",
-      openLane>1.2?"rgba(18,90,44,.92)":"rgba(120,20,32,.92)","#ffffff",
-      Math.min(13,Math.max(10,eff*.26)));
-  }
-  g.players.forEach(function(pl){
-    if(hotLevel(pl)<1||pl.role==="gk")return;
-    var fx=X(pl.x)+u*.72,fy=Y(pl.y)-u*1.62+Math.sin(tNow*7+pl.idx)*u*.03;
-    pillS(fx,fy,"🔥×"+Math.floor(hotLevel(pl)),"rgba(120,32,4,.88)","#ffe1a1",
-      Math.min(14,Math.max(10,eff*.27)));
-  });
+  /* 傳球線顏色已表示空檔／被堵，不再加文字標籤 */
+  /* 手感標記只留在比分牌，不在場上逐人標 */
   if(g.penalty){
     var bp=teamPlayers(g,g.penalty.team)[g.penalty.idx];
     if(bp)pillS(X(bp.x),Y(bp.y)-u*1.7,"罰時 "+Math.ceil(g.penalty.t)+"s",
@@ -5813,23 +5810,23 @@ function draw(g){
   ctx.restore();
   /* --- screen-space: minimap, teammate arrows, replay PiP --- */
   if(settings.camera>0&&started)drawMinimap(g,W,H,cx,cy,halfWm,halfHm);
-  /* shot gauge in screen space: fixed readable size at any zoom,
-     floats above the shooter, clamped clear of HUD and screen edges */
-  if(holder&&holder.chargeT>=0&&humanSlots.indexOf(holder.team)>=0&&
+  /* 射門力量/準度儀：有觸控手柄時直接在射門按鈕正上方（updatePadGauge）；
+     鍵盤／大螢幕固定在下角（2P 各靠自己那側），不浮在球員頭上、不被左邊擋。 */
+  var padGaugeOn=updatePadGauge(g);
+  if(!padGaugeOn&&holder&&holder.chargeT>=0&&humanSlots.indexOf(holder.team)>=0&&
      g.activeIdx[holder.team]===holder.idx){
     var gdpr=Math.min(window.devicePixelRatio||1,2);
-    var gR=clamp(Math.min(W,H)*.125,48*gdpr,104*gdpr);
-    var panelHalf=gR*1.34,panelTop=gR*1.38,panelBot=gR*.82;
-    var maxGx=W-panelHalf-10*gdpr-(padVisible?196*gdpr:0);
-    var gcx=clamp(SX(holder.x),panelHalf+10*gdpr,Math.max(panelHalf+10*gdpr,maxGx));
-    var gcy=clamp(SY(holder.y)-2.05*scale*camZ-gR*.42,
-      panelTop+58*gdpr,Math.max(panelTop+58*gdpr,H-panelBot-10*gdpr));
+    var gR=clamp(Math.min(W,H)*.11,46*gdpr,92*gdpr);
+    var panelHalf=gR*1.24;
+    var gcx=(mode==="host2"&&holder.team===0)?panelHalf+14*gdpr:W-panelHalf-14*gdpr;
+    var gcy=H-14*gdpr-gR*.66;
     var gval=needleValue(g,holder);
     drawShotGauge(ctx,gcx,gcy,gR,gval,sweetZone(holder),
       "力量 "+Math.round(gval*100)+"% · "+Math.round(shotSpeed(gval,"overhand",false)*3.6)+
-      "km/h · 散布 ±"+shotSpread(g,holder,gval).toFixed(2)+"m",hotLevel(holder));
+      "km/h",hotLevel(holder));
     lastGauge={x:gcx,y:gcy,R:gR};
-  }
+  }else if(padGaugeOn)lastGauge=null;
+  if(!holder||holder.chargeT<0)lastGauge=null;
   if(shotFx&&shotFx.t>0){
     shotFx.t-=dtF;
     var fk=1-Math.max(0,shotFx.t)/.55;
@@ -5856,8 +5853,6 @@ function draw(g){
       ctx.fillStyle=col;ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=1.6*adpr;
       ctx.beginPath();ctx.moveTo(as,0);ctx.lineTo(-as*.55,-as*.72);ctx.lineTo(-as*.55,as*.72);
       ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-      var dm=myActive?Math.round(dist(myActive,pl)):0;
-      pill(ctx,ex,ey-17*adpr,label+" · "+dm+"m","rgba(5,13,24,.85)","#fff",11*adpr);
     }
     if(openMate)edgeArrow(openMate,"#35d07f","空檔",true);
     /* nearest two opponents off-screen: know where pressure comes from */
@@ -5874,7 +5869,6 @@ function draw(g){
         ctx.fillStyle="#ffd54f";ctx.strokeStyle="rgba(0,0,0,.6)";ctx.lineWidth=1.6*adpr;
         ctx.beginPath();ctx.moveTo(16*adpr,0);ctx.lineTo(-9*adpr,-11*adpr);
         ctx.lineTo(-9*adpr,11*adpr);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-        pill(ctx,bex,bey-20*adpr,"地滾球 · 衝去搶！","rgba(90,60,0,.9)","#ffe9a8",12*adpr);
       }
     }
     // attack-goal direction arrow when the goal is off-screen
@@ -5887,8 +5881,7 @@ function draw(g){
       ctx.lineWidth=1.6*adpr;
       ctx.beginPath();ctx.moveTo(15*adpr,0);ctx.lineTo(-8*adpr,-10*adpr);
       ctx.lineTo(-8*adpr,10*adpr);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-      pill(ctx,gex,gey-19*adpr,"攻門 · "+Math.round(dist(holder||myActive||agp,agp))+"m",
-        "rgba(90,40,0,.88)","#ffd9a8",12*adpr);
+      pill(ctx,gex,gey-19*adpr,"攻門","rgba(90,40,0,.88)","#ffd9a8",12*adpr);
     }
   }
   if(replay.t>0&&replay.frames){
@@ -5913,11 +5906,11 @@ function draw(g){
     vgB.addColorStop(0,"rgba(2,8,6,.22)");vgB.addColorStop(1,"rgba(2,8,6,0)");
     ctx.fillStyle=vgB;ctx.fillRect(0,H*.84,W,H*.16);}
   var bn=$("banner");
-  var bnKey=g.bannerT>0&&g.banner?g.banner+"|"+(g.bannerSub||""):"";
+  var bnKey=g.bannerT>0&&g.banner?g.banner+"|"+(settings.subs?(g.bannerSub||""):""):"";
   if(bnKey!==draw._bnKey){draw._bnKey=bnKey;
     bn.classList.toggle("goal",/進球|GOAL/.test(g.banner||""));
     if(bnKey){bn.innerHTML="";bn.appendChild(document.createTextNode(g.banner));
-      if(g.bannerSub){var s2=document.createElement("small");s2.textContent=g.bannerSub;bn.appendChild(s2)}
+      if(settings.subs&&g.bannerSub){var s2=document.createElement("small");s2.textContent=g.bannerSub;bn.appendChild(s2)}
       bn.classList.add("show")}else bn.classList.remove("show")}
   var sk=$("btnSkip");
   if(sk)sk.style.display=(g.introT>0||g.endT>0)?"":"none";
@@ -6101,6 +6094,25 @@ function drawShotGauge(c,cx,cy,R,val,sz,sub,hot){
       c.font="700 "+subFs+"px 'Noto Sans TC',sans-serif"}
     c.fillText(sub,cx,cy+R*.575)}
   c.restore();
+}
+/* Shot gauge beside the shoot button: DOM canvas anchored above the
+   button cluster, so the thumb on 射門 never covers it and it never
+   sits on the left under the stick/minimap. Also serves pure-pad mode. */
+function updatePadGauge(g){
+  var cv2=currentPadEl?currentPadEl.querySelector("#shotGaugeCv"):null;
+  if(!cv2)return false;
+  var holder=g&&g.ball.state==="held"?g.ball.holder:null;
+  var on=!!(padVisible&&holder&&holder.chargeT>=0&&holder.team===mySlot&&
+    humanSlots.indexOf(holder.team)>=0&&g.activeIdx[holder.team]===holder.idx);
+  cv2.classList.toggle("on",on);
+  if(!on)return false;
+  var c=cv2.getContext("2d");
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv2.width,cv2.height);
+  var val=needleValue(g,holder);
+  drawShotGauge(c,cv2.width/2,cv2.height*.66,cv2.width*.357,val,sweetZone(holder),
+    "力量 "+Math.round(val*100)+"% · "+
+    Math.round(shotSpeed(val,"overhand",false)*3.6)+"km/h",hotLevel(holder));
+  return true;
 }
 function drawReferee(x,y,eff,g){
   /* Official: striped shirt + whistle + cap, LONG trousers (waistband,
@@ -7280,9 +7292,8 @@ function syncHud(g){
     hudText(t===0?"hotB":"hotR",mh>=1?"🔥×"+Math.floor(mh):"")});
   hudClass("possB","possDot"+(g.possTeam===0?" on":""));
   hudClass("possR","possDot"+(g.possTeam===1?" on":""));
-  hudText("clearbox",g.clearTimer>0?"過中線剩 "+Math.ceil(g.clearTimer)+" 秒":
-    (g.penalty?"區域防守（僅罰時少打多）":
-     g.flag?"慢哨 Flag Down · 進攻繼續":""));
+  hudText("clearbox",g.clearTimer>0?"過中線 "+Math.ceil(g.clearTimer)+"s":
+    (g.flag?"Flag Down":""));
   /* manpower only during a penalty: 5v6/6v5 + penalised team + countdown */
   var manKey=g.penalty?g.penalty.team+":"+Math.ceil(g.penalty.t):"";
   if(_hudCache.man!==manKey){_hudCache.man=manKey;
@@ -7293,7 +7304,7 @@ function syncHud(g){
         manEl.style.display="grid";
         manEl.style.background="linear-gradient(160deg,"+TEAM_COLOR[pt]+","+TEAM_DARK[pt]+")";
         manEl.style.color="#fff";
-        manEl.textContent=(pt===0?"5v6":"6v5")+" · "+TEAM_NAME[pt]+" man-down "+Math.ceil(g.penalty.t)+"s";
+        manEl.textContent=(pt===0?"5v6":"6v5")+" · "+Math.ceil(g.penalty.t)+"s";
       }else manEl.style.display="none";
     }}
   var tense=g.quarter>=4&&g.clock<=60&&Math.abs(g.score[0]-g.score[1])<=2;
@@ -7503,7 +7514,7 @@ function buildPad(container){
   var ic=function(paths){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>'};
   container.innerHTML=
    '<div id="stickbase"><div id="sticknub"></div></div>'+
-   '<div id="padbtns">'+
+   '<div id="padbtns"><canvas id="shotGaugeCv" width="336" height="248" aria-hidden="true"></canvas>' +
    '<button class="pbtn" id="btnShoot">'+ic('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>')+'<span>射門</span></button>'+
    '<button class="pbtn" id="btnPass">'+ic('<path d="M4 12h13M13 5l7 7-7 7"/>')+'<span>傳球</span></button>'+
    '<button class="pbtn" id="btnCheck">'+ic('<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>')+'<span>抄截·撿球</span></button>'+
@@ -9747,7 +9758,7 @@ function refreshInputChrome(){
     legend.innerHTML=mode==="host2"?
       "<b>P1</b> WASD · F 傳 · G 射 · H 抄 · E 切 · R 閃 · Shift 衝<br><b>P2</b> 方向鍵 · , 傳 · . 射 · / 抄 · M 切 · N 閃 · 右Shift 衝":
       "<b>WASD</b> 移動 · <b>F</b> 傳 · <b>按住 G</b> 蓄力射 · <b>H</b> 抄／撿 · <b>E</b> 切最近 · <b>R</b> 閃切 · <b>Shift</b> 衝 · <b>T</b> 戰術 · <b>C</b> 鏡頭";
-    legend.classList.toggle("on",desktop&&!!mode&&mode!=="guest-pad");
+    legend.classList.toggle("on",false); // HUD 清理：比賽中不常駐鍵盤表，操作鍵／暫停可看
   }
   var bp=$("btnPad");if(bp)bp.textContent=padVisible?"手柄：開":"手柄：關";
   var pp=$("pausePad");if(pp)pp.textContent=padVisible?"觸控手柄：開（點我關閉）":"觸控手柄：關（鍵盤操作）";
@@ -9788,35 +9799,21 @@ function hintFor(slot,g){
      !(g.slideId&&g.slideId[1-slot]>0))return{text:"",glow:[]}; // pro: fade feedback
   var holder=g.ball.state==="held"?g.ball.holder:null;
   var active=teamPlayers(g,slot)[g.activeIdx[slot]];
-  if(g.drawPending)return{text:(isWomen()?"女子 Draw：背對背空中上揮":"男子 Draw：貼地夾球")+
-    " · 等哨聲，反應窗內"+actionName("check",slot)+"搶球（太早按＝開局違例，球權判對方）",glow:["btnCheck"]};
+  if(g.drawPending)return{text:"等哨聲，反應窗內"+actionName("check",slot)+"搶球（太早按＝違例）",glow:["btnCheck"]};
   if(g.possTeam===slot&&g.clearTimer>0&&!g.crossed&&holder&&holder.team===slot&&holder.role!=="gk")
-    return{text:"10 秒過中線剩 "+Math.ceil(g.clearTimer)+" 秒：往前帶，或"+actionName("pass",slot)+"給已衝過中線的隊友",glow:["btnPass"]};
+    return{text:"過中線剩 "+Math.ceil(g.clearTimer)+" 秒",glow:["btnPass"]};
   if(holder&&holder.team===slot&&holder.role==="gk")
-    return{text:"守門員持球："+actionName("pass",slot)+"長傳快攻，crease 內 5 秒出手",glow:["btnPass"]};
+    return{text:"守門員："+actionName("pass",slot)+"長傳，圈內 5 秒出手",glow:["btnPass"]};
   if(isWomen()&&holder&&holder.team===slot&&(g.cradleT||0)>.35)
     return{text:"球桿太靠近臉部！放開衝刺或快傳球",glow:["btnPass"]};
   if(g.possTeam===slot&&g.shotClock<=6&&holder&&holder.team===slot)
     return{text:"進攻時間快到，快射門！",glow:["btnShoot"]};
   if(holder===active){
-    if(g.slideId&&g.slideId[1-slot]>0)return{text:"協防來了！傳被放空的人（skip 弱邊）",glow:["btnPass"]};
-    if(g.possTeam===slot&&g.shotClock<=8)return{text:"進攻時間壓力：切入或射門，別等到違例",glow:["btnShoot","btnPass"]};
-    var tac=tactics[slot].off;
-    var read={cycle:"自由流動：傳後切入/掩護，球 swing 找空檔",empty:"空守門圈：貼掩護走，switch 餵下順",
-      side:"邊線兩人：看 slip 切入，沒空檔沿邊線切",backdoor:"等 backdoor 反切，球到人到",
-      seal:"等 seal 卡位，傳到遠離防守的手",skip:"吸引協防後 skip 弱邊",
-      x:"餵門後 X 或等 X 傳導切入",shape:"五人門上 swing，弱邊拉寬",
-      early:"快攻！防守未落位，先打空檔"}[tac];
-    if(active.chargeT>=0)return{text:"指針進綠／金區放開射門（方向瞄角落）· "+actionName("pass",slot)+"取消假射",glow:["btnShoot","btnPass"]};
+    if(active.chargeT>=0)return{text:"綠／金區放開射門 · "+actionName("pass",slot)+"假射",glow:["btnShoot","btnPass"]};
     if(settings.diff<=1&&window.__qc&&!window.__qc.firstShotAt)
-      return{text:"第一次持球："+actionName("shoot",slot)+"蓄力，指針進綠／金區放開；或"+actionName("pass",slot)+"找空檔",glow:["btnShoot","btnPass"]};
-    return{text:(read?read+" · ":"")+"方向+閃切：Crossover／Spin／In-Out／急停",glow:["btnDodge","btnPass"]};}
-  if(holder&&holder.team!==slot&&g.callout&&g.callout.team===slot)
-    return{text:g.callout.text+" 溝通！守中路、逼邊線",glow:["btnCheck","btnSwitch"]};
-  if(holder&&holder.team===slot)return{text:g.clearTimer>0&&!g.crossed?
-    "隊友清場中：衝過中線拉開接應，不要回防守半場接球":"隊友持球：跑位接應，準備接傳球",glow:[]};
-  if(g.ball.state==="loose")return{text:"球在地上：衝過去，靠近時"+actionName("check",slot)+"撿球（scoop）",glow:["btnCheck"]};
-  if(holder&&holder.team!==slot)return{text:"防守："+actionName("sw",slot)+"切最近的人，逼邊線後"+actionName("check",slot)+"抄截",glow:["btnCheck","btnSwitch"]};
+      return{text:"第一次持球："+actionName("shoot",slot)+"蓄力，綠／金區放開；或"+actionName("pass",slot),glow:["btnShoot","btnPass"]};
+    return{text:"",glow:[]};}
+  if(g.ball.state==="loose")return{text:"衝去撿球，靠近"+actionName("check",slot),glow:["btnCheck"]};
   return{text:"",glow:[]};
 }
 function updateHints(){
@@ -10242,6 +10239,16 @@ function setCloseup(v){settings.closeup=clamp(v,0,2);
 ["segclose","segclosePause"].forEach(function(id){var el=$(id);if(!el)return;
   el.addEventListener("click",function(e){var b=e.target.closest("button");
     if(b)setCloseup(parseInt(b.dataset.v,10))})});
+function setSubs(v){settings.subs=v?1:0;
+  document.body.classList.toggle("noSubs",!settings.subs);
+  ["segSubs","segSubsPause"].forEach(function(id){var el=$(id);if(!el)return;
+    Array.prototype.forEach.call(el.children,function(c){
+      c.classList.toggle("on",parseInt(c.dataset.v,10)===settings.subs)})});
+  if(!settings.subs){var cm=$("commentary");if(cm)cm.classList.remove("show")}}
+["segSubs","segSubsPause"].forEach(function(id){var el=$(id);if(!el)return;
+  el.addEventListener("click",function(e){var b=e.target.closest("button");
+    if(b){setSubs(parseInt(b.dataset.v,10));
+      toast(settings.subs?"轉播字幕：開":"轉播字幕：關（只留比分與事件主標）")}})});
 window.addEventListener("keydown",function(e){if(e.code==="KeyC"&&mode)setCamera((settings.camera+1)%3)});
 $("segpadside").addEventListener("click",function(){
   document.body.dataset.padside=settings.padSide?"swap":"normal"});
@@ -12899,7 +12906,7 @@ function frameInner(now){
       catch(err){window.__lastDrawError=String(err&&err.message||err);
         camInit=false;fitCanvas()}
       syncHud(S);
-    }
+    }else if(S&&mode==="guest-pad")updatePadGauge(S);
   }
 }
 scheduleFrame(false);
