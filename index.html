@@ -1900,6 +1900,16 @@ body.forceLand .bcName{font-size:27px}
 #joinProgBar{height:100%;width:8%;border-radius:999px;background:linear-gradient(90deg,#2f7bff,#35d07f);
   transition:width .18s ease}
 .joinProgHint{margin-top:6px;color:var(--muted);font-size:12.5px;font-weight:700}
+#qrProgSec{font-family:var(--cond);font-size:19px;color:var(--gold);letter-spacing:.06em}
+#qrProgBar{height:100%;width:8%;border-radius:999px;background:linear-gradient(90deg,#2f7bff,#35d07f);
+  transition:width .25s ease}
+.qrJoinSheet{text-align:center;padding:34px 30px 26px}
+.qrJoinLbl{color:var(--gold);font-weight:900;letter-spacing:.28em;font-size:13px}
+.qrJoinCode{font-family:var(--cond);font-size:clamp(56px,16vw,84px);font-weight:700;
+  letter-spacing:.14em;line-height:1.05;margin:6px 0 2px}
+.qrJoinRole{color:var(--muted);font-weight:800;font-size:16px}
+.qrJoinCancel{margin-top:22px;padding:11px 26px;border-radius:999px;font-weight:900;
+  border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink)}
 
 /* lobby grid must never exceed viewport (auto column grew to max-content) */
 .bc{grid-template-columns:minmax(0,1fr)}
@@ -2288,6 +2298,9 @@ body.forceLand .bcName{font-size:27px}
       <div class="bcDrawerHead"><h4>房間設定</h4>
         <button class="iconBtn" id="roomDrawerClose" aria-label="關閉設定">✕</button></div>
       <p class="roomNote" id="roomHostNote"></p>
+      <div class="roomField"><label for="myDisplayName">你的名字</label>
+        <input id="myDisplayName" maxlength="12" placeholder="例：小明">
+        <div class="roomNote">掃碼加入會先用預設名，在這裡改完立即同步給全房。</div></div>
       <div class="roomField"><label for="roomName">房名</label>
         <input id="roomName" maxlength="20" placeholder="例：週五六人制練習"></div>
       <div class="roomField"><label>公開／私人</label>
@@ -2335,6 +2348,20 @@ body.forceLand .bcName{font-size:27px}
     <div class="sheetHead"><h3 id="confirmTitle">確認</h3></div>
     <p id="confirmText"></p>
     <div class="roomActions" id="confirmBtns"></div>
+  </div>
+</div>
+
+<!-- ===== QR JOIN splash: scan = auto-join, nothing to type ===== -->
+<div class="overlay" id="qrJoinOverlay" role="dialog" aria-label="掃碼加入房間">
+  <div class="sheet qrJoinSheet">
+    <div class="qrJoinLbl">掃碼加入房間</div>
+    <div class="qrJoinCode" id="qrJoinCode">------</div>
+    <div class="qrJoinRole" id="qrJoinRole">自動連線中…</div>
+    <div class="joinProgTop" style="margin-top:18px">
+      <span id="qrProgTxt">連線中…</span><span id="qrProgSec">0.0 秒</span></div>
+    <div class="joinProgTrack"><div id="qrProgBar"></div></div>
+    <div class="joinProgHint">免輸入任何資料，連上後自動進房間大廳；名字可在大廳設定裡改。</div>
+    <button class="qrJoinCancel" id="qrJoinCancel">取消加入</button>
   </div>
 </div>
 
@@ -6490,6 +6517,13 @@ function joinProgress(step,pct){
   if(pct!=null)$("joinProgBar").style.width=Math.min(100,pct)+"%";
   if(connQC.joinT0)$("joinProgSec").textContent=
     ((performance.now()-connQC.joinT0)/1000).toFixed(1)+" 秒";
+  var qt=$("qrProgTxt");
+  if(qt){
+    if(step)qt.textContent=step;
+    if(pct!=null)$("qrProgBar").style.width=Math.min(100,pct)+"%";
+    if(connQC.joinT0)$("qrProgSec").textContent=
+      ((performance.now()-connQC.joinT0)/1000).toFixed(1)+" 秒";
+  }
 }
 function joinProgressStart(step){
   clearInterval(joinProgT);
@@ -6502,11 +6536,229 @@ function joinProgressStop(ok){
   var box=$("joinProgress");if(!box)return;
   if(ok)joinProgress("已加入房間",100);else box.hidden=true;
 }
+
+/* ---- dual transport: WebRTC direct + MQTT-over-WSS relay race ----
+   Some networks (school/office Wi-Fi, CGNAT) block UDP, so WebRTC ICE never
+   completes and the guest retries forever. Both transports send hello; the
+   first welcome wins and the loser is closed. The relay carries the exact
+   same messages through a public MQTT broker over secure WebSocket, which
+   passes anywhere HTTPS does. Host listens on all brokers; guest rotates. */
+var ICE_CONFIG={iceServers:[
+  {urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302",
+         "stun:stun.cloudflare.com:3478"]},
+  {urls:"turn:0.peerjs.com:3478",username:"peerjs",credential:"peerjsp"}],
+  iceCandidatePoolSize:4};
+var RELAY_BROKERS=["wss://broker.emqx.io:8084/mqtt",
+  "wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
+function relayTopic(code,part){return "muse-sixes/v3/"+code+"/"+part}
+function mqttMini(url,clientId,onMsg,onState){
+  var ws=null,buf=new Uint8Array(0),subs={},ready=false,closed=false,pingT=null,pid=1;
+  var enc=new TextEncoder(),dec=new TextDecoder();
+  function encLen(n){var b=[];do{var d=n%128;n=Math.floor(n/128);
+    if(n>0)d|=128;b.push(d)}while(n>0);return b}
+  function encStr(t){var e=enc.encode(t);
+    return[e.length>>8,e.length&255].concat(Array.from(e))}
+  function pkt(t,body){return new Uint8Array([t].concat(encLen(body.length),body))}
+  function sendRaw(b){if(ws&&ws.readyState===1){try{ws.send(b)}catch(e){}}}
+  function doSub(topic){sendRaw(pkt(0x82,[(pid>>8)&255,pid&255]
+    .concat(encStr(topic),[0])));pid=pid%60000+1}
+  var api={publish:function(topic,str){if(ready)
+      sendRaw(pkt(0x30,encStr(topic).concat(Array.from(enc.encode(str)))))},
+    subscribe:function(topic){subs[topic]=1;if(ready)doSub(topic)},
+    close:function(){closed=true;clearInterval(pingT);
+      try{if(ws)ws.close()}catch(e){}},
+    isReady:function(){return ready}};
+  try{ws=new WebSocket(url,"mqtt")}catch(e){
+    setTimeout(function(){onState(false)},0);return api}
+  ws.binaryType="arraybuffer";
+  ws.onopen=function(){sendRaw(pkt(0x10,
+    encStr("MQTT").concat([4,2,0,30],encStr(clientId))))};
+  ws.onmessage=function(ev){
+    var chunk=new Uint8Array(ev.data);
+    var nb=new Uint8Array(buf.length+chunk.length);
+    nb.set(buf);nb.set(chunk,buf.length);buf=nb;
+    while(buf.length>=2){
+      var type=buf[0],mul=1,len=0,i=1;
+      while(i<buf.length){var d=buf[i++];len+=(d&127)*mul;mul*=128;
+        if(!(d&128))break}
+      if(i+len>buf.length)break;
+      var body=buf.slice(i,i+len);buf=buf.slice(i+len);
+      if(type===0x20){
+        if(body[1]===0){ready=true;Object.keys(subs).forEach(doSub);onState(true)}
+        else{try{ws.close()}catch(e){}}
+      }else if((type&0xF0)===0x30){
+        var tl=(body[0]<<8)|body[1];
+        onMsg(dec.decode(body.slice(2,2+tl)),dec.decode(body.slice(2+tl)));
+      }
+    }
+  };
+  ws.onclose=function(){ready=false;clearInterval(pingT);
+    if(!closed)onState(false)};
+  ws.onerror=function(){try{ws.close()}catch(e){}};
+  pingT=setInterval(function(){sendRaw(new Uint8Array([0xC0,0]))},25000);
+  return api;
+}
+function relayRound(k,v){
+  return typeof v==="number"?Math.round(v*1000)/1000:v}
+function helloMsg(){return{type:"hello",view:net.view,token:net.token,
+  slot:net.wantSlot,name:net.joinName,password:net.joinPassword,
+  ready:mySlot>=0?!!net.ready[mySlot]:false}}
+/* host side */
+function makeHostRelayConn(token,client){
+  var conn={open:true,peer:"relay-"+token,_relay:true,_token:token,
+    _client:client,_lastSeen:Date.now(),_lastState:0,
+    send:function(obj){
+      if(!conn.open||!net.relayHost)return;
+      var topic=relayTopic(net.relayHost.code,"g/"+token);
+      if(obj&&obj.type==="state"){
+        var now=Date.now();
+        if(now-conn._lastState<75)return;   /* relay: ~13Hz compact state */
+        conn._lastState=now;
+        conn._client.publish(topic,JSON.stringify({m:obj},relayRound));
+        return}
+      conn._client.publish(topic,JSON.stringify({m:obj}));
+    },
+    close:function(){if(!conn.open)return;conn.open=false;
+      if(net.relayHost)try{conn._client.publish(
+        relayTopic(net.relayHost.code,"g/"+token),
+        JSON.stringify({m:{type:"__closed"}}))}catch(e){}}};
+  return conn;
+}
+function startHostRelay(){
+  if(!net.hosting||!net.code)return;
+  if(net.relayHost&&net.relayHost.code===net.code)return;
+  stopHostRelay();
+  var rh={code:net.code,clients:[],conns:{},sweepT:null,hbT:null};
+  net.relayHost=rh;
+  RELAY_BROKERS.forEach(function(url,idx){connectHostBroker(rh,url,idx,0)});
+  rh.sweepT=setInterval(function(){
+    if(net.relayHost!==rh)return;
+    var now=Date.now();
+    Object.keys(rh.conns).forEach(function(tok){
+      var c=rh.conns[tok];
+      if(now-c._lastSeen>30000){
+        delete rh.conns[tok];c.open=false;hostOnClose(c)}
+    });
+  },5000);
+  rh.hbT=setInterval(function(){
+    if(net.relayHost!==rh)return;
+    Object.keys(rh.conns).forEach(function(tok){
+      var c=rh.conns[tok];
+      if(c.open&&(net.conns[0]===c||net.conns[1]===c||
+          net.spectators.indexOf(c)>=0))
+        try{c.send({type:"__hb"})}catch(e){}
+    });
+  },8000);
+}
+function connectHostBroker(rh,url,idx,fails){
+  if(net.relayHost!==rh)return;
+  var client=mqttMini(url,
+    "ms-h-"+rh.code+"-"+idx+"-"+Math.random().toString(36).slice(2,8),
+    function(topic,payload){
+      if(net.relayHost!==rh||!net.hosting)return;
+      var env;try{env=JSON.parse(payload)}catch(e){return}
+      if(!env||!env.f||!env.m)return;
+      var tok=String(env.f).slice(0,32);
+      var conn=rh.conns[tok];
+      if(!conn||!conn.open){conn=makeHostRelayConn(tok,client);rh.conns[tok]=conn}
+      conn._client=client;conn._lastSeen=Date.now();
+      if(env.m.type==="__bye"){
+        delete rh.conns[tok];conn.open=false;hostOnClose(conn);return}
+      if(env.m.type==="__ping")return;
+      hostOnData(conn,env.m);
+    },
+    function(up){
+      if(net.relayHost!==rh)return;
+      if(up){client.subscribe(relayTopic(rh.code,"h"))}
+      else setTimeout(function(){connectHostBroker(rh,url,idx,fails+1)},
+        Math.min(1500+fails*1500,12000));
+    });
+  rh.clients[idx]=client;
+}
+function stopHostRelay(){
+  var rh=net.relayHost;if(!rh)return;net.relayHost=null;
+  clearInterval(rh.sweepT);clearInterval(rh.hbT);
+  rh.clients.forEach(function(c){if(c)c.close()});
+  Object.keys(rh.conns).forEach(function(t){rh.conns[t].open=false});
+}
+/* guest side */
+function startGuestRelay(){
+  stopGuestRelay(true);
+  if(net.intentionalLeave||net.denied||!net.code)return;
+  var rg={idx:net.brokerIdx||0,client:null,conn:null,helloT:null,
+    lastHost:Date.now(),fails:0};
+  net.relayGuest=rg;
+  connectGuestBroker(rg);
+}
+function connectGuestBroker(rg){
+  if(net.relayGuest!==rg||net.intentionalLeave||net.denied)return;
+  var url=RELAY_BROKERS[rg.idx%RELAY_BROKERS.length];
+  var client=mqttMini(url,
+    "ms-g-"+net.token+"-"+Math.random().toString(36).slice(2,8),
+    function(topic,payload){
+      if(net.relayGuest!==rg)return;
+      var env;try{env=JSON.parse(payload)}catch(e){return}
+      if(!env||!env.m)return;
+      rg.lastHost=Date.now();
+      if(env.m.type==="__hb")return;
+      if(env.m.type==="__closed"){
+        if(net.welcomed&&net.transport==="relay")guestLost("relay");
+        return}
+      guestOnData(env.m,"relay");
+    },
+    function(up){
+      if(net.relayGuest!==rg)return;
+      if(up){
+        rg.fails=0;rg.lastHost=Date.now();
+        client.subscribe(relayTopic(net.code,"g/"+net.token));
+        if(!net.welcomed){publishGuestHello(rg);
+          joinProgress("中繼通道就緒，加入房間中…",70)}
+        else publishGuestPing(rg);
+      }else{
+        if(net.welcomed&&net.transport==="relay"){guestLost("relay");return}
+        rg.fails++;
+        rg.idx=(rg.idx+1)%RELAY_BROKERS.length;net.brokerIdx=rg.idx;
+        setTimeout(function(){connectGuestBroker(rg)},700);
+      }
+    });
+  rg.client=client;
+  rg.conn={open:true,_relay:true,peer:"relay-host",
+    send:function(obj){client.publish(relayTopic(net.code,"h"),
+      JSON.stringify({f:net.token,m:obj}))},
+    close:function(){stopGuestRelay()}};
+  clearInterval(rg.helloT);
+  rg.helloT=setInterval(function(){
+    if(net.relayGuest!==rg)return;
+    if(!net.welcomed&&!net.fullStop)publishGuestHello(rg);
+    else if(net.transport==="relay"){
+      publishGuestPing(rg);
+      if(net.welcomed&&Date.now()-rg.lastHost>30000)guestLost("relay");
+    }
+  },1000);
+}
+function publishGuestHello(rg){
+  if(rg.client&&rg.client.isReady())rg.client.publish(
+    relayTopic(net.code,"h"),JSON.stringify({f:net.token,m:helloMsg()}));
+}
+function publishGuestPing(rg){
+  if(rg.client&&rg.client.isReady())rg.client.publish(
+    relayTopic(net.code,"h"),
+    JSON.stringify({f:net.token,m:{type:"__ping"}}));
+}
+function stopGuestRelay(silent){
+  var rg=net.relayGuest;if(!rg)return;net.relayGuest=null;
+  clearInterval(rg.helloT);
+  if(!silent&&rg.client&&rg.client.isReady()){
+    try{rg.client.publish(relayTopic(net.code,"h"),
+      JSON.stringify({f:net.token,m:{type:"__bye"}}))}catch(e){}
+  }
+  if(rg.client)rg.client.close();
+}
 function ensureGuestPeer(){
   if(net.guestPeer&&!net.guestPeer.destroyed)return net.guestPeer;
   if(!peerAvailable())return null;
   var t0=performance.now();net.guestPeerOpen=false;
-  try{net.guestPeer=new Peer({debug:0})}catch(e){net.guestPeer=null;return null}
+  try{net.guestPeer=new Peer({debug:0,config:ICE_CONFIG})}catch(e){net.guestPeer=null;return null}
   var peer=net.guestPeer;
   peer.on("open",function(){
     if(net.guestPeer!==peer)return;
@@ -6529,20 +6781,25 @@ function whenGuestPeerOpen(fn){
   (net._guestWaiters=net._guestWaiters||[]).push(fn);
 }
 function guestPeerError(err){
-  if(net.intentionalLeave||net.denied||isHost)return;
+  /* Relay transport races alongside: a PeerJS error must not restart the
+     whole join (that used to kill the working path every few seconds). */
+  if(net.intentionalLeave||net.denied||isHost||net.welcomed)return;
   if(err&&err.type==="peer-unavailable"){
-    $("joinmsg").textContent="找不到房間 "+net.code+"：房主可能還在建立，自動重試中…";
-    if(roomState.active)scheduleRetry("找不到房主，快速重試中…",true);
-  }else if(err&&(err.type==="network"||err.type==="server-error"||err.type==="socket-error"||err.type==="socket-closed")){
+    $("joinmsg").textContent="直連找不到房主，改走中繼通道加入房間 "+net.code+"…";
+    joinProgress("直連不可用，中繼連線中…",55);
+  }else if(err&&(err.type==="network"||err.type==="server-error"||
+      err.type==="socket-error"||err.type==="socket-closed")){
     net.guestPeerOpen=false;
-    if(roomState.active)scheduleRetry("連線服務異常，快速重試中…",true);
-  }else if(roomState.active)scheduleRetry("連線異常，快速重試中…",true);
+    joinProgress("直連服務異常，中繼連線中…",55);
+  }
 }
 function destroyGuestPeer(){
+  stopGuestRelay();
   if(net.guestPeer){try{net.guestPeer.destroy()}catch(e){}}
   net.guestPeer=null;net.guestPeerOpen=false;net._guestWaiters=[];
 }
 function destroyHostPeer(){
+  stopHostRelay();
   if(net.peer){try{net.peer.destroy()}catch(e){}}
   net.peer=null;net.peerOpen=false;net.hosting=false;
 }
@@ -6550,8 +6807,7 @@ function destroyHostPeer(){
    registered with the signaling server before the user taps anything, so creating
    a room shows a live QR instantly and scanning connects without registration wait. */
 function prewarmPeers(){
-  if(!peerAvailable())return;
-  ensureGuestPeer();
+  if(peerAvailable())ensureGuestPeer();
   if(!net.peer&&!net.hosting)hostRoom(false,true);
 }
 function armHostRoom(keepCode){
@@ -6559,11 +6815,13 @@ function armHostRoom(keepCode){
   destroyGuestPeer();
   if(!net.peer||!net.code)hostRoom(!!keepCode);
   else{
+    startHostRelay();
     roomState.code=net.code;
     if(roomState.active&&typeof renderRoomLobby==="function")renderRoomLobby();
   }
 }
 function hostRoom(keepCode,prewarm){
+  if(net.hosting&&net.code)startHostRelay();
   if(net.peer&&!net.peer.destroyed&&net.code){
     $("roomcode").textContent=net.code;
     if(roomState.active){roomState.code=net.code;
@@ -6571,14 +6829,15 @@ function hostRoom(keepCode,prewarm){
     return;
   }
   if(!keepCode||!net.code)net.code=makeCode();
+  if(net.hosting)startHostRelay();
   $("roomcode").textContent=net.code;
   if(roomState.active){roomState.code=net.code;
     if(typeof renderRoomLobby==="function")renderRoomLobby()}
   if(!peerAvailable()){
-    if(!prewarm)$("lobbymsg").textContent="連線元件載入失敗：請檢查網路重新整理，手機掃碼加入暫時無法使用。";
+    if(!prewarm)$("lobbymsg").textContent="直連元件載入失敗，已改用中繼通道：手機掃 QR 仍可加入。";
     return}
   var t0=performance.now();net.peerOpen=false;
-  try{net.peer=new Peer("muse-sixes-"+net.code.toLowerCase(),{debug:0})}catch(e){
+  try{net.peer=new Peer("muse-sixes-"+net.code.toLowerCase(),{debug:0,config:ICE_CONFIG})}catch(e){
     if(!prewarm)$("lobbymsg").textContent="建立房間失敗，仍可先用鍵盤／本機手柄開始。";
     return}
   var peer=net.peer;
@@ -6594,8 +6853,13 @@ function hostRoom(keepCode,prewarm){
     if(err&&err.type==="unavailable-id"){
       if(roomState.active&&roomState.transferring){
         setTimeout(function(){destroyHostPeer();net.hosting=true;hostRoom(true)},900);return}
-      destroyHostPeer();net.code="";hostRoom(false,prewarm);return}
-    if(!prewarm)$("lobbymsg").textContent="連線服務異常（"+(err&&err.type||"")+"）：可先用鍵盤／本機手柄開始，稍後手機再加入。";
+      var wasHosting=net.hosting;
+      destroyHostPeer();net.code="";net.hosting=wasHosting;
+      hostRoom(false,prewarm);
+      if(wasHosting&&roomState.active){
+        roomState.code=net.code;broadcastRoom()}
+      return}
+    if(!prewarm)$("lobbymsg").textContent="直連服務異常（"+(err&&err.type||"")+"），中繼通道仍可掃 QR 加入。";
   });
   peer.on("disconnected",function(){
     if(net.peer!==peer)return;
@@ -6639,6 +6903,36 @@ function hostOnData(conn,msg){
       setTimeout(function(){try{conn.close()}catch(e){}},250);return;
     }
     var name=String(msg.name||"玩家").slice(0,12)||"玩家";
+    /* same guest helloing on the second transport: answer welcome there too
+       (guest picks the first that arrives) but never steal the seat; the
+       guest's promote message swaps transports if this one won. */
+    var existing=null,existingSlot=-1;
+    [0,1].forEach(function(sl){
+      if(net.conns[sl]&&net.conns[sl]._token===token){
+        existing=net.conns[sl];existingSlot=sl}});
+    if(!existing)net.spectators.forEach(function(c){
+      if(c._token===token)existing=c});
+    if(existing&&existing!==conn&&existing.open&&
+        !!existing._relay!==!!conn._relay){
+      conn._dup=true;conn._token=token;conn._name=name;
+      conn._view=msg.view||existing._view;conn._hello=msg;
+      if(existingSlot>=0){
+        conn.send({type:"welcome",slot:existingSlot,mode:roomState.mode,
+          quarterLen:settings.quarterLen,diff:settings.diff,
+          division:settings.division,teamDiff:teamDiff,
+          kits:vsState.kit.slice(),
+          room:serializeRoom(existingSlot,conn._view),started:started,
+          activity:roomState.activity,reconnected:true,
+          pk:roomState.activity==="pk"&&typeof pkSnapshot==="function"?
+            pkSnapshot():null});
+      }else{
+        conn.send({type:"welcome",slot:-1,spectate:true,mode:roomState.mode,
+          division:settings.division,kits:vsState.kit.slice(),
+          room:serializeRoom(-1,"spectate"),started:started,
+          activity:roomState.activity});
+      }
+      return;
+    }
     if(msg.view==="spectate"){
       conn._spectate=true;conn._token=token;conn._name=name;conn._view="spectate";conn._ready=!!msg.ready;
       net.spectators=net.spectators.filter(function(c){return c._token!==token});
@@ -6677,6 +6971,43 @@ function hostOnData(conn,msg){
     beep(880,.1);broadcastRoom();renderSlots();renderConn();
     if(G)autoSwitch(G,slot);
     return;
+  }
+  if(msg.type==="promote"){
+    if(!conn._dup)return;
+    conn._dup=false;
+    var ptok=conn._token,old=null,oldSlot=-1;
+    [0,1].forEach(function(sl){
+      if(net.conns[sl]&&net.conns[sl]._token===ptok&&net.conns[sl]!==conn){
+        old=net.conns[sl];oldSlot=sl}});
+    if(oldSlot>=0){
+      conn._slot=oldSlot;conn._name=conn._name||old._name;
+      conn._view=conn._view||old._view;conn._ready=!!old._ready;
+      net.ready[oldSlot]=conn._ready;net.conns[oldSlot]=conn;
+      control[oldSlot]="remote";refreshHumanSlots();
+      try{old.close()}catch(e){}
+      broadcastRoom();renderSlots();renderConn();
+    }else{
+      var specIdx=-1;
+      net.spectators.forEach(function(c,i){
+        if(c._token===ptok&&c!==conn)specIdx=i});
+      if(specIdx>=0){
+        var oldSpec=net.spectators[specIdx];
+        conn._spectate=true;conn._name=conn._name||oldSpec._name;
+        conn._ready=!!oldSpec._ready;conn._view="spectate";
+        net.spectators[specIdx]=conn;
+        try{oldSpec.close()}catch(e){}
+        broadcastRoom();renderSlots();renderConn();
+      }else if(conn._hello){
+        /* loser closed first and seat is only reserved: seat this conn */
+        hostOnData(conn,Object.assign({},conn._hello,{type:"hello"}));
+      }
+    }
+    return;
+  }
+  if(msg.type==="rename"){
+    var nm=String(msg.name||"").trim().slice(0,12);if(!nm)return;
+    conn._name=nm;
+    broadcastRoom();renderSlots();return;
   }
   if(msg.type==="ready"){
     if(conn._slot!==undefined){conn._ready=!!msg.ready;net.ready[conn._slot]=conn._ready}
@@ -6821,7 +7152,8 @@ function roomSeatInfo(slot){
     return{slot:slot,name:"電腦",role:"CPU",kit:kit,connected:true,ready:true,view:"cpu",cpu:true};
   }
   var c=net.conns[slot],r=net.reserved[slot];
-  if(c)return{slot:slot,name:c._name||("P"+(slot+1)),role:"玩家",kit:kit,connected:true,
+  if(c)return{slot:slot,name:c._name||("P"+(slot+1)),
+    role:"玩家"+(c._relay?"（中繼）":""),kit:kit,connected:true,
     ready:!!c._ready,view:c._view||"pad"};
   if(r&&r.until>Date.now())return{slot:slot,name:r.name||("P"+(slot+1)),role:"斷線保留",
     kit:kit,connected:false,reserved:true,ready:!!r.ready,view:r.view||"pad",
@@ -6978,10 +7310,14 @@ function renderRoomLobby(){
   $("roomStatus").textContent=(roomState.visibility==="private"?"私人房間":"公開房間")+" · "+
     {phone2:"玩家 vs 玩家",host1:"大螢幕手柄 1 人",host2:"大螢幕手柄 2 人"}[roomState.mode]+
     " · "+{lobby:"大廳等待",main:"主賽進行中",pk:"小遊戲 PK",coach:"教練觀戰"}[roomState.activity]+
-    (gate.ok?" · 全員 READY":" · "+gate.waiting.join("、"));
+    (gate.ok?" · 全員 READY":" · "+gate.waiting.join("、"))+
+    (!isHost&&net.transport?" · "+(net.transport==="relay"?"中繼連線":"直連"):"");
   $("roomHostNote").textContent=isHost?"（你是房主，可改設定）":"（設定由房主控制，你可 READY／換視角／離開）";
   var nameEl=$("roomName");
   if(document.activeElement!==nameEl)nameEl.value=roomState.name||"";
+  var myNameEl=$("myDisplayName");
+  if(myNameEl&&document.activeElement!==myNameEl)
+    myNameEl.value=isHost?(roomState.hostName||"房主"):(net.joinName||"");
   nameEl.disabled=!isHost;
   setSeg("roomVisibility",roomState.visibility,!isHost);
   $("roomPasswordRow").style.display=roomState.visibility==="private"?"":"none";
@@ -7391,6 +7727,15 @@ function wireRoomUi(){
     copyText(roomState.code||net.code,"房間碼已複製")});
   $("roomName").addEventListener("input",function(){
     if(!isHost)return;roomState.name=this.value.slice(0,20);broadcastRoom()});
+  $("myDisplayName").addEventListener("change",function(){
+    var nm=this.value.trim().slice(0,12);if(!nm)return;
+    this.value=nm;
+    if(isHost){roomState.hostName=nm;broadcastRoom();renderRoomLobby()}
+    else{net.joinName=nm;
+      if(net.hostConn&&net.hostConn.open)
+        try{net.hostConn.send({type:"rename",name:nm})}catch(e){}
+      toast("名字已改為 "+nm)}
+  });
   $("roomPassword").addEventListener("input",function(){
     if(!isHost)return;roomState.password=this.value.replace(/\D/g,"").slice(0,8);
     this.value=roomState.password;broadcastRoom()});
@@ -7433,9 +7778,12 @@ var S=null,lastScore=[0,0];
 function joinRoom(code,view){
   code=(code||"").trim().toUpperCase();
   if(!/^\d{6}$/.test(code)){$("joinmsg").textContent="請輸入房主畫面上的 6 位數字房間碼。";return}
-  if(!peerAvailable()){$("joinmsg").textContent="連線元件載入失敗，請檢查網路後重新整理再試。";return}
   net.code=code;net.view=view;isHost=false;net.intentionalLeave=false;net.denied=false;
-  net.joinName=(($("joinName")&&$("joinName").value)||net.joinName||"玩家").trim().slice(0,12)||"玩家";
+  net.welcomed=false;net.transport=null;net.fullStop=false;
+  var nameInput=(($("joinName")&&$("joinName").value)||"").trim();
+  net.joinName=(nameInput||net.joinName||
+    (view==="spectate"?"觀眾":net.wantSlot===0?"P1 玩家":
+     net.wantSlot===1?"P2 玩家":"玩家")).slice(0,12);
   var pw=$("joinPassword");
   if(pw&&pw.value)net.joinPassword=pw.value.trim();
   roomState.active=true;roomState.code=code;roomState.activity="lobby";
@@ -7452,37 +7800,41 @@ function connectGuest(){
   connQC.attempts++;
   joinProgressStart(connQC.attempts>1?
     "重新連線中（第 "+connQC.attempts+" 次）…":"連線到房間 "+net.code+"…");
+  if(net.rtcConn&&!net.welcomed){
+    try{net.rtcConn.close()}catch(e){}net.rtcConn=null}
+  startGuestRelay();               /* relay races WebRTC; first welcome wins */
+  net.attemptT=setTimeout(function(){
+    if(attempt!==net.attemptId||net.intentionalLeave||net.denied||
+        net.welcomed)return;
+    scheduleRetry("連線逾時，自動重試中…",true);
+  },12000);
   whenGuestPeerOpen(function(){
-    if(attempt!==net.attemptId||net.intentionalLeave||net.denied)return;
+    if(attempt!==net.attemptId||net.intentionalLeave||net.denied||
+        net.welcomed)return;
     if(connQC.joinT0&&connQC.peerMs==null)
       connQC.peerMs=Math.round(performance.now()-connQC.joinT0);
-    joinProgress("連線服務就緒，尋找房主…",48);
     var conn;
-    try{conn=net.guestPeer.connect("muse-sixes-"+net.code.toLowerCase(),{reliable:true})}
-    catch(e){scheduleRetry("連線失敗，快速重試中…",true);return}
-    net.hostConn=conn;
+    try{conn=net.guestPeer.connect("muse-sixes-"+net.code.toLowerCase(),
+      {reliable:true})}
+    catch(e){return}
+    net.rtcConn=conn;
+    if(net.transport!=="relay")net.hostConn=conn;
     var opened=false;
-    clearTimeout(net.attemptT);
-    net.attemptT=setTimeout(function(){
-      if(opened||attempt!==net.attemptId||net.intentionalLeave||net.denied)return;
-      try{conn.close()}catch(e){}
-      scheduleRetry("連線逾時，快速重試中…",true);
-    },2600);
     conn.on("open",function(){
       if(attempt!==net.attemptId)return;
-      opened=true;clearTimeout(net.attemptT);net.retryN=0;
+      opened=true;net.retryN=0;
       if(connQC.joinT0)connQC.connMs=Math.round(performance.now()-connQC.joinT0);
-      joinProgress("通道建立，加入房間中…",82);
-      conn.send({type:"hello",view:net.view,token:net.token,
-        slot:net.wantSlot,name:net.joinName,password:net.joinPassword,
-        ready:mySlot>=0?!!net.ready[mySlot]:false})});
-    conn.on("data",guestOnData);
-    conn.on("close",function(){if(attempt===net.attemptId&&opened)guestLost()});
-    conn.on("error",function(){if(attempt===net.attemptId&&opened)guestLost()});
+      joinProgress("直連通道建立，加入房間中…",82);
+      conn.send(helloMsg())});
+    conn.on("data",function(m){guestOnData(m,"rtc")});
+    conn.on("close",function(){
+      if(attempt===net.attemptId&&opened)guestLost("rtc")});
+    conn.on("error",function(){
+      if(attempt===net.attemptId&&opened)guestLost("rtc")});
   });
 }
 function scheduleRetry(msg,fast){
-  if(net.intentionalLeave||net.denied)return;
+  if(net.intentionalLeave||net.denied||net.welcomed)return;
   setPadStatus(msg+"（席位保留中，請勿關閉畫面）");renderConn();
   if($("roomStatus"))$("roomStatus").textContent=msg+" · 席位保留中";
   if(connQC.joinT0)joinProgress(msg,Math.min(92,14+(performance.now()-connQC.joinT0)/38));
@@ -7491,8 +7843,11 @@ function scheduleRetry(msg,fast){
   var delay=fast?Math.min(500+net.retryN*350,2200):1200;
   net.retryT=setTimeout(function(){if(!isHost&&roomState.active)connectGuest()},delay);
 }
-function guestLost(){
+function guestLost(via){
   if(isHost||net.intentionalLeave||net.denied)return;
+  if(via&&net.transport&&via!==net.transport)return;  /* loser transport */
+  if(!net.welcomed)return;   /* pre-welcome noise; attempt timer cycles */
+  net.welcomed=false;
   if(roomState.active)scheduleRetry("⚠️ 與房主斷線，自動重連中…");
 }
 function enterRoomActivity(activity){
@@ -7506,11 +7861,15 @@ function enterRoomActivity(activity){
   if(mySlot<0||net.view==="spectate"){enterGuestField();return}
   if(net.view==="pad")enterPadOnly();else enterGuestField();
 }
-function guestOnData(msg){
+function guestOnData(msg,via){
   if(!msg)return;
-  if(msg.type==="full"){$("joinmsg").textContent=msg.text||"玩家席位已滿，可改觀戰加入。";return}
+  if(via&&net.welcomed&&net.transport&&via!==net.transport)return;
+  if(msg.type==="full"){net.fullStop=true;
+    $("joinmsg").textContent=msg.text||"玩家席位已滿，可改觀戰加入。";
+    joinProgressStop(false);return}
   if(msg.type==="denied"){
-    net.denied=true;clearTimeout(net.retryT);clearTimeout(net.attemptT);
+    net.denied=true;net.welcomed=false;stopGuestRelay();
+    clearTimeout(net.retryT);clearTimeout(net.attemptT);
     joinProgressStop(false);
     $("joinmsg").textContent=msg.text||"無法加入這個房間。";
     toast(msg.text||"無法加入房間");
@@ -7566,6 +7925,19 @@ function guestOnData(msg){
     return;
   }
   if(msg.type==="welcome"){
+    if(net.welcomed){          /* duplicate welcome on winning transport */
+      if(msg.room)applyRoomState(msg.room);
+      return;
+    }
+    net.welcomed=true;net.transport=via||net.transport||"rtc";
+    connQC.transport=net.transport;
+    if(net.transport==="relay"&&net.relayGuest)
+      net.hostConn=net.relayGuest.conn;
+    if(net.transport==="rtc")stopGuestRelay();
+    else if(net.rtcConn){
+      try{net.rtcConn.close()}catch(e){}net.rtcConn=null}
+    clearTimeout(net.attemptT);clearTimeout(net.retryT);
+    try{net.hostConn.send({type:"promote"})}catch(e){}
     mySlot=msg.slot;net.wantSlot=msg.slot;
     if(msg.room)applyRoomState(msg.room);
     if(msg.division)setDivision(msg.division);
@@ -9104,7 +9476,7 @@ function pkHostRoom(){
   pkNet.code=makeCode();pkNet.role="host";pkNet.spectators=[];
   $("pkCode").style.display="";$("pkCode").textContent=pkNet.code;
   $("pkMsg").textContent="房間碼給對手：加入對戰；大螢幕選觀戰。";
-  try{pkNet.peer=new Peer("muse-sixes-pk-"+pkNet.code,{debug:0})}catch(e){
+  try{pkNet.peer=new Peer("muse-sixes-pk-"+pkNet.code,{debug:0,config:ICE_CONFIG})}catch(e){
     $("pkMsg").textContent="建立房間失敗，可先對 AI。";return}
   pkNet.peer.on("connection",function(conn){
     conn.on("data",function(msg){
@@ -9129,7 +9501,7 @@ function pkJoinRoom(view){
   if(!peerAvailable()){$("pkMsg").textContent="連線元件載入失敗。";return}
   pkNet.role=view==="spectate"?"spectate":"guest";pkNet.code=code;
   $("pkMsg").textContent="連線中…";
-  pkNet.peer=new Peer({debug:0});
+  pkNet.peer=new Peer({debug:0,config:ICE_CONFIG});
   pkNet.peer.on("open",function(){
     var conn=pkNet.peer.connect("muse-sixes-pk-"+code,{reliable:true});
     pkNet.conn=conn;
@@ -10152,16 +10524,34 @@ prewarmPeers();
 (function autoJoinFromQr(){
   var q;
   try{q=new URLSearchParams(window.location.search)}catch(e){return}
-  var room=(q.get("room")||"").trim(),role=q.get("role"),slot=parseInt(q.get("slot"),10);
+  var room=(q.get("room")||"").trim(),role=q.get("role"),
+      slot=parseInt(q.get("slot"),10);
   net.joinPassword=(q.get("pw")||"").trim();
   if(net.joinPassword&&$("joinPassword"))$("joinPassword").value=net.joinPassword;
   if(!/^\d{6}$/.test(room))return;
-  if(role!=="pad"&&role!=="field")role="pad";
+  if(role!=="pad"&&role!=="field"&&role!=="spectate")role="pad";
   net.wantSlot=(slot===0||slot===1)?slot:undefined;
-  openJoin();
-  $("joinmsg").textContent="掃碼加入房間 "+room+" 中…";
+  net.joinName=role==="spectate"?"觀眾":
+    net.wantSlot===0?"P1 玩家":net.wantSlot===1?"P2 玩家":"玩家";
+  /* zero-input: code/seat/role/password all come from the QR itself */
+  $("qrJoinCode").textContent=room;
+  $("qrJoinRole").textContent=
+    (net.wantSlot!==undefined?"P"+(net.wantSlot+1)+" 席位 · ":"")+
+    (role==="pad"?"手機手柄":role==="field"?"看球場操作":"觀戰席")+
+    " · 自動連線中";
+  $("qrJoinOverlay").classList.add("open");
   joinRoom(room,role);
 })();
+$("qrJoinCancel").addEventListener("click",function(){
+  net.intentionalLeave=true;net.welcomed=false;
+  clearTimeout(net.retryT);clearTimeout(net.attemptT);
+  joinProgressStop(false);
+  destroyGuestPeer();destroyHostPeer();net.code="";
+  roomState.active=false;isHost=true;
+  closeOverlays();
+  showScreen(settings.division?"menu":"division");
+  prewarmPeers();
+});
 
 
 /* ===== beta feedback + PM/QC telemetry (simulated personas are labelled in UI) ===== */
