@@ -2481,7 +2481,7 @@ body.noSubs #banner small{display:none}
         </button>
         <button class="miniCard" id="cardGk">
           <span class="t">守門員反應</span>
-          <span class="d">第一人稱門前視角：門在身後，看射手蓄力假動作與球飛來，點左右高低撲救。量反應時間與撲救率，連撲升速。</span>
+          <span class="d">第一人稱門前視角：門在身後，看射手蓄力假動作與球飛來，搖桿移站位、點九格撲救。量反應時間與撲救率，連撲升速。</span>
           <span class="best" id="bestGk">個人最佳 —</span>
         </button>
         <button class="miniCard" id="cardPk">
@@ -4764,8 +4764,9 @@ function movePlayer(g,p,tx,ty,speed,dt){
 function clampToField(g,p){
   p.x=clamp(p.x,-FIELD_L/2+.7,FIELD_L/2-.7);
   p.y=clamp(p.y,-FIELD_W/2+.7,FIELD_W/2-.7);
-  if(p.role==="gk"){ // GK may not cross centre line
-    if(p.team===0)p.x=Math.min(p.x,-.8);else p.x=Math.max(p.x,.8);
+  if(p.role==="gk"){ // GK may not cross centre line, nor back into his own goal
+    if(p.team===0)p.x=clamp(p.x,-GOAL_X+.35,-.8);
+    else p.x=clamp(p.x,.8,GOAL_X-.35);
   }
   // attackers kept out of opponent crease
   var og=attackGoal(p.team),dx=p.x-og.x,dy=p.y-og.y,dd=len(dx,dy);
@@ -6763,9 +6764,24 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     chargeC>0&&g&&typeof needleValue==="function"?needleValue(g,p):0;
   if(p.aiWindT>0)chargePow=Math.max(chargePow,clamp(1-p.aiWindT/.44,0,1));
   var coil=chargeC*(.42+.58*chargePow);
+  /* ONE shot clock for the whole skeleton: coil depth captured at
+     release, then torso twist / bend / lean / stick / grips all read
+     the same q (0=release, 1=follow-through done) with the same easing,
+     so no body part runs on its own damp clock and lags the others —
+     that lag was the 解體 look. Quick shots with no wind-up start from
+     the cradle instead of teleporting the stick behind the back. */
+  if(coil>0)p._coilAmt=coil;
+  var coilAmt=clamp(p._coilAmt!==undefined?p._coilAmt:.65,0,1);
+  var shotQ=p.swingKind==="shot"&&p.swing>0.02?clamp(1-p.swing,0,1):-1;
+  var shotE=shotQ>=0?shotQ*shotQ*(3-2*shotQ):0;
   if(coil>0)bend=Math.max(bend,.36*coil);
-  if(p.swingKind==="shot"&&p.swing>0.02&&speed<2.2)
-    bend=Math.max(bend,.52*swingS);
+  if(shotQ>=0&&speed<3.2){ /* bend keyframes on the shot clock:
+       coil depth -> drive through contact -> recover, never a pulse
+       peaking after the stick has already whipped past */
+    var bendShot=shotQ<.45?.36*coilAmt+(.52-.36*coilAmt)*smooth01(shotQ/.45)
+      :.52+(.17-.52)*smooth01((shotQ-.45)/.55);
+    bend=Math.max(bend,bendShot);
+  }
   if(p.swingKind==="check"&&p.swing>0.02)
     bend=Math.max(bend,.28*swingS);
   var twist=0;                                   // shoulders vs hips counter-rotation
@@ -6776,17 +6792,23 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   else if(moveKind==="face")twist=movePh<.36?-moveSide*.58:moveSide*.62*Math.sin(movePh*Math.PI);
   else if(fakeS>.03)twist=dir*fakeS*.75;             // shoulder/hip fake, head follows
   else if(coil>0)twist=-dir*coil*.82;            // shot coil: shoulders wind way back
-  else if(p.swingKind==="shot"&&swingS>.03)twist=dir*swingS*.62; // uncoil through
+  else if(shotQ>=0)twist=dir*(-.82*coilAmt*(1-shotE)+.46*shotE); // uncoil on the stick's clock
   else if(p.swingKind==="pass"&&swingS>.03)twist=dir*swingS*.16; // pass: barely turns
   else if(holding&&runW>.3)twist=Math.sin(ph)*.16*runW;          // running counter-rotation
-  twist=W("twist",twist,16);
+  /* during coil/shot the twist target is already continuous frame to
+     frame; damping it again only desyncs shoulders from the stick */
+  twist=(coil>0||shotQ>=0)?twist:W("twist",twist,16);
+  if(coil>0||shotQ>=0)p._w.twist=twist;
   var lean=dirS*(run*.10+bend*.30-brake)+turnLean
     +fakeS*dirS*.38-backW*dirS*.10-beat*dirS*.34+protectW*dirS*.12
     +(moveKind?dirS*(movePh<.36?-.12:.18)*Math.sin(movePh*Math.PI):0)
-    +twist*.10+coil*-dirS*.17+swingS*(p.swingKind==="shot"?dirS*.22:p.swingKind==="pass"?dirS*.05:0);
+    +twist*.10+(coil>0?coil*-dirS*.17:shotQ>=0?dirS*(shotQ<.8?
+      -.17*coilAmt+(.20+.17*coilAmt)*smooth01(shotQ/.8)
+      :.20+(.05-.20)*smooth01((shotQ-.8)/.2))
+      :swingS*(p.swingKind==="pass"?dirS*.05:0));
   var air=0;
-  if(p.swingKind==="shot"&&p.swing>0.02&&speed>=2.2)
-    air=Math.sin(clamp(p.swing,0,1)*Math.PI)*u*.22; // 跑動射門整個人甩出去
+  /* no whole-body lift on a shot: feet stay planted/step through,
+     the power reads in the coil-uncoil, not in floating off the turf */
   if(incoming2&&(p.recvT||0)>.28)air=Math.max(air,u*.06);
   if(beat>0)air-=beat*u*.03;
   var kneelW=gkKind==="kneel"?gkW:0;
@@ -6806,7 +6828,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     y:ground-u*(hipBase-bend*hipDrop-kneelW*.17-runW*.030)-bob-air+dipS*u*.032};
   var sho={x:hip.x+lean*u*.52+turnLean*u*.30+twist*u*.22+shakeX,
     y:ground-u*(1.47-bend*shoDrop-kneelW*.20)-bob-air+dipS*u*.08};
-  var head={x:sho.x+dir*u*.045+dir*fakeS*u*.075+shakeX*.6,
+  var head={x:sho.x-twist*u*.14+dir*u*.045+dir*fakeS*u*.075+shakeX*.6,
     y:sho.y-u*.205+(sad?u*.07:0)+fakeS*u*.06+beat*u*.065};
   if(p.pose==="drawMen"){hip.y+=u*.10;sho.y+=u*.20;head.y+=u*.24;head.x+=dir*u*.10}
   if(p.pose==="drawWomen"){hip.y+=u*.05;sho.y+=u*.08;head.y+=u*.08}
@@ -6839,7 +6861,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   if((p.subIn||0)>0)ctx.globalAlpha=clamp(1-p.subIn/1.2,.3,1);
   var diveS=W("diveS",clamp(dive*1.7,0,1),15);
   var diveDirS=W("diveDirS",p.diveDir||1,11);
-  if(diveS>.01){ctx.translate(x,ground+diveDirS*u*.16*diveS);ctx.rotate(dir*.20*diveS);ctx.translate(-x,-ground)}
+  if(diveS>.01){ctx.translate(x,ground+diveDirS*u*.10*diveS);ctx.rotate(dir*.12*diveS);ctx.translate(-x,-ground)}
   /* hair behind the body (women) */
   if(womenField){
     var sway=Math.sin(ph)*u*.08*run+Math.sin((p._idleT||0)*2.6+p.idx*2)*u*.02
@@ -6936,10 +6958,13 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     if(p.pose==="drawWomen"){
       foot.x=x+dir*u*(sd>0?.26:-.20)+sd*u*.05;
       foot.y=ground-u*.014;footPitch=sd>0?-.08:.30}
-    var stanceW=clamp(p._shotStance||0,0,1);
+    var stanceW=W("stance",Math.max(clamp(p._shotStance||0,0,1),
+      (coil>0||shotQ>=0)?(speed<3.2?1:.35):0),9);
     if(stanceW>0){ /* planted shooting stance: front foot toward target,
-         back foot staggered on its toe — never running in place */
+         back foot staggered on its toe, then steps through after release */
       var stFoot={x:x+dir*u*(sd>0?.34:-.37)+sd*u*.055,y:ground-u*.012};
+      if(shotQ>.55&&sd<0){var stp=smooth01((shotQ-.55)/.45);
+        stFoot.x+=dir*u*.34*stp;stFoot.y-=Math.sin(stp*Math.PI)*u*.055}
       foot.x+=(stFoot.x-foot.x)*stanceW;
       foot.y+=(stFoot.y-foot.y)*stanceW;
       footPitch=footPitch*(1-stanceW)+(sd>0?-.10:.46)*stanceW;
@@ -6981,6 +7006,16 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     ctx.beginPath();
     ctx.moveTo(sockTop.x+sdy*u*.04,sockTop.y-sdx*u*.04);
     ctx.lineTo(sockTop.x-sdy*u*.04,sockTop.y+sdx*u*.04);ctx.stroke();
+    if(gk){ /* shin guard plate over the shin (optional GK leg protection) */
+      var gTop={x:L.knee.x+(L.ankle.x-L.knee.x)*.16+dir*u*.030,
+                y:L.knee.y+(L.ankle.y-L.knee.y)*.16};
+      var gBot={x:L.ankle.x+dir*u*.030,y:L.ankle.y-u*.015};
+      limbSeg(gTop.x,gTop.y,gBot.x,gBot.y,u*.128*bulk,u*.098*bulk,
+        L.far?shade(kitD,.80):kitD,"rgba(8,14,28,.45)");
+      ctx.strokeStyle="rgba(255,255,255,.65)";ctx.lineWidth=Math.max(1,u*.016);
+      ctx.lineCap="round";ctx.beginPath();
+      ctx.moveTo(gTop.x,gTop.y);ctx.lineTo(gBot.x,gBot.y);ctx.stroke();
+    }
     /* cleat: heel counter, toe box, sole; pitches with the gait */
     ctx.save();ctx.translate(L.foot.x,L.foot.y);
     ctx.rotate(dir*L.pitch*.8*(1-.6*front));
@@ -7023,7 +7058,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     /* shorts leg tube following the thigh */
     var dx=L.knee.x-L.hip.x,dy=L.knee.y-L.hip.y,dl=len(dx,dy)||1;
     dx/=dl;dy/=dl;
-    var hemT=dl*.56;
+    var hemT=dl*(gk?.82:.56); // GK padded pants run to below the knee
     var hem={x:L.hip.x+dx*hemT,y:L.hip.y+dy*hemT};
     var px=-dy,py=dx;
     var topW=u*.108*bulk,hemW=u*.096*bulk;
@@ -7057,7 +7092,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   var gt=gripTargets(p,holding,g,gk);
   if(p._gripTop===undefined){p._gripTop=gt.top;p._gripBot=gt.bot;p._gripT=nowMs}
   var gdt=clamp((nowMs-p._gripT)/1000,0,.05);p._gripT=nowMs;
-  var gk2=1-Math.exp(-gdt*11);
+  var gk2=1-Math.exp(-gdt*((coil>0||shotQ>=0)?34:11));
   p._gripTop+=(gt.top-p._gripTop)*gk2;
   p._gripBot+=(gt.bot-p._gripBot)*gk2;
   var topF=p._gripTop,botF=p._gripBot;
@@ -7067,7 +7102,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     botF+=Math.sin(ph-.9)*.007*cradleAmp;
   }
   var shaftLen=u*(gk?.94:(womenField?.75:.80));
-  var headLen=u*(gk?.37:.27),headHalfW=u*(gk?.155:.098);
+  var headLen=u*(gk?.37:.27),headHalfW=u*(gk?.168:.098); // GK head visibly wider
   var throat,vx,vy,stickBehind=false;
   var cradleBob=holding?(Math.cos(ph)*u*.045*cradleAmp+
     Math.sin((p._idleT||0)*3.1+p.idx)*u*.010*(1-runW)):0;
@@ -7086,10 +7121,12 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     var trem=chargePow>.78?Math.sin(nowMs/16+p.idx*7)*u*.014*(chargePow-.78)*4:0;
     throat={x:x+dir*u*(.32-.66*coil)+trem,y:sho.y-u*(.02+.50*coil)+trem*.6};
     vx=dir*(.42-1.30*coil);vy=-.90+.30*coil;
-  }else if(p.swing>0.02&&p.swingKind==="shot"){ /* release: huge whip arc, follow-through low */
-    var q1=1-clamp(p.swing,0,1),qe1=q1*q1*(3-2*q1);
-    throat={x:x+dir*u*(-.34+1.12*qe1),y:sho.y+u*(-.52+1.04*qe1)};
-    vx=dir*(-.88+1.96*qe1);vy=-.72+1.02*qe1;
+  }else if(shotQ>=0){ /* release: whip arc starting exactly at the coil
+       end (or the cradle on a quick shot), follow-through low */
+    var sx0=.30-.64*coilAmt,sy0=-.10-.42*coilAmt;
+    throat={x:x+dir*u*(sx0+(.78-sx0)*shotE),y:sho.y+u*(sy0+(.52-sy0)*shotE)};
+    vx=dir*((.35-1.23*coilAmt)+(1.08-(.35-1.23*coilAmt))*shotE);
+    vy=(-.90+.18*coilAmt)+(.30-(-.90+.18*coilAmt))*shotE;
   }else if(p.swing>0.02&&p.swingKind==="pass"){ /* from cradle beside the ear, small soft push */
     var q2=1-clamp(p.swing,0,1),qe2=q2*q2*(3-2*q2);
     throat={x:x+dir*u*(.34+.22*qe2),y:head.y+u*(.03+.30*qe2)};
@@ -7149,13 +7186,18 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     throat={x:x+dir*u*.20,y:head.y+u*.10};vx=dir*.28;vy=-.96;
   }
   if(gk&&gkKind&&p.swing<=0.02&&chargeC<=0){
-    var gs=gkSide||1; // gs = field-y side: on screen that is up/down, not left/right
-    if(gkKind==="dive"){throat={x:x+dir*u*(.37+.30*gkW),y:sho.y-u*.30*gkW+gs*u*.34*gkW};
-      vx=dir*.82;vy=-.57}
-    else if(gkKind==="kneel"){throat={x:x+dir*u*.52,y:ground-u*.13+gs*u*.16*gkW};vx=dir*.90;vy=-.44}
-    else if(gkKind==="stick"){throat={x:x+dir*u*.58,y:sho.y-u*.40*gkW+gs*u*.22*gkW};vx=dir*.62;vy=-.78}
+    var gs=gkSide||1; // match: field-y side (screen up/down); mini: screen-x side
+    var gsx=p._miniGk?gs:0,gsy=p._miniGk?0:gs;
+    if(gkKind==="dive"){throat={x:x+dir*u*(.37+.30*gkW)+gsx*u*.52*gkW,
+        y:sho.y-u*(p._miniGk?.34:.30)*gkW+gsy*u*.34*gkW};
+      vx=p._miniGk?gsx*.72:dir*.82;vy=-.57}
+    else if(gkKind==="kneel"){throat={x:x+dir*u*.52+gsx*u*.34*gkW,
+        y:ground-u*.13+gsy*u*.16*gkW};vx=dir*.90;vy=-.44}
+    else if(gkKind==="stick"){throat={x:x+dir*u*.58+gsx*u*.44*gkW,
+        y:sho.y-u*(p._miniGk?.10:.40)*gkW+gsy*u*.22*gkW};
+      vx=p._miniGk?gsx*.66:dir*.62;vy=-.78}
     else if(gkKind==="body"){throat={x:x+dir*u*.31,y:sho.y+u*.28};vx=dir*.46;vy=-.89}
-    else if(gkKind==="readfake"){throat={x:x+dir*u*(.37+.10*gkW),y:sho.y+u*.18+gs*u*.20*gkW};vx=dir*.58;vy=-.81}
+    else if(gkKind==="readfake"){throat={x:x+dir*u*(.37+.10*gkW)+gsx*u*.20*gkW,y:sho.y+u*.18+gsy*u*.20*gkW};vx=dir*.58;vy=-.81}
     else if(gkKind==="command"){throat={x:x+dir*u*.30,y:sho.y-u*.28};vx=dir*.22;vy=-.98}
     else if(gkKind==="outlet"){var ow=Math.sin(clamp(gkPh,0,1)*Math.PI);
       throat={x:x+dir*u*(.38-.40*ow),y:sho.y-u*(.04+.40*ow)};vx=dir*(.54-.82*ow);vy=-.84}
@@ -7164,7 +7206,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
       throat={x:x+dir*u*.46,y:ground-u*.05-Math.abs(Math.sin(gkPh*Math.PI*3))*u*.13*(1-gkPh)};
       vx=dir*.84;vy=-.54}
     else if(gkKind==="scoop"||gkKind==="rebound"){
-      throat={x:x+dir*u*.60,y:ground-u*.09+gs*u*.10*gkW};vx=dir*.94;vy=-.34}
+      throat={x:x+dir*u*.60,y:ground-u*.09+gsy*u*.10*gkW};vx=dir*.94;vy=-.34}
   }
   /* stick carried on its side of the body; crosses on switch */
   if(p.pose!=="drawWomen"&&p.pose!=="drawMen")
@@ -7173,7 +7215,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     throat.y-=Math.sin(clamp(p.switchT/.42,0,1)*Math.PI)*u*.27;
   var vl=len(vx,vy)||1;vx/=vl;vy/=vl;
   /* cross-blend stick position+direction in body space */
-  var stRate=p.swingKind==="shot"&&p.swing>0.02?38:coil>0?26:
+  var stRate=shotQ>=0?70:coil>0?45:
     p.swingKind==="pass"&&p.swing>0.02?15:(p.swing>0.02||moveKind||gkKind)?22:15;
   var tOffX=(throat.x-x)/u,tOffY=(throat.y-ground)/u;
   if(!p._stick||Math.abs(tOffX-p._stick.x)>1.3){
@@ -7186,9 +7228,10 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   }
   throat={x:x+p._stick.x*u,y:ground+p._stick.y*u};
   vx=p._stick.vx;vy=p._stick.vy;vl=len(vx,vy)||1;vx/=vl;vy/=vl;
-  var shoHalf=u*.235*bulk*wScale,waistHalf=u*.160*bulk*wScale;
-  var shoTop={x:sho.x+sideS*dir*shoHalf*.80,y:sho.y+u*.045};
-  var shoBot={x:sho.x-sideS*dir*shoHalf*.80,y:sho.y+u*.045};
+  var shoHalf=u*.235*bulk*wScale*(1-.16*Math.min(Math.abs(twist),1)),
+      waistHalf=u*.160*bulk*wScale;
+  var shoTop={x:sho.x+sideS*dir*shoHalf*.80,y:sho.y+u*.045-twist*dir*u*.045};
+  var shoBot={x:sho.x-sideS*dir*shoHalf*.80,y:sho.y+u*.045+twist*dir*u*.045};
   /* reach clamp: grips must stay within arm length, pull the stick in */
   function gripsFor(th){
     var bt={x:th.x-vx*shaftLen,y:th.y-vy*shaftLen};
@@ -7217,7 +7260,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
              y:throat.y+vy*headLen*.54+perp.y*u*.018};
   /* ===== layer: stick + arms ===== */
   function drawGlove(gp,isTop){
-    var gl=u*(gk?.205:(womenField?.140:.172)),gw=u*(gk?.132:(womenField?.088:.114));
+    var gl=u*(gk?.225:(womenField?.140:.172)),gw=u*(gk?.148:(womenField?.088:.114)); // GK gloves biggest
     ctx.save();ctx.translate(gp.x,gp.y);ctx.rotate(Math.atan2(vy,vx));
     /* cuff */
     ctx.fillStyle=womenField?"#e8ecf0":kitDeep;
@@ -7720,6 +7763,11 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
         ctx.beginPath();
         ctx.moveTo(head.x-dir*u*.070,head.y+u*.010);
         ctx.lineTo(head.x+dir*u*.016,head.y+u*.010);ctx.stroke();
+      }
+      if(gk){ /* mouthguard: bright tab visible inside the facemask */
+        ctx.fillStyle="#ffc94d";
+        roundRect(head.x+dir*u*.052,head.y+u*.088,u*.052,u*.030,u*.012);
+        ctx.fill();ctx.strokeStyle="rgba(8,14,28,.45)";ctx.lineWidth=1;ctx.stroke();
       }
       /* chin cup + strap */
       ctx.fillStyle="#ccd6e0";
@@ -11522,6 +11570,7 @@ function newMini(kind,opts){
     pk:opts.pk||null,shooterCell:-1,choiceSent:false,telegraph:-1,releaseAt:0,
     aimFx:2.5/3,aimFy:.5/3,prevAim:-1,aimChangeT:-9,ax:0,ay:0,diveFx:.5,diveFy:.5,
     grade:"",pending:"",fooled:false,weakSide:false,perfects:0,corners:0,
+    gkOff:{x:0,y:0},
     parts:[],popups:[],trail:[],shake:0,gkT:0,wasSweet:false,wasPerfect:false};
 }
 function startMini(kind,opts){
@@ -11534,7 +11583,7 @@ function startMini(kind,opts){
   setMiniBtns([]);
   miniMsg(kind==="shoot"?"九宮格射門挑戰":kind==="gk"?"守門員反應":"射門守門 PK",
     kind==="shoot"?"按住拖曳瞄準四角 · 指針進綠區放開 · 最後換邊騙守門員":
-    kind==="gk"?"看射手蓄力與假動作，點左右高低撲救":"五輪決勝，輪流攻守");
+    kind==="gk"?"看射手蓄力與假動作，搖桿移站位、點九格撲救":"五輪決勝，輪流攻守");
   mini.view=miniViewFor();mini.viewPrev=mini.view;mini.viewT=1;
   if(kind==="gk")miniNextGkShot();
   if(kind==="pk")pkNextTurn();
@@ -11566,9 +11615,9 @@ function syncMiniHud(){
   $("mbBest").textContent=best&&best.score?best.score:"—";
   $("miniHint").textContent=mini.feedback||
     (mini.kind==="shoot"?"拖曳瞄準 · 綠區放開 · 換邊騙守門":
-     mini.kind==="gk"?"看蓄力假動作 · 點左右高低撲救":
+     mini.kind==="gk"?"左下搖桿移站位 · 點全屏九格撲救":
      mini.pk&&mini.pk.spectate?"觀戰中 · 可切換視角":
-     pkMyTurnRole()==="shoot"?"你射門：點格＋指針":"你守門：點左右高低撲救");
+     pkMyTurnRole()==="shoot"?"你射門：點格＋指針":"你守門：搖桿移站位 · 點九格撲救");
 }
 function miniLevelUp(){
   var nl=mini.tier+Math.floor(mini.streak/3)+Math.floor(mini.hits/6);
@@ -11762,6 +11811,7 @@ function miniNextGkShot(){
   mini.fake=mini.level>=4&&Math.random()<.3;
   mini.telegraph=mini.fake?(2-col):col;
   mini.diveCell=-1;mini.diveAt=0;mini._rel=null;mini.outcome="";mini.actualCell=-1;
+  mini.gkOff={x:0,y:0};
   mini.feedback="看射手肩膀：球往"+["左","中","右"][mini.telegraph]+"邊…";
   syncMiniHud();
 }
@@ -11778,15 +11828,25 @@ function miniGkResolve(){
   var target=mini.shooterCell,dive=mini.diveCell;
   var adjacent=dive>=0&&Math.abs((dive%3)-(target%3))+
     Math.abs(Math.floor(dive/3)-Math.floor(target/3))===1;
-  var saved=dive===target||(adjacent&&mini.react>=0&&mini.react<.42);
+  /* joystick stance is real positioning: standing in the shot's lane
+     body-saves it with no dive; stance shifted toward the ball extends
+     the adjacent-cell reach window. Standing still centre gets beaten
+     by corners — move first, then tap the dive. */
+  var off=mini.gkOff||{x:0,y:0};
+  var stanceCover=Math.abs(1+off.x-(target%3))<.58&&
+    Math.abs(1+off.y-Math.floor(target/3))<.58;
+  var reachWin=.42+(Math.sign(off.x)===(target%3-1)&&Math.abs(off.x)>.35?.16:0);
+  var saved=dive===target||stanceCover||
+    (adjacent&&mini.react>=0&&mini.react<reachWin);
   if(saved){mini.saves++;mini.streak++;mini.bestStreak=Math.max(mini.bestStreak,mini.streak);
     mini.score=mini.saves;
-    mini.feedback="撲救成功！反應 "+Math.round(mini.react*1000)+"ms"+
+    mini.feedback=(stanceCover&&dive!==target?"站位擋下！搖桿移對邊了":
+      "撲救成功！反應 "+Math.round(mini.react*1000)+"ms")+
       (mini.streak>=3?" · 連撲 ×"+mini.streak:"");
     crowdSwell(.4+Math.min(.5,mini.streak*.1));buzz(35);beep(880,.12);
   }else{
     mini.streak=0;
-    mini.feedback=dive<0?"沒撲出去：球一出手就點格，別等看清球路":
+    mini.feedback=dive<0?"沒撲出去：搖桿先移站位，球一出手就點格撲救":
       adjacent?"差一格：反應 "+Math.round(mini.react*1000)+"ms，再早半拍啟動":
       "判讀錯邊：看射手肩膀與棍頭，假動作時盯球不要盯人";
     beep(220,.14);
@@ -11819,6 +11879,7 @@ function pkNextTurn(){
   var pk=mini.pk;
   if(pk.shot>=10&&pk.score[0]!==pk.score[1]){finishMini();return}
   mini.phase="aim";mini.aim=2;mini.needleT=-1;mini.diveCell=-1;mini.diveAt=0;mini._rel=null;
+  mini.gkOff={x:0,y:0};
   mini.actualCell=-1;mini.choiceSent=false;pk.choices={};
   mini.outcome="";mini.anim=0;mini.trail=[];mini.parts=[];mini.popups=[];
   mini.shooterCell=-1;mini.telegraph=1;mini.fake=false;mini.power=0;
@@ -11827,10 +11888,10 @@ function pkNextTurn(){
   pk.myChoice=null;pk.acked=false;pk.waitT=0;pk.turnT=0;pk.resendT=0;
   var role=pkMyTurnRole();
   mini.feedback=pk.spectate?"觀戰：P"+(pkShooter()+1)+" 射門，P"+(2-pkShooter())+" 守門":
-    role==="shoot"?"你射門：點格瞄準、按住蓄力放開":"你守門：看對手蓄力出手，點左右高低撲救";
+    role==="shoot"?"你射門：點格瞄準、按住蓄力放開":"你守門：看對手蓄力出手，搖桿移站位、點九格撲救";
   setMiniView(pk.spectate?"觀戰 · P"+(pkShooter()+1)+" 射門":
     role==="shoot"?"你的回合 · 射門":"你的回合 · 守門",
-    role==="shoot"?"射手視角：瞄準九宮格邊角":"守門視角：門在身後，看射手與球路，點左右高低撲救");
+    role==="shoot"?"射手視角：瞄準九宮格邊角":"守門視角：門在身後，看射手與球路，搖桿移站位、點九格撲救");
   if(pk.ai&&role==="gk"){
     // AI shooter telegraphs then shoots
     mini.shooterCell=Math.floor(Math.random()*9);
@@ -11853,9 +11914,14 @@ function pkResolve(shotCell,diveCell,power,reactSec,alreadyFlown){
   var adjacent=diveCell>=0&&shotCell>=0&&
     Math.abs((diveCell%3)-(shotCell%3))+
     Math.abs(Math.floor(diveCell/3)-Math.floor(shotCell/3))===1;
+  var off2=(pk.ai&&pkMyTurnRole()==="gk"&&mini.gkOff)?mini.gkOff:{x:0,y:0};
+  var stanceCover2=shotCell>=0&&Math.abs(1+off2.x-(shotCell%3))<.58&&
+    Math.abs(1+off2.y-Math.floor(shotCell/3))<.58;
+  var reachWin2=.42+(shotCell>=0&&Math.sign(off2.x)===(shotCell%3-1)&&
+    Math.abs(off2.x)>.35?.16:0);
   var adjSave=adjacent&&(reactSec===undefined?Math.random()<.28:
-    reactSec>=0&&reactSec<.42);
-  var goal=shotCell>=0&&shotCell!==diveCell&&!adjSave;
+    reactSec>=0&&reactSec<reachWin2);
+  var goal=shotCell>=0&&shotCell!==diveCell&&!adjSave&&!stanceCover2;
   if(goal)pk.score[shooter]++;
   mini.outcome=goal?"goal":"save";
   mini.feedback=(goal?(diveCell<0?(pk.ai?"進球！沒撲出去":"進球！守門員反應窗逾時未撲"):"進球！"):
@@ -12001,7 +12067,7 @@ function pkIncomingVisual(){
   mini.pk.incomingAt=performance.now()/1000;
   if(mini.phase==="aim"){mini.phase="oppWindup";mini.anim=0;mini.animDur=.8}
   mini.feedback=mini.pk.spectate?"射手蓄力出手…":
-    "球來了！反應窗內點左右高低撲救";
+    "球來了！反應窗內搖桿移站位、點九格撲救";
   beep(740,.07);syncMiniHud();
 }
 function pkApplyResult(msg){
@@ -12410,8 +12476,8 @@ function miniBackground(W,H){
 function miniSceneParams(W,H,view){
   var rect=miniGoalRect(W,H,view);
   if(view==="gk")return{rect:rect,shX:W*.50,shGround:H*.80,shEff:H*.205,shFace:1.25,gkInGoal:false};
-  if(view==="broadcast")return{rect:rect,shX:W*.20,shGround:H*.97,shEff:H*.255,shFace:.42,gkInGoal:true};
-  return{rect:rect,shX:W*.15,shGround:H*.975,shEff:H*.262,shFace:.42,gkInGoal:true};
+  if(view==="broadcast")return{rect:rect,shX:W*.20,shGround:H*.925,shEff:H*.235,shFace:.42,gkInGoal:true};
+  return{rect:rect,shX:W*.16,shGround:H*.925,shEff:H*.240,shFace:.42,gkInGoal:true};
 }
 function drawMiniGoal(c,rect,view,W,H){
   var netAge=(mini&&(mini.outcome==="goal"||mini.outcome==="post")&&mini.phase==="wait")?
@@ -12571,7 +12637,7 @@ function gkZonePoint(W,H,cell){
   return{x:W*[.17,.50,.83][col],y:H*[.345,.52,.72][row],col:col,row:row};
 }
 function drawGkForeground(c,W,H,headX,headY,tilt,kitCol,kitDark,now){
-  var headW=Math.min(W*.084,H*.175),headH=headW*1.42;
+  var headW=Math.min(W*.056,H*.118),headH=headW*1.42; /* foreground, not a billboard */
   /* shaft: from throat down past the bottom edge, slight diagonal */
   var throat={x:headX,y:headY+headH*.46};
   var butt={x:headX+headW*.34,y:H*1.06};
@@ -12734,8 +12800,9 @@ function drawMiniGkView(c,W,H,animR,extra){
         c.stroke()});
     }
   }
-  var shEff=H*.205,shGround=H*.775;
-  var shX=W*.485+lean*W*.020*(phase==="windup"||phase==="oppWindup"?
+  var gkOff=mini.gkOff||{x:0,y:0};
+  var shEff=H*.235,shGround=H*.815;
+  var shX=W*.485-gkOff.x*W*.035+lean*W*.020*(phase==="windup"||phase==="oppWindup"?
     smooth01(windP):1);
   c.fillStyle="rgba(0,0,0,.36)";
   c.beginPath();c.ellipse(shX,shGround+shEff*.03,shEff*.42,shEff*.09,0,0,7);c.fill();
@@ -12757,7 +12824,7 @@ function drawMiniGkView(c,W,H,animR,extra){
   }else if(phase==="flight"||phase==="anim"){
     var t=clamp(animR/(mini.animDur||1),0,1),e=Math.pow(t,1.55);
     ballPos={x:rel.x+(tgt.x-rel.x)*e,y:rel.y+(tgt.y-rel.y)*e};
-    ballR=H*(.0155+.031*e);
+    ballR=H*(.0155+.024*e);
     /* short speed streak, not a row of ghost balls */
     c.strokeStyle="rgba(255,213,79,.45)";c.lineCap="round";
     c.lineWidth=Math.max(2,ballR*.34);
@@ -12771,10 +12838,12 @@ function drawMiniGkView(c,W,H,animR,extra){
     if(mini.outcome==="save"){
       var away=(tgt.col-1)||(mini.diveCell%3===0?-1:1);
       ballPos={x:tgt.x+away*wp*W*.20,y:tgt.y+wp*wp*H*.30};
-      ballR=H*(.046-.020*wp);
-    }else{
-      ballPos={x:tgt.x+(tgt.x-W*.5)*wp*.55,y:tgt.y+(tgt.y-H*.5)*wp*.55};
-      ballR=H*(.047+.034*wp);ballAlpha=Math.max(0,1-wp*1.15);
+      ballR=H*(.038-.016*wp);
+    }else{ /* past the keeper: rushes by the lens and is gone — it must
+       never balloon up and sit on the shooter like a shield */
+      var rush=Math.pow(wp,1.6);
+      ballPos={x:tgt.x+(tgt.x-W*.5)*rush*1.15,y:tgt.y+(tgt.y-H*.5)*rush*1.15};
+      ballR=H*(.038+.010*rush);ballAlpha=Math.max(0,1-wp*2.6);
       c.fillStyle="rgba(190,24,40,"+(.11*(1-wp))+")";c.fillRect(0,0,W,H);
     }
   }
@@ -12783,8 +12852,8 @@ function drawMiniGkView(c,W,H,animR,extra){
     var dp=clamp((now-mini.diveAt)/.19,0,1);
     diveP=1-Math.pow(1-dp,3);diveP+=Math.sin(dp*Math.PI)*.06; /* overshoot */
   }else if(mini.diveCell>=0)diveP=1;
-  var idleX=W*.645+lean*W*.010+Math.sin(now*1.7)*W*.004; /* ready low-right: shooter fully visible */
-  var idleY=H*.762+Math.sin(now*2.6)*H*.006;
+  var idleX=W*.665+gkOff.x*W*.15+lean*W*.010+Math.sin(now*1.7)*W*.004;
+  var idleY=H*.800+gkOff.y*H*.085+Math.sin(now*2.6)*H*.006;
   var dz=gkZonePoint(W,H,mini.diveCell>=0?mini.diveCell:4);
   var headX=idleX+(clamp(dz.x,W*.20,W*.80)-idleX)*diveP;
   var headY=idleY+(clamp(dz.y,H*.34,H*.76)-idleY)*diveP;
@@ -12840,6 +12909,52 @@ function drawMiniGkView(c,W,H,animR,extra){
     roundRect(12,H*.175,Math.min(W*.20,mini.streak*W*.028),Math.max(5,H*.010),99);
     c.fill();
   }
+  /* control layer, always readable: full-screen 3x3 tap-to-dive grid
+     (dividers match the tap mapping exactly) + stance joystick */
+  if(true){ /* grid+joystick stay visible through the result: controls never vanish */
+    c.strokeStyle="rgba(255,255,255,.20)";c.lineWidth=Math.max(1.4,H*.003);
+    c.setLineDash([H*.012,H*.010]);
+    [W/3,W*2/3].forEach(function(gx){c.beginPath();
+      c.moveTo(gx,H*.16);c.lineTo(gx,H*.97);c.stroke()});
+    [H*.42,H*.68].forEach(function(gy){c.beginPath();
+      c.moveTo(W*.015,gy);c.lineTo(W*.985,gy);c.stroke()});
+    c.setLineDash([]);
+    var zoneLbl=["左上","中上","右上","左中","中路","右中","左下","中下","右下"];
+    c.font="900 "+Math.max(11,H*.024)+"px 'Noto Sans TC',sans-serif";
+    c.textAlign="center";c.textBaseline="middle";
+    for(var zi=0;zi<9;zi++){
+      var zp2=gkZonePoint(W,H,zi);
+      if(zi===mini.diveCell){
+        c.fillStyle="rgba(125,211,252,.16)";
+        var zx=(zi%3)*W/3,zy=zi<3?H*.16:zi<6?H*.42:H*.68;
+        var zh=zi<3?H*.26:zi<6?H*.26:H*.29;
+        c.fillRect(zx,zy,W/3,zh);
+      }
+      c.fillStyle=zi===mini.diveCell?"rgba(186,230,253,.95)":"rgba(255,255,255,.42)";
+      c.fillText(zoneLbl[zi],zp2.x,zi<3?H*.205:zi<6?H*.465:H*.725);
+    }
+    /* stance joystick bottom-left: drag = move along the arc */
+    var joy=gkJoyGeom(W,H),off3=mini.gkOff||{x:0,y:0};
+    c.fillStyle="rgba(5,13,24,.55)";
+    c.beginPath();c.arc(joy.cx,joy.cy,joy.R,0,7);c.fill();
+    c.strokeStyle="rgba(255,255,255,.45)";c.lineWidth=Math.max(1.6,H*.004);c.stroke();
+    c.strokeStyle="rgba(255,255,255,.25)";c.lineWidth=1.2;
+    c.beginPath();c.moveTo(joy.cx-joy.R*.72,joy.cy);c.lineTo(joy.cx+joy.R*.72,joy.cy);
+    c.moveTo(joy.cx,joy.cy-joy.R*.72);c.lineTo(joy.cx,joy.cy+joy.R*.72);c.stroke();
+    var kx=joy.cx+off3.x*joy.R*.62,ky=joy.cy+off3.y*joy.R*.62;
+    var kg=c.createRadialGradient(kx-joy.R*.1,ky-joy.R*.12,2,kx,ky,joy.R*.42);
+    kg.addColorStop(0,"#ffe9b0");kg.addColorStop(1,"#f5a623");
+    c.fillStyle=kg;c.beginPath();c.arc(kx,ky,joy.R*.40,0,7);c.fill();
+    c.strokeStyle="rgba(8,14,28,.55)";c.lineWidth=1.6;c.stroke();
+    c.fillStyle="rgba(255,255,255,.85)";
+    c.font="900 "+Math.max(10,H*.022)+"px 'Noto Sans TC',sans-serif";
+    c.fillText("搖桿移站位",joy.cx,joy.cy-joy.R-H*.024);
+    c.fillStyle="rgba(255,255,255,.55)";
+    c.fillText("點九格撲救",W*.5,H*.955);
+  }
+}
+function gkJoyGeom(W,H){
+  return{cx:W*.10,cy:H*.675,R:Math.min(W*.058,H*.098)};
 }
 function drawMini(){
   if(!miniCvEl||!miniCtx)fitMiniCanvas();
@@ -12888,23 +13003,29 @@ function drawMini(){
       col:clamp(Math.floor(clamp(mini.diveFx,0,.99)*3),0,2)};
   var divePh=mini.phase==="anim"?smooth01(clamp(animR/(mini.animDur||1),0,1)):
     mini.phase==="result"||mini.phase==="wait"?1:0;
+  drawMiniFrame(c,rect,H); /* frame behind the keeper: he is in front of it */
   if(view!=="gk"){
     var stanceX=rect.x+rect.w/2+(clamp(gkCell,0,8)%3-1)*rect.w*.10;
     if(mini._gkX===undefined)mini._gkX=stanceX;
     mini._gkX+=(stanceX-mini._gkX)*.14;      /* shuffle glide */
-    var gkX=mini._gkX+(gkC.x-mini._gkX)*divePh;
     var row=mini.kind==="shoot"&&(mini.phase==="anim"||mini.phase==="wait")?
       clamp(Math.floor(clamp(mini.diveFy,0,.99)*3),0,2):
       Math.floor(clamp(gkCell,0,8)/3);
-    var gkGround=rect.y+rect.h*.995-(row===0?rect.h*.16*divePh:0);
+    /* A keeper never jumps INTO the goal: he stands in front of the
+       goal line (feet below it on screen, a touch larger than the
+       frame), steps at most a quarter goal-width sideways, and only
+       the stick/body reach covers the corner. */
+    var stepX=rect.x+rect.w/2+(gkC.col-1)*rect.w*.27;
+    var gkX=mini._gkX+(stepX-mini._gkX)*divePh;
+    var gkGround=rect.y+rect.h*1.05-(row===0?rect.h*.045*divePh:0);
     gkP.face=2.62; /* 3/4 toward shooter: narrower, reads as a person */gkP.vx=(gkC.col-1)*1.4*divePh;gkP.vy=0;
-    gkP.dive=((mini.phase==="anim"||mini.phase==="result")&&row!==1)?divePh:0;
+    gkP.dive=0;gkP._miniGk=true;
     gkP.diveDir=(gkC.col-1)||1;
     gkP.gkAct=mini.phase==="anim"||mini.phase==="result"?
       {kind:row===0?"dive":row===2?"kneel":(gkC.col===1?"body":"stick"),
        t:divePh*.7,dur:.7,side:(gkC.col-1)||1,high:row===0}:null;
     gkP.swing=0;gkP.chargeT=-1;gkP.pose=null;gkP._shotStance=0;gkP._chargePow=0;
-    drawPlayer(gkP,gkX,gkGround,rect.h/1.83*.82,false,false,null);
+    drawPlayer(gkP,gkX,gkGround,rect.h/1.83*1.0,false,false,null);
   }
   drawMiniGrid(c,rect,view);
   /* shooter foreground: same pose timeline as GK view */
@@ -12912,7 +13033,6 @@ function drawMini(){
   drawPlayer(shooter,shX,shGround,shEff,false,true,null);
   if((mini.phase==="windup"||mini.phase==="oppWindup")&&shooter._pocket)
     mini._rel={x:shooter._pocket.x,y:shooter._pocket.y};
-  drawMiniFrame(c,rect,H);
   /* ball with trail + turf shadow */
   var ballPos=null,ballR=Math.max(6,H*.016),shadowY=rect.y+rect.h;
   var from=mini._rel||shooter._pocket||
@@ -13090,6 +13210,19 @@ function miniPointerXY(e){
 }
 function miniPointer(e,down){
   if(!mini||mini.over)return;
+  var gkCtl=miniViewFor()==="gk"&&(mini.kind==="gk"||
+    (mini.kind==="pk"&&pkMyTurnRole()==="gk"));
+  if(gkCtl&&miniCvEl){
+    var pt0=miniPointerXY(e),joy0=gkJoyGeom(miniCvEl.width,miniCvEl.height);
+    if(down&&Math.hypot(pt0.x-joy0.cx,pt0.y-joy0.cy)<joy0.R*1.55){
+      mini._joyId=e.pointerId;
+      mini.gkOff={x:clamp((pt0.x-joy0.cx)/(joy0.R*.62),-1,1),
+                  y:clamp((pt0.y-joy0.cy)/(joy0.R*.62),-1,1)};
+      buzz(6);return;
+    }
+    if(!down&&mini._joyId!==undefined&&mini._joyId!==null&&
+       e.pointerId===mini._joyId){mini._joyId=null;return}
+  }
   /* one active pointer: a second finger must not reset the needle/aim
      or release the shot */
   if(down){
@@ -13144,6 +13277,13 @@ document.addEventListener("dragstart",function(e){e.preventDefault()});
 document.addEventListener("pointerdown",function(e){
   if(mode==="miniplay"&&e.target===$("miniCv")){e.preventDefault();miniPointer(e,true)}});
 document.addEventListener("pointermove",function(e){
+  if(mode==="miniplay"&&mini&&mini._joyId!==undefined&&mini._joyId!==null&&
+     e.pointerId===mini._joyId&&miniCvEl){
+    var ptJ=miniPointerXY(e),joyJ=gkJoyGeom(miniCvEl.width,miniCvEl.height);
+    mini.gkOff={x:clamp((ptJ.x-joyJ.cx)/(joyJ.R*.62),-1,1),
+                y:clamp((ptJ.y-joyJ.cy)/(joyJ.R*.62),-1,1)};
+    return;
+  }
   if(mode==="miniplay"&&mini&&mini.kind==="shoot"&&mini.needleT>=0&&
      mini.phase==="aim"&&miniCvEl){
     var pt=miniPointerXY(e);
@@ -13152,7 +13292,8 @@ document.addEventListener("pointermove",function(e){
 document.addEventListener("pointercancel",function(e){
   if(mode==="miniplay"&&mini&&mini.needleT>=0)miniPointer(e,false)});
 document.addEventListener("pointerup",function(e){
-  if(mode==="miniplay"&&mini&&mini.needleT>=0)miniPointer(e,false)});
+  if(mode==="miniplay"&&mini&&(mini.needleT>=0||
+     (mini._joyId!==undefined&&mini._joyId!==null)))miniPointer(e,false)});
 window.addEventListener("keydown",function(e){
   if(mode!=="miniplay"||!mini)return;
   var col=mini.aim%3,row=Math.floor(mini.aim/3);
@@ -13162,6 +13303,12 @@ window.addEventListener("keydown",function(e){
   if(e.code==="ArrowDown")row=clamp(row+1,0,2);
   mini.aim=row*3+col;
   mini.aimFx=(col+.5)/3;mini.aimFy=(row+.5)/3;
+  if(miniViewFor()==="gk"&&mini.gkOff){
+    if(e.code==="ArrowLeft")mini.gkOff.x=clamp(mini.gkOff.x-.5,-1,1);
+    if(e.code==="ArrowRight")mini.gkOff.x=clamp(mini.gkOff.x+.5,-1,1);
+    if(e.code==="ArrowUp")mini.gkOff.y=clamp(mini.gkOff.y-.5,-1,1);
+    if(e.code==="ArrowDown")mini.gkOff.y=clamp(mini.gkOff.y+.5,-1,1);
+  }
   if(e.code==="Space"&&!e.repeat){
     if(mini.kind==="shoot"&&mini.phase==="aim")mini.needleT=0;
     if(mini.kind==="pk"&&pkMyTurnRole()==="shoot")mini.needleT=0;
