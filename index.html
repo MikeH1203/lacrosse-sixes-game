@@ -2838,7 +2838,7 @@ body.noSubs #banner small{display:none}
           <div style="margin-top:8px">
           <b>規則</b>：World Lacrosse Sixes 官方規則優先——70×36m、球門距中線 25m、守門圈 3m、4×8 分、30 秒進攻、10 秒過中線、over-and-back、守門員不越中線/圈內 5 秒、進球後守門員重啟、每節 draw、GLE 以上射門才有效、男女禁 body checking。遊戲計時 2 倍為倍率設定，非正式計時速度。<br>
           <b>GPS 體能</b>：國際 Sixes 男女 Catapult 數據距離分布約步行 30–33%、慢跑 42–44%、跑 21%、衝刺 &gt;6m/s 僅 0–2%，平均心率約 93.5–93.8%HRmax；男子國際賽總距離約 2583m、加速 &gt;2m/s² 約 33 次/減速 28 次，英國隊單場 2552m、最高速 8.94m/s。遊戲據此：多數時間 2–6m/s、衝刺短暫珍貴（上限約 8.8m/s）、頻繁加減速變向、45–60 秒滾動換人與體力下降。<span class="warn">研究間高速距離差異大，不照單一值硬套。</span><br>
-          <b>射門生物力學</b>：職業射門約 138km/h（38m/s）；人物與場地已等比（1.83m 人／70×36m 場），遊戲球速校準為男子 26–37m/s（94–133km/h）、女子 23–32m/s，傳球依距離 14–24m/s、長傳 outlet 至 26m/s，跑速上限 8.83m/s、加速上限約 10.5m/s²，守門員在球到達前約 0.6 秒開始讀射門反應；overhand 最準、sidearm 較快但散布大、underhand 近門欺騙性高但較慢，非慣用側準度下降，隱藏棍頭與快速出手縮短守門員反應窗。<span class="warn">球速與型態差異部分由長場/職業聯盟外推，不確定性高。</span><br>
+          <b>射門生物力學</b>：職業射門約 138km/h（38m/s）；人物與場地已等比（1.83m 人／70×36m 場），遊戲球速校準為男子 29–40m/s（104–144km/h）、女子 26–35m/s，傳球依距離 13–21m/s、長傳 outlet 至 23m/s（最弱射門仍快於最快長傳，甜蜜區約 36m/s、近典型傳球兩倍），跑速上限 8.83m/s、加速上限約 10.5m/s²，守門員在球到達前約 0.6 秒開始讀射門反應；overhand 最準、sidearm 較快但散布大、underhand 近門欺騙性高但較慢，非慣用側準度下降，隱藏棍頭與快速出手縮短守門員反應窗。<span class="warn">球速與型態差異部分由長場/職業聯盟外推，不確定性高。</span><br>
           <b>傳球</b>：速度-準度取捨與方向性誤差橢圓——傳越遠越快、垂直方向誤差越大，技術等級越高橢圓越小。<br>
           <b>xG 射門品質</b>：距離、角度、助攻前傳、守門員站位弧、shot clock 剩餘與 big chance 共同估計，決策回饋看 xG 與每波得分（球權效率重於控球時間），不只看進球。draw 價值高，但 Sixes 僅每節一次。<span class="warn">xG 係數為遊戲校準，非已發表模型。</span><br>
           <b>守門員</b>：站位弧隨球距離/角度移動，反應窗由球速與距離決定，預判線索（肩膀/棍頭）與假動作脆弱性並存——蓄力太久守門員提前commit，變向瞄準可懲罰。<br>
@@ -3115,14 +3115,16 @@ var TIME_SCALE=2; // rule clocks compressed 2x for match length only;
 var CAL={
   jogTop:6.9, sprintTop:8.83,          // m/s; GPS peak ~8.94, sprint is precious
   accel:10.5, accelAI:9.5,             // m/s^2 cap; elite 0-7m/s ~0.9s
-  passMin:14, passMax:24, outletMax:26, // m/s by distance (see passSpeed)
-  shotMen:[26,37], shotWomen:[23,32],  // m/s by needle power (94-133 / 83-115 km/h)
+  passMin:13, passMax:21, outletMax:23, // m/s by distance (see passSpeed): soft hands
+  shotMen:[29,40], shotWomen:[26,35],  // m/s by needle power (104-144 / 94-126 km/h):
+                                        // even a weak shot clears the fastest outlet,
+                                        // sweet-zone shot ~36m/s = ~2x a typical pass
   gkReact:.60                          // s: GK starts reading the shot this early
 };
 function stepLength(speed){            // metres per step at ground speed
   return Math.min(2.35,.58+speed*.205)} // 3->1.20 5->1.61 6.9->1.99 8.8->2.35
 function passSpeed(dl,early){          // longer pass = faster ball, capped
-  return clamp(12.5+dl*.62,CAL.passMin,early?CAL.outletMax:CAL.passMax)}
+  return clamp(11.5+dl*.55,CAL.passMin,early?CAL.outletMax:CAL.passMax)}
 function shotSpeed(power,style,quick){
   var rg=isWomen()?CAL.shotWomen:CAL.shotMen;
   var sp=quick?rg[0]+(rg[1]-rg[0])*.72
@@ -3816,6 +3818,8 @@ function doPass(g,p,inp){
   var pdx=tx-g.ball.x,pdy=ty-g.ball.y,pdl=len(pdx,pdy)||1;
   g.ball.vx=pdx/pdl*sp;g.ball.vy=pdy/pdl*sp;g.lastTouch=p.team;p.swing=1;p.swingKind="pass";
   if(typeof passWhoosh==="function")passWhoosh(sp,dl);
+  if(humanSlots.indexOf(p.team)>=0&&g.activeIdx[p.team]===p.idx&&
+     (mode==="host2"||p.team===mySlot))buzz(6); // 傳球：輕觸一下，不搶戲
   p._faceWant=Math.atan2(pdy,pdx);p.burstT=Math.max(p.burstT,.22);p._burstVx=p.vx;p._burstVy=p.vy;
   // Always Be Cycling: passer cuts / screens / pops, never stands and watches
   if(p.role!=="gk"){
@@ -3867,7 +3871,18 @@ function doShoot(g,p,inp,isAI,power){
   if(p.recvT>0&&humanSlots.indexOf(p.team)>=0)
     showBanner(g,"Quick Stick 快速射門！","接傳球立刻出手，守門員來不及反應",.9);
   g.ball.state="shot";g.ball.holder=null;g.ball.target=null;g.ball.kind="shot";
-  if(typeof shotWhoosh==="function")shotWhoosh();
+  g.ball._shotPower=power!==undefined?power:.62;
+  if(typeof shotWhoosh==="function")shotWhoosh(sp,g.ball._shotPower);
+  /* 出手重量感：射手踩穩植腳、身體後座，近身防守被球速逼得縮頭轉身；
+     傳球完全沒有這些——跑動中輕推、動量不中斷。 */
+  p.vx*=.32;p.vy*=.32;p.stamina=Math.max(0,p.stamina-.018);
+  teamPlayers(g,1-p.team).forEach(function(op){
+    if(op.role!=="gk"&&dist(op,p)<3.6){op.beatT=Math.max(op.beatT||0,.34);
+      op.shakeT=Math.max(op.shakeT||0,.7)}});
+  if(!isAI&&isHumanControlled(g,p)){
+    if(power===undefined||power>.42)g.hitStopT=.032; // 微頓幀：蓄力慢、出手爆
+    if(mode==="host2"||p.team===mySlot)
+      buzz(power!==undefined&&power>.8?[28,26,52]:[20,22,38]);}
   g.ball.fromTeam=p.team;g.ball.shotOnGoal=false;g.ball.saveChecked=false;g.ball.age=0;
   g.ball.validShot=axOf(p)<GOAL_X; /* above GLE only */
   g.ball.shooterIdx=p.idx;g.ball.shooterHuman=!isAI&&isHumanControlled(g,p);g.ball.shotQ=shotQuality(g,p);g.ball._hotResolved=false;
@@ -3877,7 +3892,7 @@ function doShoot(g,p,inp,isAI,power){
   var sdx=tx-g.ball.x,sdy=ty-g.ball.y,sdl=len(sdx,sdy)||1;
   g.ball.vx=sdx/sdl*sp;g.ball.vy=sdy/sdl*sp;
   g.ball.fakeCommit=((p._lastCharge||0)>0.85);
-  g.lastTouch=p.team;p.swing=1;p.swingKind="shot";beep(340,.07);g.stats[p.team].shots++;
+  g.lastTouch=p.team;p.swing=1;p.swingKind="shot";g.stats[p.team].shots++;
   if(window.__qc&&g.ball.shooterHuman){window.__qc.shots++;window.__qc.lastEvent=Date.now();
     if(!window.__qc.firstShotAt)window.__qc.firstShotAt=Date.now()}
   if(g.decision){var xg=shotQuality(g,p);g.decision[p.team].shotQ+=xg;g.decision[p.team].xg+=xg;g.decision[p.team].shotN++}
@@ -4608,6 +4623,7 @@ function aiDecide(g,p,dt){
     (1+pressure*.18+(1-p.stamina)*.4+(lateClose?(2-lvl)*.07:0));
   var b=g.ball,holder=b.state==="held"?b.holder:null;
   if(isBenched(g,p))return;
+  if(p.aiWindT>0){p.think=.08;return}      // 捲身中不改主意，出手或被抄截
   if(holder===p){
     var goal=attackGoal(p.team),dg=dist(p,goal);
     var nd=nearestOpp(g,p),opps=teamPlayers(g,1-p.team);
@@ -4627,7 +4643,13 @@ function aiDecide(g,p,dt){
     var q=shotQuality(g,p);
     var thresh=.58-Math.min(.06,hotLevel(p)*.02)-lvl*.03-(g.shotClock<18?.05:0)-(g.shotClock<9?.16:0)-(late&&trailing?.12:0)+(late&&leading?.1:0)
       +(lvl===0&&humanSlots.length===1&&humanSlots[0]!==p.team?.10:0);
-    if((q>thresh&&dg<14.5)||(g.shotClock<6&&dg<16)||(urgent&&dg<21)){doShoot(g,p,null,true);return}
+    if((q>thresh&&dg<14.5)||(g.shotClock<6&&dg<16)||(urgent&&dg<21)){
+      /* AI 射門先捲身蓄力（傳球不用）：守門員與防守讀得到，力量感有前搖；
+         Quick Stick 接球即射與讀秒急射跳過前搖，保留欺騙性。 */
+      if(p.recvT>0||g.shotClock<2.2)doShoot(g,p,null,true);
+      else{p.aiWindT=.44-lvl*.065;p.chargeT=0;p._aiShotPow=.50+Math.random()*.30;
+        p.think=.1}
+      return}
     // read the slide: help came -> skip / feed the open man
     if(g.slideId[1-p.team]>0&&Math.random()<.45+lvl*.14){doPass(g,p,null);return}
     if(nd<3.1&&Math.random()<.5){doPass(g,p,null);return}       // swing under pressure
@@ -4781,7 +4803,20 @@ function update(g,dt){
   // players movement
   for(var pi=0;pi<g.players.length;pi++){var p=g.players[pi];
     p.checkCd=Math.max(0,p.checkCd-dt);p.scoopT=Math.max(0,(p.scoopT||0)-dt);
-    p.swing=Math.max(0,p.swing-dt*3.2);p.bend=Math.max(0,p.bend-dt*2.6);
+    /* 揮桿節奏區隔：射門鞭打（前段極快、尾段收勢停留），傳球柔推（慢而勻），
+       抄截戳刺居中。同一 swing 值、不同時間曲線，眼睛直接讀出力量。 */
+    var swingRate=p.swingKind==="shot"?(p.swing>.34?5.4:1.15):
+      p.swingKind==="pass"?2.25:p.swingKind==="fakeShot"?3.0:
+      p.swingKind==="check"?3.7:3.2;
+    p.swing=Math.max(0,p.swing-dt*swingRate);p.bend=Math.max(0,p.bend-dt*2.6);
+    if(p.aiWindT>0){                       // AI 蓄力前搖計時
+      if(!(g.ball.state==="held"&&g.ball.holder===p)||
+         (humanSlots.indexOf(p.team)>=0&&g.activeIdx[p.team]===p.idx)){
+        p.aiWindT=0;p.chargeT=-1}
+      else{p.aiWindT-=dt;p.chargeT=(p.chargeT<0?0:p.chargeT)+dt;
+        p.vx*=Math.max(0,1-dt*5);p.vy*=Math.max(0,1-dt*5); // 植腳踩穩
+        if(p.aiWindT<=0){p._lastCharge=p.chargeT;p.chargeT=-1;
+          doShoot(g,p,null,true,p._aiShotPow)}}}
     p.dive=Math.max(0,p.dive-dt*2.2);advanceAnim(p,dt);
     p.dodgeT=Math.max(0,(p.dodgeT||0)-dt*2.4);p.dodgeCd=Math.max(0,(p.dodgeCd||0)-dt);
     p.fakeT=Math.max(0,(p.fakeT||0)-dt);p.beatT=Math.max(0,(p.beatT||0)-dt);
@@ -4807,7 +4842,7 @@ function update(g,dt){
       }else switchStickSide(p,p.domSide)}
     if(p.role==="gk"){
       var hdG=g.ball.state==="held"?g.ball.holder:null;
-      if(hdG&&hdG.team!==p.team&&(hdG.chargeT>.22||hdG.fakeT>0)&&dist(hdG,goalPos(p.team))<14){
+      if(hdG&&hdG.team!==p.team&&(hdG.chargeT>.14||hdG.fakeT>0)&&dist(hdG,goalPos(p.team))<15){
         var lvlG=diffFor(p.team).check;
         if(!p.gkAct||p.gkAct.kind!=="readfake")
           setGkAct(p,"readfake",.42-lvlG*.12,Math.sign(hdG.y)||1,hdG.fakeT>0);
@@ -4839,6 +4874,7 @@ function update(g,dt){
       if(p.burstT>0)sp*=1.16;                      // re-acceleration after the cut
       if(p.beatT>0)sp*=.68;                        // beaten hips: recovery step lost
       if(g.ball.state==="held"&&g.ball.holder===p)sp*=.94;
+      if(p.chargeT>=0)sp*=.58;             // 蓄力植腳：射門要踩穩，傳球不用停
       var vx=mag>.05?inp.x*sp:0,vy=mag>.05?inp.y*sp:0;
       // 閃切 button (or sharp reversal at speed) triggers the 1v1 move
       if(inp.dodge&&!inp.pDodge)tryDodge(g,p,inp.x,inp.y);
@@ -4952,8 +4988,14 @@ function handleHumanButtons(g,p,inp,dt){
   }
   if(inp.pass&&!inp.pPass){if(holder===p)doPass(g,p,inp);else doCheck(g,p,false,inp)}
   if(holder===p&&inp.shoot){p.chargeT=(p.chargeT<0?0:p.chargeT)+(dt||.016);
-    if(p.chargeT>2.4){var pwA=needleValue(g,p);p._lastCharge=p.chargeT;p.chargeT=-1;doShoot(g,p,inp,false,pwA)}}
-  else if(p.chargeT>=0){var pw=needleValue(g,p);p._lastCharge=p.chargeT;p.chargeT=-1;
+    /* 指針進甜蜜區的觸覺/聽覺刻度：不用盯儀表也知道力量到位 */
+    var nvNow=needleValue(g,p),szNow=sweetZone(p);
+    var inSweetNow=nvNow>=szNow.lo&&nvNow<=szNow.hi;
+    if(inSweetNow&&!p._inSweet&&(mode==="host2"||p.team===mySlot)){
+      beep(1318,.045);buzz(9)}
+    p._inSweet=inSweetNow;
+    if(p.chargeT>2.4){var pwA=needleValue(g,p);p._lastCharge=p.chargeT;p.chargeT=-1;p._inSweet=false;doShoot(g,p,inp,false,pwA)}}
+  else if(p.chargeT>=0){var pw=needleValue(g,p);p._lastCharge=p.chargeT;p.chargeT=-1;p._inSweet=false;
     if(holder===p)doShoot(g,p,inp,false,pw)}
   else if(inp.shoot&&!inp.pShoot&&holder!==p)doCheck(g,p,false,inp);
   if(inp.check&&!inp.pCheck)doCheck(g,p,false,inp);
@@ -5015,19 +5057,19 @@ function updateBall(g,dt){
        ttGoal>0&&ttGoal<CAL.gkReact){
       b._gkReacted=true;
       var iy=b.y+b.vy*ttGoal,sideI=iy>=0?1:-1,spdI=len(b.vx,b.vy);
-      var kindI=Math.abs(iy)<.30?"body":Math.abs(iy)>.62?(spdI>27?"dive":"kneel"):"stick";
+      var kindI=Math.abs(iy)<.30?"body":Math.abs(iy)>.62?(spdI>33?"dive":"kneel"):"stick";
       var readSide=b.fakeCommit?-sideI:sideI;      // sold by the fake: weight goes first
       setGkAct(gk,b.fakeCommit?"readfake":kindI,
         clamp(ttGoal+.28,.45,.85),readSide,Math.abs(iy)>.62);
       if(kindI==="dive"||kindI==="kneel"){gk.dive=1;gk.diveDir=readSide}
       gk._faceWant=Math.atan2(b.vy,b.vx);gk.burstT=Math.max(gk.burstT,.3);
-      gk._burstVx=gk.vx;gk._burstVy=clamp(readSide*Math.abs(iy)*3.2,-4.8,4.8)}
+      gk._burstVx=gk.vx;gk._burstVy=clamp(readSide*Math.abs(iy)*3.2*(.82+spdI/52),-6.2,6.2)} // 球越快，撲得越爆
     if(b.state==="shot"&&b.fromTeam!==t&&!b.saveChecked&&
        dist(b,gk)<diffFor(t).gkSave+.42&&(b.x-gp.x)*d>-1){
       b.saveChecked=true;
       var flightT=(b._shotDist||dist(b,gk))/Math.max(10,b._shotSpeed||len(b.vx,b.vy));
       var placeY=Math.abs(ttGoal>0?b.y+b.vy*ttGoal:b.y);
-      var saveChance=clamp((.22+flightT*1.22)*(.72+.30*diffFor(t).gkSave)
+      var saveChance=clamp((.25+flightT*1.18)*(.72+.30*diffFor(t).gkSave)
         *(1-Math.max(0,placeY-.42)*.50),.14,.94);
       if(b.fakeCommit)saveChance*=.72; // long wind-up + late aim change beats early commit
       if(Math.random()<saveChance){
@@ -5278,6 +5320,7 @@ function smoothDamp(cur,target,vel,smoothTime,dt,maxSpeed){
   return{value:(target+(change+temp)*exp),vel:nVel};
 }
 var ballTrail=[],prevActive=[-1,-1],switchFx=[0,0];
+var camKick={t:0,dur:.16,x:0,y:0},releaseFx=[],prevBallState="";
 var closeup={t:0,x:0,y:0,z:2.2,cool:0};
 var replayBuf=[],replay={t:0,frames:null,idx:0,label:""};
 function triggerCloseup(x,y,dur,z){
@@ -5323,6 +5366,22 @@ function draw(g){
      continuous zoom bands (no threshold steps), closeups blend in/out. */
   var b=g.ball;
   var ballSpd=len(fin(b.vx),fin(b.vy));
+  /* 出手瞬間（主機/手機同步畫面都偵測得到）：射門=鏡頭微震+地面衝擊環+塵土，
+     傳球=什麼都沒有，拖尾直接重置不拖泥帶水。 */
+  if(b.state!==prevBallState){
+    if(b.state==="shot"&&prevBallState==="held"){
+      var kAmp=reduceMotion?0:(.07+.20*clamp((ballSpd-24)/16,0,1));
+      var kDl=ballSpd||1;
+      camKick={t:0,dur:.17,x:fin(b.vx)/kDl*kAmp,y:fin(b.vy)/kDl*kAmp*.6};
+      releaseFx.push({x:fin(b.x),y:fin(b.y),t:0,
+        vx:fin(b.vx)/kDl,vy:fin(b.vy)/kDl,
+        pow:clamp((ballSpd-24)/16,0,1)});
+      if(releaseFx.length>4)releaseFx.shift();
+      ballTrail.length=0;
+    }else if(b.state==="pass"&&prevBallState==="held")ballTrail.length=0;
+    prevBallState=b.state;
+  }
+  if(camKick.t<camKick.dur)camKick.t+=dtF;
   var inFlight=b.state==="pass"||b.state==="shot";
   var focus={x:fin(b.x),y:fin(b.y)};
   if(b.state==="pass"&&b.target){
@@ -5483,6 +5542,9 @@ function draw(g){
     window.__cam.keepOk=keepPts.every(function(pt){
       return Math.abs(pt.x-cx)<=halfWm+.01&&Math.abs(pt.y-cy)<=halfHm+.01});
   }
+  if(camKick.t<camKick.dur&&settings.camera>0){ // 射門微震：沿球向推一下就回穩
+    var kk=1-camKick.t/camKick.dur;kk*=kk;
+    cx+=camKick.x*kk;cy+=camKick.y*kk}
   window.__cam.cx=+cx.toFixed(2);window.__cam.cy=+cy.toFixed(2);
   window.__cam.fullFit=settings.camera===0&&Math.abs(camZ-1)<.02;
   var eff=scale,u=eff; // TRUE SCALE: 1u = 1 metre on the field plane
@@ -5519,6 +5581,21 @@ function draw(g){
     ctx.beginPath();ctx.ellipse(hx0,hy0,u*(.52+Math.sin(tNow*5)*.02),u*.19,0,0,7);ctx.stroke();
     ctx.strokeStyle="rgba(255,255,255,.95)";ctx.lineWidth=eff*.03;
     ctx.beginPath();ctx.ellipse(hx0,hy0,u*.40,u*.145,0,0,7);ctx.stroke();
+  }
+  // 蓄力光圈：射手腳下力量環隨指針收縮變色（藍→綠→金→紅），
+  // 全場都讀得到「要射了」；傳球沒有任何前置光圈。
+  if(holder&&holder.chargeT>=0){
+    var cpv=needleValue(g,holder),csz=sweetZone(holder);
+    var ccol=cpv<csz.lo?"56,189,248":cpv>csz.hi?"255,91,106":
+      Math.abs(cpv-csz.c)<.032?"255,224,102":"53,208,127";
+    var crad=u*(1.02-.34*cpv),chx=X(holder.x),chy=Y(holder.y);
+    ctx.fillStyle="rgba("+ccol+","+(.10+.14*cpv)+")";
+    ctx.beginPath();ctx.ellipse(chx,chy,crad,crad*.36,0,0,7);ctx.fill();
+    ctx.strokeStyle="rgba("+ccol+",.95)";ctx.lineWidth=eff*(.035+.05*cpv);
+    ctx.beginPath();ctx.ellipse(chx,chy,crad,crad*.36,0,0,7);ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=eff*.022;
+    ctx.beginPath();ctx.ellipse(chx,chy,crad*.82,crad*.30,0,0,
+      -Math.PI/2+cpv*Math.PI*2);ctx.stroke();
   }
   // controlled players: gold double ring + direction arrow (both slots equal)
   humanSlots.forEach(function(slot){
@@ -5573,6 +5650,22 @@ function draw(g){
       ctx.setLineDash([eff*.3,eff*.24]);
       ctx.beginPath();ctx.ellipse(X(openMate.x),Y(openMate.y),u*.50,u*.18,0,0,7);ctx.stroke();
       ctx.setLineDash([])}
+  }
+  /* 射門衝擊環＋植腳塵土（傳球無） */
+  for(var rfi=releaseFx.length-1;rfi>=0;rfi--){var rfx=releaseFx[rfi];
+    rfx.t+=dtF;var rk=rfx.t/.42;
+    if(rk>=1){releaseFx.splice(rfi,1);continue}
+    var rrx=X(rfx.x),rry=Y(rfx.y),rrad=u*(.35+rk*(1.15+rfx.pow*.8));
+    ctx.strokeStyle="rgba(255,"+Math.round(190-rk*60)+",80,"+((1-rk)*.75)+")";
+    ctx.lineWidth=eff*(.07*(1-rk)+.015);
+    ctx.beginPath();ctx.ellipse(rrx,rry+u*.06,rrad,rrad*.36,0,0,7);ctx.stroke();
+    if(perfTier<=1)for(var ddi=0;ddi<7;ddi++){
+      var dang=Math.atan2(rfx.vy,rfx.vx)+Math.PI+(ddi-3)*.34;
+      var ddist=u*(.25+rk*(.9+((ddi*37)%5)*.16));
+      ctx.fillStyle="rgba(214,196,150,"+((1-rk)*.5)+")";
+      ctx.beginPath();
+      ctx.ellipse(rrx+Math.cos(dang)*ddist,rry+u*.05+Math.sin(dang)*ddist*.36,
+        u*(.07+rk*.13),u*(.035+rk*.06),0,0,7);ctx.fill()}
   }
   /* --- players --- */
   var sorted=g.players.slice().sort(function(a,b2){return a.y-b2.y});
@@ -5646,9 +5739,10 @@ function draw(g){
       bx=X(b._fromX)+(bx-X(b._fromX))*ck;
       by=Y(b._fromY)+(by-Y(b._fromY))*ck;
     }}
-  var flightH=(b.state==="pass"||b.state==="shot")?
-    Math.sin(clamp((b.age||0)*2.1,0,1)*Math.PI):0;
-  by-=flightH*eff*.55;                            // arc: shadow stays on the turf
+  /* 彈道區隔：射門平直貼地竄（低、快到頂），傳球柔弧（高、慢） */
+  var flightH=b.state==="shot"?Math.sin(clamp((b.age||0)*3.4,0,1)*Math.PI):
+    b.state==="pass"?Math.sin(clamp((b.age||0)*1.7,0,1)*Math.PI):0;
+  by-=flightH*eff*(b.state==="shot"?.30:.62);     // arc: shadow stays on the turf
   if(b.state==="loose"&&!g.drawPending)
     by-=Math.abs(Math.sin(tNow*9+b.x))*eff*.13*clamp(len(b.vx,b.vy)/6,.25,1);
   if(g.drawPending)by-=eff*(isWomen()?1.02:.12);  // ball set between sticks (hip / ground)
@@ -5657,18 +5751,39 @@ function draw(g){
     ballTrail.push({x:bx,y:by,t:now});
     /* 拖尾拉長：寬視野下球在畫面移動較慢，拖尾補速度感並幫眼睛
        鎖定球路，鏡頭就不必追著球跑 */
-    var trailMs=b.state==="shot"?380:(perfTier===0?300:perfTier===1?220:140);
-    while(ballTrail.length&&(now-ballTrail[0].t>trailMs||ballTrail.length>30))ballTrail.shift();
+    /* 拖尾區隔：射門長而粗的白熱火尾，傳球短而細的冷藍柔尾 */
+    var trailMs=b.state==="shot"?470:(perfTier===0?200:perfTier===1?160:110);
+    while(ballTrail.length&&(now-ballTrail[0].t>trailMs||ballTrail.length>34))ballTrail.shift();
   }else if(ballTrail.length)ballTrail.shift();
   if(ballTrail.length>1){
+    var isShotTr=b.state==="shot";
     for(var ti=1;ti<ballTrail.length;ti++){
       var tFrac=ti/ballTrail.length;
-      ctx.strokeStyle="rgba(255,213,79,"+(tFrac*tFrac*.85)+")";
-      ctx.lineWidth=eff*(b.state==="shot"?.12:.085)*(.25+.75*tFrac);ctx.lineCap="round";
+      ctx.lineCap="round";
+      if(isShotTr){ // 外層橙焰 + 內層白熱芯
+        ctx.strokeStyle="rgba(255,122,26,"+(tFrac*tFrac*.55)+")";
+        ctx.lineWidth=eff*.20*(.2+.8*tFrac);
+        ctx.beginPath();ctx.moveTo(ballTrail[ti-1].x,ballTrail[ti-1].y);
+        ctx.lineTo(ballTrail[ti].x,ballTrail[ti].y);ctx.stroke();
+        ctx.strokeStyle="rgba(255,248,220,"+(tFrac*tFrac*.95)+")";
+        ctx.lineWidth=eff*.095*(.25+.75*tFrac);
+      }else{
+        ctx.strokeStyle="rgba(165,220,255,"+(tFrac*tFrac*.5)+")";
+        ctx.lineWidth=eff*.055*(.3+.7*tFrac);
+      }
       ctx.beginPath();ctx.moveTo(ballTrail[ti-1].x,ballTrail[ti-1].y);
       ctx.lineTo(ballTrail[ti].x,ballTrail[ti].y);ctx.stroke()}
+    if(isShotTr&&ballSpd>26&&perfTier<=1){ // 高速射門的破風線
+      var svx=fin(b.vx)/ballSpd,svy=fin(b.vy)/ballSpd;
+      ctx.strokeStyle="rgba(255,255,255,.5)";ctx.lineWidth=Math.max(1.2,eff*.022);
+      for(var sli=-1;sli<=1;sli++){
+        var sox=-svy*sli*eff*.30,soy=svx*sli*eff*.30;
+        ctx.beginPath();
+        ctx.moveTo(bx-svx*eff*.55+sox,by-svy*eff*.55+soy);
+        ctx.lineTo(bx-svx*eff*1.35+sox,by-svy*eff*1.35+soy);ctx.stroke()}
+    }
   }
-  var br=eff*.085*(1+flightH*.22); /* ball dia .064m; marker ~2x for readability */
+  var br=eff*.085*(1+flightH*.22)*(b.state==="shot"?1.14:1);
   if(b.state==="loose"&&!g.drawPending){
     for(var ri=0;ri<2;ri++){
       var rp=((tNow*1.4+ri*.5)%1);
@@ -5685,8 +5800,9 @@ function draw(g){
   if(!isFinite(bx+by+br)){bx=X(b.x);by=Y(b.y);br=eff*.085}
   ctx.fillStyle="rgba(0,0,0,.38)";
   ctx.beginPath();ctx.ellipse(bx,by+br*1.15,br*1.55,br*.54,0,0,7);ctx.fill();
-  ctx.fillStyle="rgba(255,213,79,.18)";
-  ctx.beginPath();ctx.arc(bx,by,br*1.38,0,7);ctx.fill();
+  ctx.fillStyle=b.state==="shot"?"rgba(255,140,40,.34)":
+    b.state==="pass"?"rgba(140,200,255,.16)":"rgba(255,213,79,.18)";
+  ctx.beginPath();ctx.arc(bx,by,br*(b.state==="shot"?1.65:1.38),0,7);ctx.fill();
   var bg2=ctx.createRadialGradient(bx-br*.38,by-br*.42,br*.12,bx,by,br);
   bg2.addColorStop(0,"#ffffff");bg2.addColorStop(.65,"#fff6d8");bg2.addColorStop(1,"#e8d9a8");
   ctx.fillStyle=bg2;ctx.strokeStyle="#1a1206";ctx.lineWidth=br*.2;
@@ -6105,7 +6221,15 @@ function updatePadGauge(g){
   var on=!!(padVisible&&holder&&holder.chargeT>=0&&holder.team===mySlot&&
     humanSlots.indexOf(holder.team)>=0&&g.activeIdx[holder.team]===holder.idx);
   cv2.classList.toggle("on",on);
-  if(!on)return false;
+  var shootBtn=currentPadEl?currentPadEl.querySelector("#btnShoot"):null;
+  if(!on){if(shootBtn){shootBtn.style.transform="";shootBtn.style.boxShadow=""}
+    return false}
+  /* 射門鈕隨力量膨脹發光：拇指底下就感覺得到蓄力（傳球鈕永遠安靜） */
+  if(shootBtn){var bv=needleValue(g,holder),bsz=sweetZone(holder);
+    var bSweet=bv>=bsz.lo&&bv<=bsz.hi;
+    shootBtn.style.transform="scale("+(1.02+bv*.20).toFixed(3)+")";
+    shootBtn.style.boxShadow="0 0 "+Math.round(10+bv*30)+"px "+
+      (bSweet?"rgba(74,222,128,.95)":bv>bsz.hi?"rgba(255,91,106,.9)":"rgba(255,160,60,.75)")}
   var c=cv2.getContext("2d");
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv2.width,cv2.height);
   var val=needleValue(g,holder);
@@ -6269,7 +6393,7 @@ function gripTargets(p,holding,g,gk){
     else if(p.swingKind==="check"){var ext=q<.35?q/.35:1-(q-.35)/.65;
       top=.60+.04*ext;bot=.24+.07*ext} // poke: hands come together, then back
   }
-  if((p.chargeT||-1)>=0){var c=clamp(p.chargeT/1.1,0,1);c=c*c*(3-2*c);
+  if((p.chargeT||-1)>=0){var c=clamp(p.chargeT/.6,0,1);c=c*c*(3-2*c);
     top=.58-.14*c;bot=.20-.15*c}             // wind-up: hands slide down, wide leverage
   if(gk&&!holding&&p.swing<=0.02){top=.60;bot=.22}
   return{top:top,bot:bot};
@@ -6360,10 +6484,17 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   if(moveKind==="hesitation"&&movePh<.3)bend=Math.max(bend,.36);
   bend=W("bend",bend,13);
   var swingS=Math.sin(clamp(p.swing||0,0,1)*Math.PI);
-  var chargeC=(p.chargeT||-1)>=0?clamp(p.chargeT/1.1,0,1):0;
+  var chargeC=(p.chargeT||-1)>=0?clamp(p.chargeT/.6,0,1):0; // AI 前搖 .44s 也捲得滿
   chargeC=chargeC*chargeC*(3-2*chargeC);
+  /* 捲身深度跟著指針力量走：力量越滿，肩髖反轉越深、重心越低、
+     棍頭拉得越後；指針回落身體也跟著鬆一點——力量看得見，不只在儀表上。
+     AI 蓄力 chargeT 短，用時間比例補滿。 */
+  var chargePow=chargeC>0&&g&&typeof needleValue==="function"?needleValue(g,p):0;
+  if(p.aiWindT>0)chargePow=Math.max(chargePow,clamp(1-p.aiWindT/.44,0,1));
+  var coil=chargeC*(.42+.58*chargePow);
+  if(coil>0)bend=Math.max(bend,.40*coil);
   if(p.swingKind==="shot"&&p.swing>0.02&&speed<2.2)
-    bend=Math.max(bend,.50*swingS);
+    bend=Math.max(bend,.62*swingS);
   if(p.swingKind==="check"&&p.swing>0.02)
     bend=Math.max(bend,.34*swingS);
   var twist=0;                                   // shoulders vs hips counter-rotation
@@ -6371,16 +6502,17 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   else if(moveKind==="spin")twist=Math.sin(movePh*Math.PI*2)*.7;
   else if(moveKind==="inout")twist=(movePh<.3?moveSide:-moveSide)*.45*Math.sin(movePh*Math.PI);
   else if(moveKind==="hesitation")twist=Math.sin(movePh*Math.PI)*.25;
-  else if(chargeC>0)twist=-dir*chargeC*.55;      // shot coil: shoulders wind back
-  else if(p.swingKind==="shot"&&swingS>.03)twist=dir*swingS*.45; // uncoil through
+  else if(coil>0)twist=-dir*coil*.82;            // shot coil: shoulders wind way back
+  else if(p.swingKind==="shot"&&swingS>.03)twist=dir*swingS*.62; // uncoil through
+  else if(p.swingKind==="pass"&&swingS>.03)twist=dir*swingS*.16; // pass: barely turns
   else if(holding&&runW>.3)twist=Math.sin(ph)*.16*runW;          // running counter-rotation
   twist=W("twist",twist,16);
   var lean=dirS*(run*.10+bend*.30-brake)+turnLean
     +fakeS*dirS*.20-backW*dirS*.10-beat*dirS*.16+protectW*dirS*.12
-    +twist*.10+chargeC*-dirS*.10+swingS*(p.swingKind==="shot"?dirS*.14:0);
+    +twist*.10+coil*-dirS*.17+swingS*(p.swingKind==="shot"?dirS*.22:p.swingKind==="pass"?dirS*.05:0);
   var air=0;
   if(p.swingKind==="shot"&&p.swing>0.02&&speed>=2.2)
-    air=Math.sin(clamp(p.swing,0,1)*Math.PI)*u*.16;
+    air=Math.sin(clamp(p.swing,0,1)*Math.PI)*u*.22; // 跑動射門整個人甩出去
   if(incoming2&&(p.recvT||0)>.28)air=Math.max(air,u*.06);
   if(beat>0)air-=beat*u*.03;
   var kneelW=gkKind==="kneel"?gkW:0;
@@ -6635,17 +6767,19 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     throat={x:x+cd*u*.58,y:ground-u*1.02};vx=cd*.94;vy=-.34;stickBehind=true;
   }else if(sad){
     throat={x:x+dir*u*.44,y:hip.y+u*.04};vx=dir*.84;vy=-.54;
-  }else if(chargeC>0){ /* wind-up: stick back over the shoulder, coiled */
-    throat={x:x+dir*u*(.32-.50*chargeC),y:sho.y-u*(.02+.38*chargeC)};
-    vx=dir*(.42-1.06*chargeC);vy=-.90+.24*chargeC;
-  }else if(p.swing>0.02&&p.swingKind==="shot"){ /* release: from coiled wind-up, whip through */
+  }else if(coil>0){ /* wind-up: stick dragged far back over the shoulder, coiled;
+       near max power the shaft trembles under load */
+    var trem=chargePow>.78?Math.sin(nowMs/16+p.idx*7)*u*.014*(chargePow-.78)*4:0;
+    throat={x:x+dir*u*(.32-.66*coil)+trem,y:sho.y-u*(.02+.50*coil)+trem*.6};
+    vx=dir*(.42-1.30*coil);vy=-.90+.30*coil;
+  }else if(p.swing>0.02&&p.swingKind==="shot"){ /* release: huge whip arc, follow-through low */
     var q1=1-clamp(p.swing,0,1),qe1=q1*q1*(3-2*q1);
-    throat={x:x+dir*u*(-.18+.88*qe1),y:sho.y+u*(-.40+.84*qe1)};
-    vx=dir*(-.64+1.58*qe1);vy=-.66+.82*qe1;
-  }else if(p.swing>0.02&&p.swingKind==="pass"){ /* from cradle beside the ear, push through */
+    throat={x:x+dir*u*(-.34+1.12*qe1),y:sho.y+u*(-.52+1.04*qe1)};
+    vx=dir*(-.88+1.96*qe1);vy=-.72+1.02*qe1;
+  }else if(p.swing>0.02&&p.swingKind==="pass"){ /* from cradle beside the ear, small soft push */
     var q2=1-clamp(p.swing,0,1),qe2=q2*q2*(3-2*q2);
-    throat={x:x+dir*u*(.34+.32*qe2),y:head.y+u*(.03+.42*qe2)};
-    vx=dir*(.35+.51*qe2);vy=-.94+.49*qe2;
+    throat={x:x+dir*u*(.34+.22*qe2),y:head.y+u*(.03+.30*qe2)};
+    vx=dir*(.35+.38*qe2);vy=-.94+.36*qe2;
   }else if(p.swing>0.02&&p.swingKind==="check"){ /* poke: extend from ready, retract */
     var q3=1-clamp(p.swing,0,1);
     var ext3=q3<.35?smooth01(q3/.35):1-smooth01((q3-.35)/.65);
@@ -6723,7 +6857,8 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     throat.y-=Math.sin(clamp(p.switchT/.34,0,1)*Math.PI)*u*.15;
   var vl=len(vx,vy)||1;vx/=vl;vy/=vl;
   /* cross-blend stick position+direction in body space */
-  var stRate=(p.swing>0.02||moveKind||gkKind||chargeC>0)?22:15;
+  var stRate=p.swingKind==="shot"&&p.swing>0.02?38:coil>0?26:
+    p.swingKind==="pass"&&p.swing>0.02?15:(p.swing>0.02||moveKind||gkKind)?22:15;
   var tOffX=(throat.x-x)/u,tOffY=(throat.y-ground)/u;
   if(!p._stick||Math.abs(tOffX-p._stick.x)>1.3){
     p._stick={x:tOffX,y:tOffY,vx:vx,vy:vy};
@@ -7442,28 +7577,46 @@ function goalHorn(){pushAudioLog("horn");if(!audioGate("horn",900,20))return;
       o.start(t);o.stop(t+1.3)});
   }catch(e){}}
 function uiTick(){beep(1180,.035)}
-function shotWhoosh(){if(!audioGate("whoosh",120,20))return;var ac=audioCtx();if(!ac)return;try{
-  var dur=.22;
-  var ns=ac.createBufferSource();ns.buffer=noiseBuffer(ac,dur);
-  var bp=ac.createBiquadFilter();bp.type="bandpass";bp.Q.value=1.1;
-  bp.frequency.setValueAtTime(500,ac.currentTime);
-  bp.frequency.exponentialRampToValueAtTime(2600,ac.currentTime+dur);
-  var gn=ac.createGain();gn.gain.value=.07;
+function shotWhoosh(sp,power){pushAudioLog("shot");if(!audioGate("whoosh",110,20))return;
+  var ac=audioCtx();if(!ac)return;try{
+  /* 射門聲三層：棍頭爆裂（高頻脆響）＋低頻悶響（力量）＋破風撕裂，
+     全部隨球速放大。傳球只有一層柔風聲，耳朵直接分得出來。 */
+  var k=clamp(((sp||32)-24)/16,.3,1),t0=ac.currentTime;
+  var ns=ac.createBufferSource();ns.buffer=noiseBuffer(ac,.30);
+  var bp=ac.createBiquadFilter();bp.type="bandpass";bp.Q.value=.9;
+  bp.frequency.setValueAtTime(420,t0);
+  bp.frequency.exponentialRampToValueAtTime(2600+1800*k,t0+.20);
+  var gn=ac.createGain();
+  gn.gain.setValueAtTime(0,t0);
+  gn.gain.linearRampToValueAtTime(.05+.09*k,t0+.03);
+  gn.gain.exponentialRampToValueAtTime(.0001,t0+.28);
   ns.connect(bp);bp.connect(gn);gn.connect(masterGain);ns.start();
+  var cr=ac.createBufferSource();cr.buffer=noiseBuffer(ac,.06);
+  var hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.value=1700;
+  var cg=ac.createGain();
+  cg.gain.setValueAtTime(.10+.12*k,t0);
+  cg.gain.exponentialRampToValueAtTime(.0001,t0+.055);
+  cr.connect(hp);hp.connect(cg);cg.connect(masterGain);cr.start();
+  var th=ac.createOscillator();th.type="sine";
+  th.frequency.setValueAtTime(150+50*k,t0);
+  th.frequency.exponentialRampToValueAtTime(52,t0+.17);
+  var tg=ac.createGain();
+  tg.gain.setValueAtTime(.06+.11*k,t0);
+  tg.gain.exponentialRampToValueAtTime(.0001,t0+.19);
+  th.connect(tg);tg.connect(masterGain);th.start(t0);th.stop(t0+.22);
 }catch(e){}}
 function passWhoosh(sp,dl){pushAudioLog("pass");if(!audioGate("pass",110,18))return;
   var ac=audioCtx();if(!ac)return;try{
-  /* 傳球風聲：球速越快、距離越長，掃頻越高、越響。寬視野下
-     速度感由聲音與拖尾承擔，鏡頭不用追球。 */
-  var k=clamp((sp-13)/13,0,1),dur=.16+.14*k;
+  /* 傳球風聲：柔、短、低——跟射門的爆裂完全不同族。 */
+  var k=clamp((sp-13)/10,0,1),dur=.13+.08*k;
   var ns=ac.createBufferSource();ns.buffer=noiseBuffer(ac,dur);
-  var bp=ac.createBiquadFilter();bp.type="bandpass";bp.Q.value=1.4;
-  bp.frequency.setValueAtTime(650+500*k,ac.currentTime);
-  bp.frequency.exponentialRampToValueAtTime(1500+1400*k,ac.currentTime+dur*.7);
-  bp.frequency.exponentialRampToValueAtTime(700,ac.currentTime+dur);
+  var bp=ac.createBiquadFilter();bp.type="bandpass";bp.Q.value=1.6;
+  bp.frequency.setValueAtTime(520+320*k,ac.currentTime);
+  bp.frequency.exponentialRampToValueAtTime(1050+650*k,ac.currentTime+dur*.7);
+  bp.frequency.exponentialRampToValueAtTime(620,ac.currentTime+dur);
   var gn=ac.createGain();var t0=ac.currentTime;
   gn.gain.setValueAtTime(0,t0);
-  gn.gain.linearRampToValueAtTime(.018+.045*k,t0+dur*.35);
+  gn.gain.linearRampToValueAtTime(.010+.026*k,t0+dur*.35);
   gn.gain.exponentialRampToValueAtTime(.0001,t0+dur);
   ns.connect(bp);bp.connect(gn);gn.connect(masterGain);ns.start();
 }catch(e){}}
@@ -7550,7 +7703,8 @@ function buildPad(container){
     el.addEventListener("pointerdown",function(e){e.preventDefault();
       el.setPointerCapture(e.pointerId);padState[key]=true;el.classList.add("held");
       bufferEdge("pad",key);
-      if(navigator.vibrate)navigator.vibrate(12)});
+      /* 按壓手感先區隔：射門按下是蓄力起手（重），傳球是輕點 */
+      if(navigator.vibrate)navigator.vibrate(key==="shoot"?20:key==="pass"?6:12)});
     function off(e){padState[key]=false;el.classList.remove("held");
       if(typeof sendInputNow==="function")sendInputNow(true)}
     el.addEventListener("pointerup",off);el.addEventListener("pointercancel",off);
@@ -9569,6 +9723,8 @@ function applySnapshot(m){
     q._gkKind=p.gkKind||"";q._gkDur=p.gkDur||.7;q._gkSide=p.gkSide||0;
     if(Math.abs((q._gkPh||0)-(p.gkPh||0))>.14||!p.gkKind)q._gkPh=p.gkPh||0;
     if(q.x===undefined||q._init!==1){q.x=p.x;q.y=p.y;q.face=p.face;q._init=1}});
+  guestReleaseFeedback(S.ball.state,S.ball.holder?S.ball.holder.team:-1,
+    m.ball.state,len(m.ball.vx||0,m.ball.vy||0));
   S.ball.state=m.ball.state;S.ball.age=m.ball.age||0;
   if(S.ball.x===undefined){S.ball.x=m.ball.x;S.ball.y=m.ball.y}
   S.ball.holder=m.ball.ht>=0?S.players.filter(function(p){return p.team===m.ball.ht&&p.idx===m.ball.hi})[0]:null;
@@ -9618,6 +9774,15 @@ function applySnapshot(m){
 }
 /* 30Hz compact state: same snap buffer + dynamic fields as applySnapshot,
    a fifth of the bytes, so serialization never queues behind itself. */
+function guestReleaseFeedback(prevState,prevHolderTeam,newState,spd){
+  /* 手機當控制器時：自己出手的瞬間在手機上震＋響，射門重、傳球輕。
+     主機端已由 doShoot/doPass 觸發，這裡只補 guest 自己的裝置。 */
+  if(isHost||mySlot<0||prevState!=="held"||prevHolderTeam!==mySlot)return;
+  if(newState==="shot"){buzz(spd>35?[28,26,52]:[20,22,38]);
+    if(typeof shotWhoosh==="function")shotWhoosh(spd,.62)}
+  else if(newState==="pass"){buzz(6);
+    if(typeof passWhoosh==="function")passWhoosh(spd,8)}
+}
 function applyFast(m){
   if(!S||!S.players||!m.p||!m.h)return;  /* roster identity from full snapshot */
   if(m.q!==undefined){
@@ -9656,6 +9821,9 @@ function applyFast(m){
     if(q.x===undefined||q._init!==1){q.x=pts[i].x;q.y=pts[i].y;
       q.face=pts[i].face;q._init=1}});
   var h=m.h;
+  guestReleaseFeedback(S.ball.state,S.ball.holder?S.ball.holder.team:-1,
+    ["held","pass","shot","loose"][h[12]]||"loose",
+    len(m.b[2]/100,m.b[3]/100));
   S.ball.age=m.b[4]/100;
   if(S.ball.x===undefined){S.ball.x=m.b[0]/100;S.ball.y=m.b[1]/100}
   S.ball.state=["held","pass","shot","loose"][h[12]]||"loose";
@@ -12844,7 +13012,9 @@ function frameInner(now){
     if(started&&!paused){
       var charging=G.players.some(function(pl){return pl.chargeT>0.12});
       if(G.slowmoT>0)G.slowmoT-=dt;
-      accum+=dt*(charging?.92:(G.slowmoT>0?.45:1))*(coachSlow?.35:1);
+      var hitStop=0;
+      if(G.hitStopT>0){G.hitStopT-=dt;hitStop=1} // 射門出手微頓幀（傳球無）
+      accum+=dt*(hitStop?.10:(charging?.92:(G.slowmoT>0?.45:1)))*(coachSlow?.35:1);
       var guard=0;
       while(accum>=SIM_STEP&&guard<4){
         capturePrev(G);
