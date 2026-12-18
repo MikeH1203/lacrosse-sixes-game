@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>袋棍球六人制遊戲</title>
@@ -2067,6 +2067,10 @@ body.forceLand #lobby .box{width:min(620px,calc(var(--vvh)*.96))}
 html,body,*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 #app,#stage,#miniStage,#padonly,#pad,#cv,#miniCv{touch-action:none}
+/* phone lock: page itself never pans/zooms/bounces; sheets scroll inside */
+html,body{touch-action:none;overscroll-behavior:none}
+.sheet,.tutBox,.coachSheet,.pauseSheet,.roomSheet,.betaScroll,.bcDrawer,.createBody,#tacQuick,#roomSpectators{touch-action:pan-y;overscroll-behavior:contain}
+#coachBar{touch-action:pan-x;overscroll-behavior:contain}
 img,canvas{-webkit-user-drag:none}
 
 /* ===== broadcast polish: HUD / pad / banner / sheets (sports-game grade) ===== */
@@ -2991,7 +2995,7 @@ body.forceLand .sheetHead h3{font-size:20px}
       <div><b>稽核通過（照 World Lacrosse Sixes）</b>：6v6（5＋守門員）；球場 70×36m、球門距中線 25m、門後 10m；crease 半徑 3m；球門 1.83×1.83m；4 節 × 8 分鐘、延長 3 分鐘＋黃金進球、進球 1 分；30 秒 shot clock；10 秒 clear 過中線；over-and-back 回場違例；守門員不越中線、crease 內持球 5 秒；進球後守門員快速重啟、不回中場；draw 僅每節／延長開始，男子貼地、女子空中背對背上揮；男女皆禁止身體衝撞；區域防守僅人數劣勢罰時；術語 cradle／scoop／clear／ride／check／dodge／pick／slide／switch／X／empty crease／GLE 中英對照。</div>
       <div><b>本次修正</b>：GLE 以下出手打中門柱／被守門員彈回不再重置 shot clock（有效射門才重置，進攻方搶回反彈球時鐘續走）；守門員帶球離開 crease 後 5 秒計時歸零、再入圈重新計；新增慢哨 Flag Down——危險抄截丟旗、進攻繼續，球權易主或進球後執行 30 秒罰時形成 man-up。</div>
       <div><b>戰術對照</b>：進攻用國家／職業 Sixes 常見系統——自由流動 cycling、雙人遊戲 two-man game、invert 反打、skip pass 打弱邊、X 牽動；防守人盯人＋slide／recover、掩護 switch／stay、ride 前場壓迫；區域僅罰時人數劣勢。</div>
-      <div><b>比例對照表（單一比例尺）</b>：球場 70×36m；球門 1.83×1.83m、距中線 25m（門後 10m）；crease 半徑 3m／直徑 6m，球門寬約圈直徑 30.5%，門柱遠在圈內；draw 圈半徑 5m；球員身高約 1.81m、裁判約 1.78m（長褲）；球棍男子 1.06m（100–110cm）、女子 1.02m（90–110cm）、守門員 1.28m；球徑 6.4cm；場地線寬約 10cm。主賽人物不相對場地放大，靠預設近距離 tracking 約 12.2–12.6m 視野（持球近景約 10.2m、全場戰術才看全場）保持動作清晰；僅球標記、光圈、標籤與 HUD 為可讀性放大（球標記約真實 2 倍），小遊戲透視壓縮深度但保持球門／crease／守門員相對寬度。</div>
+      <div><b>比例對照表（單一比例尺）</b>：球場 70×36m；球門 1.83×1.83m、距中線 25m（門後 10m）；crease 半徑 3m／直徑 6m，球門寬約圈直徑 30.5%，門柱遠在圈內；draw 圈半徑 5m；球員身高約 1.81m、裁判約 1.78m（長褲）；球棍男子 1.06m（100–110cm）、女子 1.02m（90–110cm）、守門員 1.28m；球徑 6.4cm；場地線寬約 10cm。主賽人物不相對場地放大，靠預設轉播 tracking 約 18.6–19.6m 視野（傳球依球速自動拉遠、持球近景約 13.6m、全場戰術才看全場）兼顧動作清晰與傳球預判；僅球標記、光圈、標籤與 HUD 為可讀性放大（球標記約真實 2 倍），小遊戲透視壓縮深度但保持球門／crease／守門員相對寬度。</div>
       <div><b>遊戲化簡化（標明非正式規則）</b>：計時器約 2 倍速（顯示照正式 4×8 分鐘、30 秒 shot clock）；一般犯規多以球權易主處理，罰時以 30 秒計；抄截／撲救機率判定；蓄力慢動作、體力條、指針射門為遊戲設定；換人滾動進行。</div>
     </div>
   </div>
@@ -3074,7 +3078,8 @@ body.forceLand .sheetHead h3{font-size:20px}
    line width ~0.10 · referee height ~1.78 in long trousers.
    Main match: eff = field px per metre exactly (no athlete inflation);
    players stay readable because the default tracking camera frames
-   ~12.2-12.6m (close view ~10.2m); full-field is opt-in only. */
+   ~18.6-19.6m, widening with pass speed (close view ~13.6m);
+   full-field is opt-in only. */
 var FIELD_L=70, FIELD_W=36;
 var GOAL_X=25, GOAL_W=1.83, GOAL_H=1.83;
 var GOAL_HALF=GOAL_W/2;
@@ -3195,7 +3200,7 @@ function setCamera(v,quiet){settings.camera=clamp(v,0,2);
     Array.prototype.forEach.call(el.children,function(c){
       c.classList.toggle("on",parseInt(c.dataset.v,10)===settings.camera)})});
   var b=$("btnCam");if(b)b.textContent="鏡頭："+CAM_NAMES[settings.camera];
-  if(!quiet)toast("鏡頭："+["全場戰術（看全場跑位）","轉播跟隨（跟球與攻防區）","持球近景（瞄準清楚、視野較窄）"][settings.camera])}
+  if(!quiet)toast("鏡頭："+["全場戰術（看全場跑位）","轉播跟隨（拉遠預判傳球，球與自己不跟丟）","持球近景（瞄準清楚、視野較窄）"][settings.camera])}
 var tutorialSeen=false,tutTimer=null,currentPadEl=null,joinCodeStr="",lastRemoteHint=null,lastHintKey="";
 function divLabel(){return settings.division==="women"?"女子賽":"男子賽"}
 function isWomen(){return settings.division==="women"}
@@ -5197,19 +5202,44 @@ function draw(g){
      Half-court tracking: focus pre-filtered, spring-damped position+zoom,
      continuous zoom bands (no threshold steps), closeups blend in/out. */
   var b=g.ball;
+  var ballSpd=len(fin(b.vx),fin(b.vy));
+  var inFlight=b.state==="pass"||b.state==="shot";
   var focus={x:fin(b.x),y:fin(b.y)};
-  if(b.state==="pass"&&b.target){ // anticipate the catch point, glide early
-    focus.x=b.x*.35+(b.target.x+(b.target.vx||0)*.35)*.65;
-    focus.y=b.y*.35+(b.target.y+(b.target.vy||0)*.35)*.65}
+  if(b.state==="pass"&&b.target){
+    /* 預判傳球：鏡頭先往接球點走（依剩餘飛行時間領先接球員），
+       球到時接球員已在畫面中央附近，不用追著球跑 */
+    var catchLead=clamp(len(b.target.x-b.x,b.target.y-b.y)/Math.max(ballSpd,8),.15,.55);
+    focus.x=b.x*.28+(b.target.x+fin(b.target.vx)*catchLead)*.72;
+    focus.y=b.y*.28+(b.target.y+fin(b.target.vy)*catchLead)*.72}
+  else if(inFlight||(b.state==="loose"&&ballSpd>7)){
+    /* 目標未知（舊版主機）也用球速領先，高速球不會衝出畫面 */
+    var leadT=b.state==="shot"?.30:.36;
+    focus.x=fin(b.x)+fin(b.vx)*leadT;
+    focus.y=fin(b.y)+fin(b.vy)*leadT}
   if(b.state==="held"&&b.holder){ // look-ahead: reserve space in attack direction
-    focus.x=fin(b.holder.x)+dirOf(b.holder.team)*2.9+fin(b.holder.vx)*.42;
-    focus.y=fin(b.holder.y)*.80+fin(b.holder.vy)*.36}
+    focus.x=fin(b.holder.x)+dirOf(b.holder.team)*3.6+fin(b.holder.vx)*.50;
+    focus.y=fin(b.holder.y)*.78+fin(b.holder.vy)*.40;
+    if(settings.camera===1&&g.players){
+      /* 預判下一傳：往最可能接球的空檔隊友偏 16%，傳出去之前
+         接球員就已入鏡，控制跟得上 */
+      var mate=null,mateScore=-1e9;
+      g.players.forEach(function(pl){
+        if(pl.team!==b.holder.team||pl===b.holder||pl.role==="gk")return;
+        var dd=len(pl.x-b.holder.x,pl.y-b.holder.y);
+        if(dd<3.5||dd>19)return;
+        var open=1e9;
+        g.players.forEach(function(op){if(op.team!==pl.team)
+          open=Math.min(open,len(op.x-pl.x,op.y-pl.y))});
+        var sc=open*1.6+dirOf(pl.team)*(pl.x-b.holder.x)*.55-dd*.22;
+        if(sc>mateScore){mateScore=sc;mate=pl}});
+      if(mate){focus.x=focus.x*.84+mate.x*.16;
+        focus.y=focus.y*.84+mate.y*.16}}}
   focus.x=clamp(fin(focus.x),-FIELD_L/2,FIELD_L/2);
   focus.y=clamp(fin(focus.y),-FIELD_W/2,FIELD_W/2);
   var myTeam=mySlot>=0?mySlot:0;
   var myActive=g.players?teamPlayers(g,myTeam)[g.activeIdx[myTeam]]:null;
   if(myActive&&settings.camera===2){focus.x=focus.x*.50+myActive.x*.50;focus.y=focus.y*.50+myActive.y*.50}
-  else if(myActive&&settings.camera===1){focus.x=focus.x*.86+myActive.x*.14;focus.y=focus.y*.86+myActive.y*.14}
+  else if(myActive&&settings.camera===1){focus.x=focus.x*.88+myActive.x*.12;focus.y=focus.y*.88+myActive.y*.12}
   var holder=b.state==="held"?b.holder:null;
   var smallScr=(cv.clientWidth||W)<900;
   /* 全場戰術＝完整 fit：zoom 恆為 1，70×36m 全場＋邊框一次看完，
@@ -5217,88 +5247,103 @@ function draw(g){
      紅隊在右，P2 也不翻轉，搖桿方向與畫面永遠一致。 */
   var zoom=1;
   if(settings.camera===0)focus={x:0,y:0};
-  camWideW=damp(camWideW,(b.state==="pass"||b.state==="shot")?1:0,5,dtF);
+  camWideW=damp(camWideW,inFlight?1:0,inFlight?10:2.0,dtF); // 拉遠快、推回慢
   var camViewW=null;
   if(settings.camera===1){
-    /* CLOSE tracking default (~12.2m phone / ~12.6m desktop across):
-       a 1.86m player is ~30% of a landscape phone's height, so cradle,
-       grip slides, checks and shot wind-up are actually readable.
-       True scale kept - the camera moved, the players did not grow.
-       Widening is earned by real sprint speed only: transitionT alone
-       (set for seconds on every possession change) must NOT widen, or
-       the effective view sits ~22m and the close-up never happens. */
-    var viewW=smallScr?12.2:12.6;
+    /* 轉播鏡頭拉遠（~18.6m 手機 / ~19.6m 桌面）：傳球 14-26m/s，
+       舊 12m 視野球半秒就衝出畫面、控制跟不上。拉遠後傳球線、
+       接球員與協防同框，球員仍約佔手機橫向高度 1/5 可讀。
+       傳/射越快、傳球距離越長再自動拉遠；進攻三區只小幅收。 */
+    var viewW=smallScr?18.6:19.6;
     var hSpeed=holder?len(holder.vx||0,holder.vy||0):0;
-    viewW+=2.3*clamp((hSpeed-4.6)/3.4,0,1)*clamp((g.transitionT||0)/1.2,0,1); // true fast break
-    viewW+=0.8*camWideW;                           // pass/shot in flight: breathe out a little
-    viewW-=1.1*smooth01((Math.abs(b.x)-15)/6);      // attacking third: tighten
-    if(holder)viewW-=0.9*smooth01((Math.abs(holder.x)-20)/5); // crease battle
-    viewW=clamp(viewW,10.2,15.4);
+    viewW+=3.2*clamp((hSpeed-4.6)/3.4,0,1)*clamp((g.transitionT||0)/1.2,0,1); // true fast break
+    viewW+=camWideW*(2.4+3.2*clamp((ballSpd-12)/14,0,1)); // 球速越快拉越遠
+    if(b.state==="pass"&&b.target)                 // 長傳同框：球＋接球點
+      viewW=Math.max(viewW,Math.min(len(b.target.x-b.x,b.target.y-b.y)+7.5,27.5));
+    if(myActive&&myActive.role!=="gk")             // 自己離球遠時同框
+      viewW=Math.max(viewW,Math.min(len(myActive.x-b.x,myActive.y-b.y)*.85+6.5,24));
+    viewW-=.7*smooth01((Math.abs(b.x)-15)/6);      // attacking third: tighten a little
+    if(holder)viewW-=.6*smooth01((Math.abs(holder.x)-20)/5); // crease battle
+    viewW=clamp(viewW,16.4,27.5);
     camViewW=viewW;
     zoom=clamp((W/viewW)/scale,1.05,7.5);
   }
-  if(settings.camera===2){camViewW=10.2;zoom=clamp((W/10.2)/scale,1.8,8.5)}
+  if(settings.camera===2){camViewW=13.6;zoom=clamp((W/13.6)/scale,1.4,8.5)}
   if(g.introT>0&&settings.camera>0){var ip=clamp(1-g.introT/(g.introDur||6),0,1);
     /* Both lines start either side of centre: begin wide enough to see
        the entrance, then push to the draw. No empty-grass opening. */
-    camViewW=23.5-10.2*smooth01(ip);
+    camViewW=26-7.2*smooth01(ip);
     zoom=clamp((W/camViewW)/scale,1,7.5);
     focus={x:0,y:0}}
-  if(g.endT>0&&settings.camera>0){camViewW=19;zoom=clamp((W/19)/scale,1.6,7.5);focus={x:0,y:0}}
+  if(g.endT>0&&settings.camera>0){camViewW=22;zoom=clamp((W/22)/scale,1.3,7.5);focus={x:0,y:0}}
   closeW=damp(closeW,(closeup.t>0&&settings.camera>0)?1:0,5.5,dtF);
   if(closeW>.01){
     focus.x=focus.x+(closeup.x-focus.x)*closeW;
     focus.y=focus.y+(closeup.y-focus.y)*closeW;
     var rawZ=closeup.z/1.55;                       // trigger strength 2.15-2.65
-    var closeViewW=clamp(24-rawZ*5.5,9.2,12.2);
+    var closeViewW=clamp(30.5-rawZ*6.2,13.8,17.6); // 特寫也拉遠，不跟丟
     var closeZoom=clamp((W/closeViewW)/scale,zoom,8.5);
     zoom=zoom+(closeZoom-zoom)*closeW;
   }
   if(!camInit){camX=focusSX=focus.x;camY=focusSY=focus.y;camZ=zoom;
     camVX=camVY=camVZ=0;camInit=true}
-  focusSX=damp(focusSX,focus.x,9,dtF);            // pre-filter possession flips
-  focusSY=damp(focusSY,focus.y,9,dtF);
+  var focusRate=inFlight?17:10.5;                 // 飛行中少遲滯，鏡頭跟得上球
+  focusSX=damp(focusSX,focus.x,focusRate,dtF);    // pre-filter possession flips
+  focusSY=damp(focusSY,focus.y,focusRate,dtF);
   var deadX=focusSX-camX,deadY=focusSY-camY,deadD=len(deadX,deadY);
   var txF=focusSX,tyF=focusSY;
   if(deadD<.18){txF=camX+deadX*.3;tyF=camY+deadY*.3} // soft deadzone: no micro-jitter
-  var camSmooth=settings.camera===0?.5:settings.camera===2?.18:.22;
-  var sdX=smoothDamp(camX,txF,camVX,camSmooth,dtF,34);camX=sdX.value;camVX=sdX.vel;
-  var sdY=smoothDamp(camY,tyF,camVY,camSmooth,dtF,34);camY=sdY.value;camVY=sdY.vel;
-  var sdZ=smoothDamp(camZ,zoom,camVZ,.38,dtF,4.5);camZ=sdZ.value;camVZ=sdZ.vel;
+  var camSmooth=settings.camera===0?.5:settings.camera===2?.17:inFlight?.13:.20;
+  var camMaxSpd=inFlight?54:42;
+  var sdX=smoothDamp(camX,txF,camVX,camSmooth,dtF,camMaxSpd);camX=sdX.value;camVX=sdX.vel;
+  var sdY=smoothDamp(camY,tyF,camVY,camSmooth,dtF,camMaxSpd);camY=sdY.value;camVY=sdY.vel;
+  /* 拉遠（zoom 變小）要快、推近要慢：先保證不跟丟，再慢慢收 */
+  var sdZ=smoothDamp(camZ,zoom,camVZ,zoom<camZ?.16:.48,dtF,6.5);camZ=sdZ.value;camVZ=sdZ.vel;
   var halfWm=W/(2*scale*camZ),halfHm=H/(2*scale*camZ);
   window.__cam={mode:settings.camera,viewWm:+(2*halfWm).toFixed(2),
+    targetViewW:camViewW?+camViewW.toFixed(1):null,ballSpd:+ballSpd.toFixed(1),
     pxPerMetre:+(scale*camZ).toFixed(1),
     playerPx:Math.round(1.86*scale*camZ),canvas:[W,H]};
-  if(deadD>Math.max(halfWm,halfHm)*1.25&&g.introT<=0){
-    camX=focusSX=focus.x;camY=focusSY=focus.y;camVX=camVY=0} // broadcast cut, players never lost
+  if(deadD>Math.max(halfWm,halfHm)*1.6&&g.introT<=0){
+    /* 跟丟自動找回：距離過大直接切到焦點並同步縮放，不慢慢追 */
+    camX=focusSX=focus.x;camY=focusSY=focus.y;camVX=camVY=0;
+    camZ=zoom;camVZ=0;
+    halfWm=W/(2*scale*camZ);halfHm=H/(2*scale*camZ)}
   var cx=halfWm>=FIELD_L/2+2.4?0:clamp(camX,-FIELD_L/2+halfWm-2.4,FIELD_L/2-halfWm+2.4);
   var cy=halfHm>=FIELD_W/2+2.4?0:clamp(camY,-FIELD_W/2+halfHm-2.4,FIELD_W/2-halfHm+2.4);
   if(settings.camera>0&&started){
     /* 跟隨不丟（硬保證）：球與自己操控的人永遠留在畫面內縮 1.1m 內，
        衝刺快攻、傳球落點、切換選手都不會把人甩出畫面。 */
     var keepPts=[{x:b.x,y:b.y}];
-    if(myActive&&myActive.role!=="gk")keepPts.push(myActive);
+    if(b.state==="pass"&&b.target)keepPts.push(b.target);   // 接球員同框
+    else if(inFlight)keepPts.push({x:b.x+fin(b.vx)*.4,y:b.y+fin(b.vy)*.4});
+    if(myActive&&myActive.role!=="gk"&&keepPts.indexOf(myActive)<0)
+      keepPts.push(myActive);
     if(keepPts.length>1){
-      /* 球與自己相距超過視野：暫時拉遠同框，靠近後自動推回 */
-      var spanX=Math.abs(keepPts[0].x-keepPts[1].x)+2.2;
-      var spanY=Math.abs(keepPts[0].y-keepPts[1].y)+2.2;
+      /* 球／接球員／自己相距超過視野：立刻拉遠同框，靠近後自動推回 */
+      var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+      keepPts.forEach(function(pt){
+        minX=Math.min(minX,pt.x);maxX=Math.max(maxX,pt.x);
+        minY=Math.min(minY,pt.y);maxY=Math.max(maxY,pt.y)});
+      var spanX=(maxX-minX)+3.6,spanY=(maxY-minY)+3.6;
       var fitF=Math.min(1,(2*halfWm)/spanX,(2*halfHm)/spanY);
       if(fitF<1){
         camZ=Math.max(.5,camZ*fitF);
         halfWm=W/(2*scale*camZ);halfHm=H/(2*scale*camZ);
         window.__cam.viewWm=+(2*halfWm).toFixed(2);
-        cx=(keepPts[0].x+keepPts[1].x)/2;
-        cy=(keepPts[0].y+keepPts[1].y)/2;
+        cx=(minX+maxX)/2;cy=(minY+maxY)/2;
       }
     }
     keepPts.forEach(function(pt){
-      var ix=Math.max(1.1,halfWm-1.1),iy=Math.max(1.1,halfHm-1.1);
+      var ix=Math.max(1.2,halfWm-1.8),iy=Math.max(1.2,halfHm-1.8);
       if(pt.x<cx-ix)cx=pt.x+ix;else if(pt.x>cx+ix)cx=pt.x-ix;
       if(pt.y<cy-iy)cy=pt.y+iy;else if(pt.y>cy+iy)cy=pt.y-iy;
     });
-    cx=halfWm>=FIELD_L/2+2.4?0:clamp(cx,-FIELD_L/2+halfWm-2.4,FIELD_L/2-halfWm+2.4);
-    cy=halfHm>=FIELD_W/2+2.4?0:clamp(cy,-FIELD_W/2+halfHm-2.4,FIELD_W/2-halfHm+2.4);
+    /* 跟丟自動找回：keep 保證最後執行，不被場地邊界 clamp 推回去，
+       寧可多看一點場外草地，也不能把球／人甩出畫面 */
     camX=cx;camY=cy;
+    window.__cam.keepOk=keepPts.every(function(pt){
+      return Math.abs(pt.x-cx)<=halfWm+.01&&Math.abs(pt.y-cy)<=halfHm+.01});
   }
   window.__cam.cx=+cx.toFixed(2);window.__cam.cy=+cy.toFixed(2);
   window.__cam.fullFit=settings.camera===0&&Math.abs(camZ-1)<.02;
@@ -7398,7 +7443,8 @@ function snapshotFast(g){
        qi(g.clearTimer,10),qi(g.cradleT,100),qi(g.freeze,100),
        g.ball.state==="held"?0:g.ball.state==="pass"?1:g.ball.state==="shot"?2:3,
        g.ball.holder?g.ball.holder.team:-1,g.ball.holder?g.ball.holder.idx:-1,
-       qi(g.bannerT,10)]};
+       qi(g.bannerT,10),
+       g.ball.target?g.ball.target.team:-1,g.ball.target?g.ball.target.idx:-1]};
 }
 function snapshot(g){
   return{type:"state",q:++netSeq,
@@ -7410,7 +7456,8 @@ function snapshot(g){
       gkKind:p.gkAct?p.gkAct.kind:"",gkPh:p.gkAct?clamp(p.gkAct.t/p.gkAct.dur,0,1):0,
       gkDur:p.gkAct?p.gkAct.dur:.7,gkSide:p.gkAct?p.gkAct.side:0}}),
     ball:{x:g.ball.x,y:g.ball.y,vx:g.ball.vx,vy:g.ball.vy,age:g.ball.age||0,state:g.ball.state,
-      ht:g.ball.holder?g.ball.holder.team:-1,hi:g.ball.holder?g.ball.holder.idx:-1},
+      ht:g.ball.holder?g.ball.holder.team:-1,hi:g.ball.holder?g.ball.holder.idx:-1,
+      tt:g.ball.target?g.ball.target.team:-1,ti:g.ball.target?g.ball.target.idx:-1},
     score:g.score,quarter:g.quarter,clock:g.clock,shotClock:g.shotClock,
     possTeam:g.possTeam,clearTimer:g.clearTimer,banner:g.banner,bannerSub:g.bannerSub,
     bannerT:g.bannerT,activeIdx:g.activeIdx,over:g.over,ot:g.ot,golden:g.golden,
@@ -9321,6 +9368,8 @@ function applySnapshot(m){
   S.ball.state=m.ball.state;S.ball.age=m.ball.age||0;
   if(S.ball.x===undefined){S.ball.x=m.ball.x;S.ball.y=m.ball.y}
   S.ball.holder=m.ball.ht>=0?S.players.filter(function(p){return p.team===m.ball.ht&&p.idx===m.ball.hi})[0]:null;
+  S.ball.target=m.ball.tt>=0?S.players.filter(function(p){return p.team===m.ball.tt&&p.idx===m.ball.ti})[0]:null;
+  S.ball.vx=m.ball.vx||0;S.ball.vy=m.ball.vy||0;
   if(m.score[0]!==lastScore[0]||m.score[1]!==lastScore[1]){
     spawnConfetti(m.score[0]!==lastScore[0]?0:1);lastScore=m.score.slice()}
   S.score=m.score;S.quarter=m.quarter;S.clock=m.clock;S.shotClock=m.shotClock;
@@ -9408,6 +9457,9 @@ function applyFast(m){
   S.ball.state=["held","pass","shot","loose"][h[12]]||"loose";
   S.ball.holder=h[13]>=0?S.players.filter(function(pl){
     return pl.team===h[13]&&pl.idx===h[14]})[0]:null;
+  S.ball.target=h[16]>=0?S.players.filter(function(pl){
+    return pl.team===h[16]&&pl.idx===h[17]})[0]:null;
+  S.ball.vx=m.b[2]/100;S.ball.vy=m.b[3]/100;
   if(h[0]!==lastScore[0]||h[1]!==lastScore[1]){
     spawnConfetti(h[0]!==lastScore[0]?0:1);lastScore=[h[0],h[1]]}
   S.score=[h[0],h[1]];S.quarter=h[2];S.clock=h[3]/10;S.shotClock=h[4]/10;
@@ -9602,12 +9654,62 @@ function setPad(on,label){
   if(padWhoEl&&label)padWhoEl.textContent=label;
   refreshInputChrome();
 }
-function tryFullscreen(){try{
-  var p=document.documentElement.requestFullscreen&&
-    document.documentElement.requestFullscreen();
-  if(p&&p.then)p.then(lockLandscape).catch(function(){});
-  lockLandscape();
+var fsLockT=0,wakeLockRef=null;
+function keepAwake(){try{
+  if(navigator.wakeLock&&!wakeLockRef)
+    navigator.wakeLock.request("screen").then(function(w){
+      wakeLockRef=w;
+      w.addEventListener("release",function(){wakeLockRef=null});
+    }).catch(function(){});
 }catch(e){}}
+function tryFullscreen(){try{
+  fsLockT=performance.now();
+  var el=document.documentElement;
+  var req=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(req&&!document.fullscreenElement&&!document.webkitFullscreenElement){
+    var p;
+    try{p=req.call(el,{navigationUI:"hide"})}catch(e){p=req.call(el)}
+    if(p&&p.then)p.then(lockLandscape).catch(function(){});
+  }
+  lockLandscape();keepAwake();
+}catch(e){}}
+/* ===== 手機鎖定：全螢幕固定，防縮放／捲動／雙擊跑位 =====
+   iPhone Safari 沒有 element fullscreen，靠 fixed 版面＋手勢封鎖
+   把畫面釘死；Android 進真全螢幕＋橫向鎖，比賽中被滑出時
+   下一次點按自動鎖回。捲動只允許在真正的 sheet 內部。 */
+var SCROLL_OK=".sheet,.tutBox,.coachSheet,.pauseSheet,.roomSheet,"+
+  ".betaScroll,.bcDrawer,.createBody,#tacQuick,#roomSpectators,"+
+  "#coachBar,input,textarea,select";
+function recenterViewport(){try{
+  if(window.scrollX||window.scrollY)window.scrollTo(0,0);
+  if(document.documentElement.scrollTop)document.documentElement.scrollTop=0;
+  if(document.body&&document.body.scrollTop)document.body.scrollTop=0;
+}catch(e){}}
+["gesturestart","gesturechange","gestureend"].forEach(function(ev){
+  document.addEventListener(ev,function(e){e.preventDefault()},
+    {passive:false})});                       // iOS 雙指縮放
+document.addEventListener("touchmove",function(e){
+  if(e.touches&&e.touches.length>1){e.preventDefault();return} // 雙指
+  if(!e.target.closest||!e.target.closest(SCROLL_OK))
+    e.preventDefault();                        // 拖曳捲動／下拉重新整理
+},{passive:false});
+document.addEventListener("dblclick",function(e){e.preventDefault()});
+document.addEventListener("wheel",function(e){
+  if(e.ctrlKey)e.preventDefault()},{passive:false}); // 觸控板捏合縮放
+document.addEventListener("pointerdown",function(e){
+  recenterViewport();
+  if(!document.body.classList.contains("ingame"))return;
+  if(e.target.closest&&e.target.closest("input,textarea,select"))return;
+  if(typeof isTouchPhone==="function"&&isTouchPhone()&&
+     !document.fullscreenElement&&!document.webkitFullscreenElement&&
+     performance.now()-fsLockT>1500)tryFullscreen(); // 被滑出→點按鎖回
+},true);
+["fullscreenchange","webkitfullscreenchange"].forEach(function(ev){
+  document.addEventListener(ev,function(){
+    recenterViewport();refreshOrientationSoon()})});
+document.addEventListener("visibilitychange",function(){
+  if(!document.hidden){recenterViewport();
+    if(document.body.classList.contains("ingame"))keepAwake()}});
 function lockLandscape(){try{
   if(screen.orientation&&screen.orientation.lock)
     screen.orientation.lock("landscape").catch(function(){});
@@ -9698,6 +9800,7 @@ function setForceLand(on,flip){
   },ms)});
 }
 function refreshOrientation(){
+  recenterViewport();               // 視窗被拖偏立刻拉回原點
   var sizeChanged=syncViewportSize();
   var land=viewportLandscape();
   var ingame=document.body.classList.contains("ingame");
