@@ -1929,6 +1929,45 @@ body.forceLand .bcName{font-size:27px}
   .bcLeave{font-size:13px;padding:0 11px}
   .bcStart{font-size:16px}
 }
+
+/* ===== create room steps: 1 create -> 2 settings -> 3 QR + room code ===== */
+.stepRail{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stepRail .stp{display:inline-flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:999px;
+  background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--muted);
+  font-weight:900;font-size:13.5px;letter-spacing:.05em;white-space:nowrap}
+.stepRail .stp i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;
+  font-family:var(--cond);font-size:15px;background:rgba(255,255,255,.12);color:#dbe7f4}
+.stepRail .stp.done{color:#86efac;border-color:rgba(74,222,128,.5)}
+.stepRail .stp.done i{background:#16a34a;color:#fff}
+.stepRail .stp.on{background:rgba(255,201,77,.16);border-color:var(--gold);color:#ffe1a1}
+.stepRail .stp.on i{background:var(--gold);color:#241a02}
+.stepRail .arr{color:var(--muted);font-weight:900}
+.bcSteps{flex:0 0 auto}
+@media(orientation:portrait) and (max-width:900px){.bcSteps{display:none}}
+#createOverlay{z-index:46}
+.createSheet{width:min(880px,97vw);max-height:97dvh;display:flex;flex-direction:column;overflow:hidden;
+  padding:clamp(16px,2.6vh,26px) clamp(16px,3vw,30px) 0}
+.createHead{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.createHead h3{margin:0;font-size:clamp(24px,3.6vw,34px);font-weight:900;letter-spacing:.06em;line-height:1.1}
+.createHead .sub{margin-top:4px;color:var(--muted);font-weight:700;font-size:13.5px;line-height:1.5}
+.createHead .stepRail{margin-left:auto;padding-top:4px}
+.createBody{overflow:auto;min-height:0;margin-top:12px;padding-right:2px}
+.createGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px 26px;align-items:start}
+@media(max-width:700px){.createGrid{grid-template-columns:1fr}}
+.createSheet .roomField{margin:9px 0}
+.createSheet .roomSeg button{min-height:44px;padding:0 16px;font-size:14.5px}
+.createFoot{flex:0 0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:14px 0 calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  border-top:1px solid var(--line);margin-top:10px}
+.createSummary{flex:1;min-width:200px;color:#c9d8ea;font-weight:800;font-size:13.5px;line-height:1.55}
+.createSummary b{color:#ffe1a1}
+.crCancel{min-height:58px;padding:0 24px;border-radius:14px;font-weight:900;font-size:16px;
+  background:rgba(5,13,24,.7);border:1px solid rgba(255,255,255,.35);color:#fff}
+.crGenerate{flex:0 1 380px;min-height:62px;padding:0 30px;font-weight:900;font-size:clamp(17px,2.4vw,22px);
+  letter-spacing:.06em;color:#241a02;background:linear-gradient(160deg,#ffd968,#f59e0b);
+  clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%)}
+.crGenerate:active{filter:brightness(1.12)}
+@media(max-width:700px){.crGenerate{flex:1 1 100%;order:-1}.createSummary{flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -2258,12 +2297,75 @@ body.forceLand .bcName{font-size:27px}
   <button id="landFlip" aria-label="翻轉橫向方向">上下顛倒？翻轉</button>
 </div>
 
+<!-- ===== CREATE ROOM steps: 1 create -> 2 settings -> 3 generate QR + code ===== -->
+<div class="overlay" id="createOverlay" role="dialog" aria-label="創建房間設定">
+  <div class="sheet createSheet">
+    <header class="createHead">
+      <div>
+        <h3>創建房間</h3>
+        <div class="sub">先完成設定，按下產生後才會出現 QR code 與房間碼。</div>
+      </div>
+      <div class="stepRail" aria-label="創建房間步驟">
+        <span class="stp done"><i>1</i>創建房間</span><span class="arr">→</span>
+        <span class="stp on"><i>2</i>設定</span><span class="arr">→</span>
+        <span class="stp"><i>3</i>產生 QR／房間碼</span>
+      </div>
+    </header>
+    <div class="createBody">
+      <div class="createGrid">
+        <div>
+          <div class="roomField"><label for="crName">房名</label>
+            <input id="crName" maxlength="20" placeholder="例：週五六人制練習"></div>
+          <div class="roomField"><label for="crHostName">你的名字（房主）</label>
+            <input id="crHostName" maxlength="12" placeholder="例：小明"></div>
+          <div class="roomField"><label>公開／私人</label>
+            <div class="roomSeg" id="crVisibility">
+              <button data-v="public">公開房間</button><button data-v="private">私人房間</button>
+            </div><div class="roomNote">公開：有房間碼即可加入。私人：手輸房間碼還要密碼；掃 QR 免輸入直接加入。</div></div>
+          <div class="roomField" id="crPasswordRow"><label for="crPassword">私人房間密碼</label>
+            <input id="crPassword" inputmode="numeric" maxlength="8" placeholder="4–8 位數字"></div>
+          <div class="roomField"><label>賽別</label>
+            <div class="roomSeg" id="crDivision">
+              <button data-v="men">男子賽</button><button data-v="women">女子賽</button>
+            </div></div>
+        </div>
+        <div>
+          <div class="roomField"><label>模式</label>
+            <div class="roomSeg" id="crMode">
+              <button data-v="phone2">玩家 vs 玩家</button>
+              <button data-v="host1">大螢幕手柄 1 人</button>
+              <button data-v="host2">大螢幕手柄 2 人</button>
+            </div></div>
+          <div class="roomField"><label>P1 隊色</label><div class="roomSeg" id="crKit0"></div></div>
+          <div class="roomField"><label>P2 隊色</label><div class="roomSeg" id="crKit1"></div></div>
+          <div class="roomField"><label>難度／隊友強度</label>
+            <div class="roomSeg" id="crDiff">
+              <button data-v="0">入門</button><button data-v="1">一般</button>
+              <button data-v="2">進階</button><button data-v="3">職業</button>
+            </div></div>
+          <p class="roomNote">進大廳後房主仍可隨時改這些設定，即時同步給全房；QR 與房間碼不會變，已掃碼的人不用重掃。</p>
+        </div>
+      </div>
+    </div>
+    <footer class="createFoot">
+      <div class="createSummary" id="crSummary"></div>
+      <button class="crCancel" id="crCancel">取消</button>
+      <button class="crGenerate" id="crGenerate">產生 QR code 與房間碼 →</button>
+    </footer>
+  </div>
+</div>
+
 <!-- ===== ROOM lobby: broadcast one-page, one connection for main / PK / coach ===== -->
 <div class="overlay" id="roomOverlay" role="dialog" aria-label="房間大廳">
   <div class="bc" id="roomBc">
     <header class="bcTop">
       <div class="bcLive"><i></i>ROOM LOBBY</div>
       <div class="bcTitleWrap"><h3 id="roomTitle">房間大廳</h3><span id="roomStatus">建立中…</span></div>
+      <div class="stepRail bcSteps" aria-label="創建房間步驟">
+        <span class="stp done"><i>1</i>創建房間</span><span class="arr">→</span>
+        <span class="stp done"><i>2</i>設定</span><span class="arr">→</span>
+        <span class="stp on"><i>3</i>QR／房間碼</span>
+      </div>
       <button class="iconBtn bcClose" id="roomClose" aria-label="關閉房間大廳">✕</button>
     </header>
     <main class="bcMain">
@@ -2306,7 +2408,7 @@ body.forceLand .bcName{font-size:27px}
       <div class="roomField"><label>公開／私人</label>
         <div class="roomSeg" id="roomVisibility">
           <button data-v="public">公開房間</button><button data-v="private">私人房間</button>
-        </div><div class="roomNote">公開：有房間碼即可加入。私人：還要密碼；QR／邀請連結會內含密碼。</div></div>
+        </div><div class="roomNote">公開：有房間碼即可加入。私人：手輸房間碼還要密碼；掃 QR 免輸入直接加入。</div></div>
       <div class="roomField" id="roomPasswordRow"><label for="roomPassword">私人房間密碼</label>
         <input id="roomPassword" inputmode="numeric" maxlength="8" placeholder="4–8 位數字"></div>
       <div class="roomField"><label>模式</label>
@@ -2314,7 +2416,7 @@ body.forceLand .bcName{font-size:27px}
           <button data-v="phone2">玩家 vs 玩家</button>
           <button data-v="host1">大螢幕手柄 1 人</button>
           <button data-v="host2">大螢幕手柄 2 人</button>
-        </div></div>
+        </div><div class="roomNote">玩家 vs 玩家：房主 P1、客人 P2。大螢幕 1 人：手機 P1 手柄、對手 CPU，只等 P1 READY。大螢幕 2 人：手機 P1／P2 手柄。換模式席位自動搬移，房間碼不變。</div></div>
       <div class="roomField"><label>賽別</label>
         <div class="roomSeg" id="roomDivision">
           <button data-v="men">男子賽</button><button data-v="women">女子賽</button>
@@ -6480,7 +6582,7 @@ var net={peer:null,code:"",conns:{},spectators:[],hostConn:null,view:"",token:Ma
   ready:{0:false,1:false},reserved:{},kicked:{},joinName:"",joinPassword:"",intentionalLeave:false,denied:false};
 var roomState={active:false,code:"",name:"六人制練習房",visibility:"public",password:"",
   mode:"phone2",division:null,kits:[0,1],diff:1,teamDiff:[1,1],hostSlot:0,guestSlot:0,
-  activity:"lobby",started:false,seats:[],spectators:[],yourSlot:-1,yourView:"",hostName:"房主"};
+  activity:"lobby",started:false,seats:[],spectators:[],yourSlot:-1,yourView:"",hostName:"房主",invite:null};
 function refreshHumanSlots(){humanSlots=[0,1].filter(function(i){return control[i]!=="ai"})}
 function peerAvailable(){return typeof Peer!=="undefined"}
 function makeCode(){var c="";
@@ -6602,6 +6704,7 @@ function relayRound(k,v){
   return typeof v==="number"?Math.round(v*1000)/1000:v}
 function helloMsg(){return{type:"hello",view:net.view,token:net.token,
   slot:net.wantSlot,name:net.joinName,password:net.joinPassword,
+  invite:net.joinInvite||"",
   ready:mySlot>=0?!!net.ready[mySlot]:false}}
 /* host side */
 function makeHostRelayConn(token,client){
@@ -6857,7 +6960,9 @@ function hostRoom(keepCode,prewarm){
       destroyHostPeer();net.code="";net.hosting=wasHosting;
       hostRoom(false,prewarm);
       if(wasHosting&&roomState.active){
-        roomState.code=net.code;broadcastRoom()}
+        roomState.code=net.code;
+        if(roomState.invite)roomState.invite.code=net.code;
+        broadcastRoom()}
       return}
     if(!prewarm)$("lobbymsg").textContent="直連服務異常（"+(err&&err.type||"")+"），中繼通道仍可掃 QR 加入。";
   });
@@ -6880,13 +6985,13 @@ function hostRoom(keepCode,prewarm){
 function wantedSlots(){
   var m=roomState.active?roomState.mode:mode;
   if(m==="phone2")return[1-(roomState.active?roomState.hostSlot:0)];
-  if(m==="host1")return[roomState.active?roomState.guestSlot:0];
+  if(m==="host1")return[0]; /* big-screen 1P: phone is always P1 pad, CPU is P2 */
   if(m==="host2")return[0,1];
   return[];
 }
 function roomRequiredSlots(){
   if(!roomState.active)return wantedSlots();
-  if(roomState.mode==="host1")return[roomState.guestSlot];
+  if(roomState.mode==="host1")return[0]; /* only P1 must join + READY; never wait for P2 */
   return[0,1];
 }
 function hostOnData(conn,msg){
@@ -6898,7 +7003,9 @@ function hostOnData(conn,msg){
       try{conn.send({type:"denied",reason:"kicked",text:"你已被房主移出這個房間。"})}catch(e){}
       setTimeout(function(){try{conn.close()}catch(e){}},250);return;
     }
-    if(roomState.visibility==="private"&&String(msg.password||"")!==String(roomState.password||"")){
+    if(roomState.visibility==="private"&&
+        !(roomState.invite&&msg.invite&&msg.invite===roomState.invite.token)&&
+        String(msg.password||"")!==String(roomState.password||"")){
       try{conn.send({type:"denied",reason:"password",text:"私人房間密碼不正確，請向房主確認。"})}catch(e){}
       setTimeout(function(){try{conn.close()}catch(e){}},250);return;
     }
@@ -7131,7 +7238,6 @@ function ensureRoomState(m){
     roomState.activity="lobby";roomState.started=false;
     if(!roomState.password)roomState.password=String(1000+Math.floor(Math.random()*9000));
   }
-  if(m&&isHost&&(m==="host1"||m==="host2"||m==="phone2"))roomState.mode=m;
   roomState.code=net.code||roomState.code;
   return roomState;
 }
@@ -7148,7 +7254,7 @@ function roomSeatInfo(slot){
     return{slot:slot,name:roomState.hostName||"房主",role:"房主",kit:kit,connected:true,
       ready:!!net.ready[slot],view:"field",host:true};
   }
-  if(roomState.mode==="host1"&&slot!==roomState.guestSlot){
+  if(roomState.mode==="host1"&&slot===1){
     return{slot:slot,name:"電腦",role:"CPU",kit:kit,connected:true,ready:true,view:"cpu",cpu:true};
   }
   var c=net.conns[slot],r=net.reserved[slot];
@@ -7172,10 +7278,11 @@ function serializeRoom(yourSlot,yourView){
     specs=roomState.spectators||[];
   }
   return{active:true,code:roomState.code||net.code,name:roomState.name,
-    visibility:roomState.visibility,password:roomState.password,mode:roomState.mode,
+    visibility:roomState.visibility,password:"",mode:roomState.mode,
     division:roomState.division,kits:roomState.kits.slice(),diff:roomState.diff,
     teamDiff:roomState.teamDiff.slice(),hostSlot:roomState.hostSlot,guestSlot:roomState.guestSlot,
     activity:roomState.activity,started:roomState.started,seats:seats,spectators:specs,
+    invite:roomState.invite?{code:roomState.invite.code,targets:roomState.invite.targets}:null,
     yourSlot:yourSlot===undefined?mySlot:yourSlot,
     yourView:yourView===undefined?net.view:yourView,hostName:roomState.hostName};
 }
@@ -7214,8 +7321,10 @@ function broadcastRoom(extra){
 }
 function roomInviteUrl(role,slot){
   var base=(typeof PAGES_URL!=="undefined")?PAGES_URL:"https://mikeh1203.github.io/lacrosse-sixes-game/";
-  var url=base+"?room="+(roomState.code||net.code)+"&role="+role+"&slot="+slot;
-  if(roomState.visibility==="private"&&roomState.password)
+  var inv=roomState.invite;
+  var url=base+"?room="+((inv&&inv.code)||roomState.code||net.code)+"&role="+role+"&slot="+slot;
+  if(inv&&inv.token)url+="&inv="+encodeURIComponent(inv.token);
+  else if(roomState.visibility==="private"&&roomState.password)
     url+="&pw="+encodeURIComponent(roomState.password);
   return url;
 }
@@ -7230,13 +7339,67 @@ function makeQrSvg(url,label){
       '" fill="#ffffff"/><path d="'+d+'" fill="#0a0f16"/></svg>';
   }catch(e){return '<div class="qrFallback">'+escHtml(url)+"</div>"}
 }
-function roomQrTargets(){
-  if(roomState.mode==="host2")return[{role:"pad",slot:0,label:"P1 手柄掃這裡"},
+function computeQrTargets(m){
+  if(m==="host2")return[{role:"pad",slot:0,label:"P1 手柄掃這裡"},
     {role:"pad",slot:1,label:"P2 手柄掃這裡"}];
-  if(roomState.mode==="host1")return[{role:"pad",slot:roomState.guestSlot,
-    label:"P"+(roomState.guestSlot+1)+" 手柄掃這裡"}];
+  if(m==="host1")return[{role:"pad",slot:0,label:"P1 手柄掃這裡"}];
   return[{role:"field",slot:1-roomState.hostSlot,
     label:"P"+(2-roomState.hostSlot)+" 玩家掃這裡"}];
+}
+function roomQrTargets(){
+  if(roomState.invite&&roomState.invite.targets&&roomState.invite.targets.length)
+    return roomState.invite.targets;
+  return computeQrTargets(roomState.mode);
+}
+/* Mode switch in the lobby: move connected seats to the new mode's seats so
+   the gate never waits for the wrong person. Room code + invite token stay;
+   only QR seat targets follow the new seat structure. */
+function normalizeRoomMode(v){
+  if(!isHost||!roomState.active)return false;
+  if(v===roomState.mode){roomState.guestSlot=0;return true}
+  if(roomState.activity!=="lobby"){
+    toast("比賽進行中不能換模式：先回房間大廳再換");return false}
+  var conns=[net.conns[0]||null,net.conns[1]||null];
+  var reserved=[net.reserved[0]||null,net.reserved[1]||null];
+  var inputs=[remoteInput[0],remoteInput[1]];
+  function toSpectator(c){
+    if(!c)return;
+    c._slot=undefined;c._spectate=true;c._view="spectate";
+    if(net.spectators.indexOf(c)<0)net.spectators.push(c);
+  }
+  net.conns={};net.reserved={};remoteInput=[null,null];
+  function place(slot,c,r,view){
+    if(c){
+      c._slot=slot;c._spectate=false;c._view=view;net.conns[slot]=c;
+      net.ready[slot]=!!c._ready;
+      remoteInput[slot]=inputs[conns.indexOf(c)]||null;
+    }else if(r){
+      r.view=view;net.reserved[slot]=r;net.ready[slot]=!!r.ready;
+    }else net.ready[slot]=false;
+  }
+  if(v==="host1"){
+    var keep=conns[0]||conns[1];
+    var keepR=keep?null:(reserved[0]||reserved[1]);
+    roomState.guestSlot=0;
+    place(0,keep,keepR,"pad");net.ready[1]=false;
+    toSpectator(conns[0]?conns[1]:null);
+  }else if(v==="host2"){
+    place(0,conns[0],reserved[0],"pad");
+    place(1,conns[1],reserved[1],"pad");
+  }else if(v==="phone2"){
+    var guest=conns[1]||conns[0];
+    var guestR=guest?null:(reserved[1]||reserved[0]);
+    roomState.hostSlot=0;net.ready[0]=false;
+    place(1,guest,guestR,"field");
+    toSpectator(conns[1]?conns[0]:null);
+  }else return false;
+  roomState.mode=v;window.__vsRoomMode=v;
+  if(typeof vsState!=="undefined")vsState.type=v;
+  control=[net.conns[0]?"remote":"ai",net.conns[1]?"remote":"ai"];
+  if(v==="phone2")control[0]="local";
+  refreshHumanSlots();
+  if(roomState.invite)roomState.invite.targets=computeQrTargets(v);
+  return true;
 }
 function copyText(text,okMsg){
   function done(){toast(okMsg)}
@@ -7270,15 +7433,122 @@ function createRoom(m){
   net.conns={};net.spectators=[];net.reserved={};net.ready={0:false,1:false};
   roomState.active=false;
   ensureRoomState(m||(typeof vsState!=="undefined"&&vsState.type!=="phone1"?vsState.type:"phone2"));
+  roomState.hostSlot=0;roomState.guestSlot=0;
   roomState.name=roomState.name||"六人制練習房";
   roomState.activity="lobby";roomState.started=false;
   armHostRoom(false);
+  roomState.code=net.code||roomState.code;
+  roomState.invite={code:roomState.code,
+    token:Math.random().toString(36).slice(2,10),
+    targets:roomQrTargets()};
   window.__vsRoomMode=roomState.mode;
   openRoomLobby();
-  toast("房間已創建：分享 QR／房間碼，成員 READY 後開始");
+  toast("QR 與房間碼已產生：手機掃碼加入，成員 READY 後開始");
+}
+
+/* ---- create-room step 2: settings first, QR + code only on generate ---- */
+var createSetup=null;
+function openCreateRoom(m){
+  if(roomState.active){openRoomLobby();return}
+  var mode=(m==="host1"||m==="host2"||m==="phone2")?m:
+    (typeof vsState!=="undefined"&&vsState.type!=="phone1"?vsState.type:"phone2");
+  createSetup={mode:mode,
+    division:settings.division||roomState.division||"men",
+    visibility:roomState.visibility||"public",
+    password:roomState.password||"",
+    kits:(typeof vsState!=="undefined"?vsState.kit.slice():[0,1]),
+    diff:settings.diff,
+    name:roomState.name||"六人制練習房",
+    hostName:roomState.hostName||"房主"};
+  renderCreateSetup();
+  $("createOverlay").classList.add("open");
+}
+function renderCreateSetup(){
+  if(!createSetup)return;
+  var st=createSetup;
+  if(document.activeElement!==$("crName"))$("crName").value=st.name;
+  if(document.activeElement!==$("crHostName"))$("crHostName").value=st.hostName;
+  setSeg("crVisibility",st.visibility,false);
+  $("crPasswordRow").style.display=st.visibility==="private"?"":"none";
+  if(document.activeElement!==$("crPassword"))$("crPassword").value=st.password;
+  setSeg("crDivision",st.division,false);
+  setSeg("crMode",st.mode,false);
+  setSeg("crDiff",st.diff,false);
+  [0,1].forEach(function(slot){
+    var box=$("crKit"+slot);if(!box||typeof KITS==="undefined")return;
+    box.innerHTML="";
+    KITS.forEach(function(k,i){
+      var b=document.createElement("button");b.dataset.v=i;b.textContent=k.name;
+      b.className=st.kits[slot]===i?"on":"";b.style.borderColor=k.color;
+      box.appendChild(b);
+    });
+  });
+  var modeName={phone2:"玩家 vs 玩家",host1:"大螢幕手柄 1 人",host2:"大螢幕手柄 2 人"}[st.mode];
+  var seatHint={phone2:"房主 P1 · 客人 P2，雙 READY 後房主開始",
+    host1:"手機 P1 手柄 · 對手 CPU，只等 P1 READY",
+    host2:"手機 P1／P2 手柄，雙 READY 後房主開始"}[st.mode];
+  $("crSummary").innerHTML="<b>"+(st.division==="women"?"女子賽":"男子賽")+"</b> · "+modeName+
+    " · "+(st.visibility==="private"?"私人房間":"公開房間")+"<br>"+seatHint+
+    "<br>按下產生後進入大廳，QR code 與 6 位房間碼在那裡顯示。";
+}
+function generateRoomFromSetup(){
+  if(!createSetup)return;
+  var st=createSetup;
+  st.name=$("crName").value.trim().slice(0,20)||"六人制練習房";
+  st.hostName=$("crHostName").value.trim().slice(0,12)||"房主";
+  st.password=$("crPassword").value.replace(/\D/g,"").slice(0,8);
+  if(st.visibility==="private"&&!/^\d{4,8}$/.test(st.password)){
+    toast("私人房間密碼要 4–8 位數字");
+    $("crPassword").focus();return;
+  }
+  roomState.name=st.name;roomState.hostName=st.hostName;
+  roomState.visibility=st.visibility;roomState.password=st.password;
+  if(typeof vsState!=="undefined"){vsState.type=st.mode;vsState.kit=st.kits.slice()}
+  if(typeof applyKits==="function")applyKits();
+  setDivision(st.division);
+  teamDiff=[st.diff,st.diff];setDiff(st.diff);renderTeamDiff();
+  if(typeof renderVs==="function")renderVs();
+  $("createOverlay").classList.remove("open");
+  var onDivision=document.querySelector(".screen.active")&&
+    document.querySelector(".screen.active").id==="divisionScreen";
+  createRoom(st.mode);
+  if(onDivision)showScreen("menu");
+}
+function wireCreateSetup(){
+  function seg(id,fn){
+    $(id).addEventListener("click",function(e){
+      var b=e.target.closest("button");if(!b||!createSetup)return;
+      fn(b.dataset.v);beep(700,.04);renderCreateSetup()});
+  }
+  seg("crVisibility",function(v){
+    createSetup.visibility=v;
+    if(v==="private"&&!/^\d{4,8}$/.test(createSetup.password))
+      createSetup.password=String(1000+Math.floor(Math.random()*9000));
+  });
+  seg("crDivision",function(v){createSetup.division=v});
+  seg("crMode",function(v){createSetup.mode=v});
+  seg("crDiff",function(v){createSetup.diff=parseInt(v,10)});
+  [0,1].forEach(function(slot){
+    $("crKit"+slot).addEventListener("click",function(e){
+      var b=e.target.closest("button");if(!b||!createSetup)return;
+      var kit=parseInt(b.dataset.v,10),other=1-slot;
+      if(createSetup.kits[other]===kit)createSetup.kits[other]=createSetup.kits[slot];
+      createSetup.kits[slot]=kit;beep(700,.04);renderCreateSetup();
+    });
+  });
+  $("crName").addEventListener("input",function(){
+    if(createSetup)createSetup.name=this.value});
+  $("crHostName").addEventListener("input",function(){
+    if(createSetup)createSetup.hostName=this.value});
+  $("crPassword").addEventListener("input",function(){
+    this.value=this.value.replace(/\D/g,"").slice(0,8);
+    if(createSetup)createSetup.password=this.value});
+  $("crCancel").addEventListener("click",function(){
+    $("createOverlay").classList.remove("open")});
+  $("crGenerate").addEventListener("click",generateRoomFromSetup);
 }
 function openRoomLobby(){
-  if(!roomState.active){createRoom();return}
+  if(!roomState.active){openCreateRoom();return}
   renderRoomLobby();
   $("roomOverlay").classList.add("open");
 }
@@ -7312,7 +7582,9 @@ function renderRoomLobby(){
     " · "+{lobby:"大廳等待",main:"主賽進行中",pk:"小遊戲 PK",coach:"教練觀戰"}[roomState.activity]+
     (gate.ok?" · 全員 READY":" · "+gate.waiting.join("、"))+
     (!isHost&&net.transport?" · "+(net.transport==="relay"?"中繼連線":"直連"):"");
-  $("roomHostNote").textContent=isHost?"（你是房主，可改設定）":"（設定由房主控制，你可 READY／換視角／離開）";
+  $("roomHostNote").textContent=isHost?
+    "（你是房主：改設定即時同步給全房，QR 與房間碼不變，不用重掃）":
+    "（設定由房主控制並即時同步，你可 READY／換視角／離開）";
   var nameEl=$("roomName");
   if(document.activeElement!==nameEl)nameEl.value=roomState.name||"";
   var myNameEl=$("myDisplayName");
@@ -7354,9 +7626,10 @@ function renderRoomLobby(){
       wrap.appendChild(img);wrap.appendChild(cap);qrBox.appendChild(wrap);
     });
   }
-  $("roomInviteNote").textContent=roomState.visibility==="private"?
-    "私人房間：QR／邀請連結已含密碼；手輸房間碼者需輸入密碼。":
-    "公開房間：掃 QR 或輸入房間碼即可加入；觀眾選觀戰席。";
+  $("roomInviteNote").textContent=(roomState.visibility==="private"?
+    "私人房間：掃 QR 免輸入直接加入；手輸房間碼者需輸入密碼。":
+    "公開房間：掃 QR 或輸入房間碼即可加入；觀眾選觀戰席。")+
+    (isHost?" 房主改設定即時同步，QR 與房間碼不變。":"");
   var seats=isHost?[roomSeatInfo(0),roomSeatInfo(1)]:(roomState.seats||[]);
   var kitFiles=["blue","red","green","gold"];
   var div=roomState.division||settings.division||"men";
@@ -7413,8 +7686,9 @@ function renderRoomLobby(){
   });
   var gateNote=$("roomGateNote");
   if(gateNote)gateNote.textContent=gate.ok?"全員 READY，可以開始":"等待："+gate.waiting.join("、");
-  $("roomSwap").disabled=!isHost||roomState.activity!=="lobby";
-  $("roomSwap").textContent=isHost?"房主換邊":"換邊（房主）";
+  $("roomSwap").disabled=!isHost||roomState.activity!=="lobby"||roomState.mode==="host1";
+  $("roomSwap").textContent=roomState.mode==="host1"?"手機固定 P1 · 對手 CPU":
+    isHost?"房主換邊":"換邊（房主）";
   $("roomView").textContent=isHost?
     (roomState.activity==="coach"?"回到主賽視角":"教練觀戰視角"):
     "切換我的視角（"+(net.view==="pad"?"手柄":net.view==="spectate"?"觀戰":"看球場")+"）";
@@ -7462,7 +7736,7 @@ function broadcastActivity(text){
   renderRoomLobby();
 }
 function setRoomActivity(activity){
-  if(!roomState.active){createRoom();return}
+  if(!roomState.active){openCreateRoom();return}
   if(!isHost){toast("活動由房主切換；你的席位會保留");return}
   if(activity==="lobby"){
     roomState.activity="lobby";
@@ -7491,7 +7765,7 @@ function startRoomMatch(coach){
 function roomPkMe(){
   if(isHost){
     if(roomState.mode==="phone2")return roomState.hostSlot;
-    if(roomState.mode==="host1")return 1-roomState.guestSlot;
+    if(roomState.mode==="host1")return 1; /* host plays PK as P2 vs phone P1 */
     return -1;
   }
   return mySlot;
@@ -7501,7 +7775,7 @@ function pkSnapshot(){
   return{score:mini.pk.score.slice(),shot:mini.pk.shot};
 }
 function startRoomPk(rematch){
-  if(!roomState.active){createRoom();return}
+  if(!roomState.active){openCreateRoom();return}
   if(!isHost){
     if(net.hostConn&&net.hostConn.open)net.hostConn.send({type:"pkRematch"});
     return;
@@ -7535,6 +7809,8 @@ function enterRoomPkGuest(snapshot){
 }
 function swapRoomSides(){
   if(!isHost||roomState.activity!=="lobby")return;
+  if(roomState.mode==="host1"){
+    toast("大螢幕手柄 1 人：手機固定 P1、對手 CPU，不換邊（可在設定換隊色）");return}
   var c0=net.conns[0],c1=net.conns[1];
   if(c1){c1._slot=0;net.conns[0]=c1}else delete net.conns[0];
   if(c0){c0._slot=1;net.conns[1]=c0}else delete net.conns[1];
@@ -7545,8 +7821,8 @@ function swapRoomSides(){
   var ri=remoteInput[0];remoteInput[0]=remoteInput[1];remoteInput[1]=ri;
   var ct=control[0];control[0]=control[1];control[1]=ct;
   if(roomState.mode==="phone2")roomState.hostSlot=1-roomState.hostSlot;
-  if(roomState.mode==="host1")roomState.guestSlot=1-roomState.guestSlot;
   refreshHumanSlots();
+  if(roomState.invite)roomState.invite.targets=computeQrTargets(roomState.mode);
   broadcastRoom();
   toast("已換邊：P1／P2 席位與 READY 已交換");
 }
@@ -7579,7 +7855,7 @@ function resetRoomLocal(showMenu){
   destroyGuestPeer();destroyHostPeer();net.code="";
   net.conns={};net.spectators=[];net.hostConn=null;
   net.reserved={};net.ready={0:false,1:false};
-  roomState.active=false;roomState.activity="lobby";roomState.started=false;
+  roomState.active=false;roomState.activity="lobby";roomState.started=false;roomState.invite=null;net.joinInvite="";
   window.__vsRoomMode=null;mode=null;isHost=true;mySlot=0;
   started=false;paused=false;G=null;S=null;mini=null;
   setCoachBar(false);closeOverlays();
@@ -7643,7 +7919,9 @@ function transferHost(){
       ready:!!c._ready,until:Date.now()+90000};
   });
   Object.keys(net.reserved).forEach(function(k){reserved[k]=net.reserved[k]});
-  try{candidate.send({type:"hostTransfer",room:serializeRoom(candidateSlot,candidate._view),
+  try{candidate.send({type:"hostTransfer",
+    room:Object.assign(serializeRoom(candidateSlot,candidate._view),
+      {password:roomState.password,invite:roomState.invite}),
     reserved:reserved,ready:Object.assign({},net.ready)})}catch(e){}
   Object.keys(net.conns).forEach(function(k){
     var c=net.conns[k];if(c===candidate)return;
@@ -7691,13 +7969,13 @@ function switchMyView(){
   else renderRoomLobby();
 }
 function wireRoomUi(){
-  $("createFromDiv").addEventListener("click",function(){createRoom("phone2")});
+  $("createFromDiv").addEventListener("click",function(){openCreateRoom("phone2")});
   $("btnCreateRoom").addEventListener("click",function(){
-    createRoom(vsState.type==="phone1"?"phone2":vsState.type)});
+    openCreateRoom(vsState.type==="phone1"?"phone2":vsState.type)});
   $("btnRoomLobby").addEventListener("click",openRoomLobby);
   $("btnVsRoom").addEventListener("click",function(){
     if(roomState.active)openRoomLobby();
-    else createRoom(vsState.type==="phone1"?"phone2":vsState.type)});
+    else openCreateRoom(vsState.type==="phone1"?"phone2":vsState.type)});
   $("btnQrRoomLobby").addEventListener("click",openRoomLobby);
   $("btnRoom").addEventListener("click",openRoomLobby);
   $("btnRoom2").addEventListener("click",openRoomLobby);
@@ -7749,12 +8027,11 @@ function wireRoomUi(){
       roomState.password=String(1000+Math.floor(Math.random()*9000));
     broadcastRoom()});
   segWire("roomMode",function(v){
-    roomState.mode=v;window.__vsRoomMode=v;
-    if(typeof vsState!=="undefined")vsState.type=v;
-    if(v==="host1"&&!net.conns[roomState.guestSlot]&&net.conns[1-roomState.guestSlot])
-      roomState.guestSlot=1-roomState.guestSlot;
-    broadcastRoom();
-    if(typeof renderVs==="function")renderVs()});
+    if(normalizeRoomMode(v)){
+      broadcastRoom();
+      if(typeof renderVs==="function")renderVs();
+    }else renderRoomLobby();
+  });
   segWire("roomDivision",function(v){setDivision(v);broadcastRoom()});
   segWire("roomDiff",function(v){
     settings.diff=parseInt(v,10);teamDiff=[settings.diff,settings.diff];
@@ -7772,6 +8049,7 @@ function wireRoomUi(){
   });
 }
 wireRoomUi();
+wireCreateSetup();
 
 /* ---- guest ---- */
 var S=null,lastScore=[0,0];
@@ -8470,9 +8748,9 @@ var KITS=[
 var vsState={type:"phone1",kit:[0,1],sel:0};
 var VS_TYPES={
  phone1:{name:"玩家 vs 電腦",who:"CPU",ready:true,status:"P1 READY · CPU READY",two:false},
- phone2:{name:"玩家 vs 玩家",who:"P2",ready:false,status:"掃 QR 邀 P2 加入，READY 後開始",two:true},
- host1:{name:"大螢幕手柄 1 人",who:"CPU",ready:true,status:"P1 READY · CPU READY · 手機當手柄",two:false},
- host2:{name:"大螢幕手柄 2 人",who:"P2",ready:false,status:"掃 QR 邀 P2 加入，READY 後開始",two:true}};
+ phone2:{name:"玩家 vs 玩家",who:"P2",ready:false,status:"房主 P1 · 掃 QR 邀 P2，雙 READY 後開始",two:true},
+ host1:{name:"大螢幕手柄 1 人",who:"CPU",ready:true,status:"手機 P1 手柄 · 對手 CPU · P1 READY 後開始",two:false},
+ host2:{name:"大螢幕手柄 2 人",who:"P2",ready:false,status:"手機 P1／P2 手柄掃 QR，雙 READY 後開始",two:true}};
 function kitVars(side){
   var el=$("vsSide"+side);if(!el)return;var k=KITS[vsState.kit[side]];
   el.style.setProperty("--kit",k.c);el.style.setProperty("--kitD",k.d);
@@ -8545,11 +8823,18 @@ function renderVs(){
 });
 document.querySelectorAll(".vsType").forEach(function(b){
   b.addEventListener("click",function(){
-    vsState.type=b.dataset.mode;beep(700,.05);
-    if(navigator.vibrate)navigator.vibrate(12);renderVs();
+    beep(700,.05);
+    if(navigator.vibrate)navigator.vibrate(12);
+    if(roomState.active&&!isHost){
+      vsState.type=roomState.mode;renderVs();
+      toast("模式由房主設定，你的席位與 READY 已保留");openRoomLobby();return}
+    vsState.type=b.dataset.mode;renderVs();
     if(b.dataset.mode!=="phone1"){
-      if(roomState.active&&isHost){roomState.mode=b.dataset.mode;window.__vsRoomMode=b.dataset.mode;broadcastRoom();openRoomLobby()}
-      else if(!roomState.active)createRoom(b.dataset.mode);
+      if(roomState.active&&isHost){
+        if(normalizeRoomMode(b.dataset.mode))broadcastRoom();
+        else vsState.type=roomState.mode;
+        renderVs();openRoomLobby()}
+      else if(!roomState.active)openCreateRoom(b.dataset.mode);
     }});
 });
 document.querySelectorAll(".vsStep button").forEach(function(b){
@@ -8560,9 +8845,13 @@ document.querySelectorAll(".vsStep button").forEach(function(b){
 });
 $("btnStart").addEventListener("click",function(){
   beep(880,.09);if(navigator.vibrate)navigator.vibrate(22);
+  if(roomState.active&&!isHost){
+    toast("等待房主開始：你的席位與 READY 已保留");openRoomLobby();return}
+  if(roomState.active&&vsState.type==="phone1"){
+    toast("房間進行中：從房間大廳開始，全員同步進比賽");openRoomLobby();return}
   applyKits();
   if(vsState.type!=="phone1"){
-    if(!roomState.active)createRoom(vsState.type);
+    if(!roomState.active){openCreateRoom(vsState.type);return}
     var gate=roomGate();
     if(!gate.ok){toast("還不能開始："+gate.waiting.join("、"));openRoomLobby();return}
     setRoomActivity("main");return;
@@ -8585,6 +8874,8 @@ $("joinFromDiv").addEventListener("click",function(){openJoin()});
 $("btnJoin").addEventListener("click",function(){openJoin()});
 $("btnSettings").addEventListener("click",function(){openOverlay("settingsOverlay")});
 $("btnPractice").addEventListener("click",function(){
+  if(roomState.active){
+    toast("房間進行中：先離開房間才能單機快速練習");openRoomLobby();return}
   settings.quarterLen=480;updateSettingsSummary();
   setDiff(0);toast("快速練習：入門難度，正式 4×8 分顯示、2 倍計時，練傳射與撿球");
   startMode("phone1")});
@@ -10445,9 +10736,14 @@ function qrJoinUrl(role,slot){
 }
 function ensureVsRoom(m){
   if(roomState.active&&!isHost)return; // guest settings sync must not become host
-  isHost=true;window.__vsRoomMode=m;
+  isHost=true;
   ensureRoomState(m);
-  roomState.mode=m;roomState.code=net.code||roomState.code;
+  if(roomState.active&&m!==roomState.mode&&!normalizeRoomMode(m)){
+    m=roomState.mode;
+    if(typeof vsState!=="undefined")vsState.type=m;
+  }
+  window.__vsRoomMode=roomState.mode;
+  roomState.code=net.code||roomState.code;
   armHostRoom(true);
   roomState.code=net.code;
 }
@@ -10471,6 +10767,7 @@ function syncStartGate(){
   var btn=$("btnStart"),gate=roomState.active?roomGate():{ok:false,waiting:[]};
   if(btn){
     if(!targets.length){btn.disabled=false;btn.textContent="開始比賽"}
+    else if(!roomState.active){btn.disabled=false;btn.textContent="創建房間"}
     else if(!gate.ok){btn.disabled=false;
       btn.textContent="等待成員 READY"}
     else{btn.disabled=false;btn.textContent="開始比賽"}
@@ -10492,13 +10789,16 @@ function syncStartGate(){
     }else{rdy.textContent="READY";rdy.classList.add("on")}
   });
   if(targets.length){
-    $("vsStatus").textContent=gate.ok?
+    $("vsStatus").textContent=!roomState.active?
+      "尚未創建房間：完成設定後產生 QR／房間碼":
+      gate.ok?
       "房間 "+(roomState.code||net.code)+" · 全員 READY，可以開始":
       "房間 "+(roomState.code||net.code||"建立中")+" · "+gate.waiting.join("、")+
       "（QR 在房間大廳）";
   }
   var vsBtn=$("btnVsRoom");
-  if(vsBtn)vsBtn.hidden=!(roomState.active||targets.length);
+  if(vsBtn){vsBtn.hidden=!(roomState.active||targets.length);
+    vsBtn.textContent=roomState.active?"房間大廳 · QR／READY":"創建房間 · 設定"}
 }
 function updateQrStatus(){
   var box=$("qrStatus");
@@ -10516,7 +10816,7 @@ function updateQrPanel(){
   var panel=$("qrPanel");if(panel)panel.hidden=true; // independent room lobby instead
   var m=vsState.type,targets=qrTargets(m);
   if(!targets.length||!settings.division){destroyVsRoom();syncStartGate();return}
-  ensureVsRoom(m);
+  if(roomState.active)ensureVsRoom(m); // QR/code exist only after settings -> generate
   syncStartGate();
 }
 prewarmPeers();
@@ -10527,6 +10827,7 @@ prewarmPeers();
   var room=(q.get("room")||"").trim(),role=q.get("role"),
       slot=parseInt(q.get("slot"),10);
   net.joinPassword=(q.get("pw")||"").trim();
+  net.joinInvite=(q.get("inv")||"").trim();
   if(net.joinPassword&&$("joinPassword"))$("joinPassword").value=net.joinPassword;
   if(!/^\d{6}$/.test(room))return;
   if(role!=="pad"&&role!=="field"&&role!=="spectate")role="pad";
