@@ -2006,6 +2006,18 @@ body.padField #btnKeys{display:none}
 body.padField #stickbase{opacity:.95}
 body.padField .pbtn{opacity:.94}
 body.padField #btnSprint,body.padField #btnDodge{opacity:.92}
+/* phone guest: only score / time / shot clock / latency / one short hint.
+   Commentary, tactic prose and secondary chrome live on the big screen. */
+body.phoneGuest #commentary,body.phoneGuest #keyLegend,body.phoneGuest #coachBar,
+body.phoneGuest #hudDiv,body.phoneGuest #btnKeys,body.phoneGuest #btnRoom,
+body.phoneGuest #btnQuit,body.phoneGuest #btnTilt,body.phoneGuest .tqDesc,
+body.phoneGuest .hotTag{display:none!important}
+body.phoneGuest #hint{font-size:11.5px;padding:5px 12px;max-width:48vw;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+body.forceLand.phoneGuest #hint{max-width:48dvh}
+body.phoneGuest .scorebug{transform:scale(.92);transform-origin:top left}
+#conn .pill.warn{border-color:rgba(255,176,66,.65);color:#ffd9a0}
+#conn .pill.warn i{background:#ffb042;box-shadow:0 0 8px #ffb042}
 @media(orientation:landscape){
   #hud{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
 }
@@ -3272,7 +3284,7 @@ var inputBuf={kb0:{},kb1:{},pad:{},remote0:{},remote1:{}};
 var inputBufHits=0;
 function bufferEdge(src,action){
   if(inputBuf[src])inputBuf[src][action]=performance.now();
-  if(src==="pad"&&typeof sendInputNow==="function")sendInputNow();
+  if(src==="pad"&&typeof sendInputNow==="function")sendInputNow(true);
 }
 function applyInputBuffer(slot,srcName){
   var buf=inputBuf[srcName];if(!buf)return;
@@ -6924,9 +6936,11 @@ function buildPad(container){
   }
   base.addEventListener("pointerdown",function(e){stickId=e.pointerId;
     base.setPointerCapture(e.pointerId);setStick(e);e.preventDefault()});
-  base.addEventListener("pointermove",function(e){if(e.pointerId===stickId)setStick(e)});
+  base.addEventListener("pointermove",function(e){if(e.pointerId===stickId){setStick(e);
+    if(typeof sendInputNow==="function")sendInputNow()}});
   function endStick(e){if(e.pointerId!==stickId)return;stickId=null;
-    padState.x=padState.y=0;nub.style.transform="translate(-50%,-50%)"}
+    padState.x=padState.y=0;nub.style.transform="translate(-50%,-50%)";
+    if(typeof sendInputNow==="function")sendInputNow(true)}
   base.addEventListener("pointerup",endStick);
   base.addEventListener("pointercancel",endStick);
   [["#btnShoot","shoot"],["#btnPass","pass"],["#btnCheck","check"],
@@ -6936,7 +6950,8 @@ function buildPad(container){
       el.setPointerCapture(e.pointerId);padState[key]=true;el.classList.add("held");
       bufferEdge("pad",key);
       if(navigator.vibrate)navigator.vibrate(12)});
-    function off(e){padState[key]=false;el.classList.remove("held")}
+    function off(e){padState[key]=false;el.classList.remove("held");
+      if(typeof sendInputNow==="function")sendInputNow(true)}
     el.addEventListener("pointerup",off);el.addEventListener("pointercancel",off);
     el.addEventListener("contextmenu",function(e){e.preventDefault()});
   });
@@ -6985,8 +7000,51 @@ function refreshHumanSlots(){humanSlots=[0,1].filter(function(i){return control[
 function peerAvailable(){return typeof Peer!=="undefined"}
 function makeCode(){var c="";
   for(var i=0;i<6;i++)c+=Math.floor(Math.random()*10);return c}
+var netSeq=0;
+var KIND_MOVE=["","crossover","spin","inout","hesitation","roll","slide"];
+var KIND_GK=["","dive","kneel","body","conceded","readfake","command","step","clear"];
+var KIND_SWING=["","pass","shot","check","dodge","fakeShot","fakePass"];
+var KIND_CHECK=["","poke","reach","slap","intercept"];
+var KIND_POSE=["","celebrate","sad","tense","drawMen","drawWomen"];
+function kindCode(list,v){var i=list.indexOf(v||"");return i<0?0:i}
+function qi(v,m){return Math.round(fin(v)*m)}
+/* Fast state @30Hz: positions/velocities/animation timers only, quantized
+   integers so BinaryPack/JSON stay tiny. Slow fields (stats, tactics,
+   banner, penalty, kits) ride the full snapshot at 2Hz. Seq lets the
+   guest drop stale packets on the unordered data channel. */
+function snapshotFast(g){
+  return{type:"s",q:++netSeq,
+    p:g.players.map(function(pl){
+      var kp=kindCode(KIND_MOVE,pl.move?pl.move.kind:"")|
+        (kindCode(KIND_GK,pl.gkAct?pl.gkAct.kind:"")<<3)|
+        (kindCode(KIND_SWING,pl.swingKind)<<7)|
+        (kindCode(KIND_CHECK,pl.checkKind)<<10)|
+        (kindCode(KIND_POSE,pl.pose)<<13)|
+        ((pl.stickSide<0?1:0)<<16)|(pl.highCradle?1<<17:0)|
+        (((pl.move?pl.move.side:1)<0?1:0)<<18)|
+        (((pl.gkAct?pl.gkAct.side:0)+1)<<19)|
+        (kindCode(KIND_MOVE,pl.dodgeKind)<<21);
+      return[qi(pl.x,100),qi(pl.y,100),qi(pl.vx,100),qi(pl.vy,100),
+        qi(pl.face,1000),qi(pl.swing,100),qi(pl.bend,100),qi(pl.dive,100),
+        qi(pl.chargeT,100),qi(pl.hot,100),
+        qi(pl.move?clamp(pl.move.t/pl.move.dur,0,1):0,100),
+        qi(pl.gkAct?clamp(pl.gkAct.t/pl.gkAct.dur,0,1):0,100),
+        qi(pl.stamina,100),qi(pl.recvT,100),qi(pl.fakeT,100),qi(pl.beatT,100),
+        qi(pl.hipT,100),qi(pl.scoopT,100),qi(pl.shakeT,100),qi(pl.diveDir,100),
+        qi(pl.dodgeT,100),kp]}),
+    b:[qi(g.ball.x,100),qi(g.ball.y,100),qi(g.ball.vx,100),qi(g.ball.vy,100),
+       qi(g.ball.age,100)],
+    h:[g.score[0],g.score[1],g.quarter,qi(g.clock,10),qi(g.shotClock,10),
+       g.possTeam,g.activeIdx[0],g.activeIdx[1],
+       (g.over?1:0)|(g.ot?2:0)|(g.golden?4:0)|(started?8:0)|(paused?16:0)|
+       (g.drawPending?32:0),
+       qi(g.clearTimer,10),qi(g.cradleT,100),qi(g.freeze,100),
+       g.ball.state==="held"?0:g.ball.state==="pass"?1:g.ball.state==="shot"?2:3,
+       g.ball.holder?g.ball.holder.team:-1,g.ball.holder?g.ball.holder.idx:-1,
+       qi(g.bannerT,10)]};
+}
 function snapshot(g){
-  return{type:"state",
+  return{type:"state",q:++netSeq,
     players:g.players.map(function(p){return{x:p.x,y:p.y,vx:p.vx,vy:p.vy,face:p.face,
       team:p.team,idx:p.idx,role:p.role,swing:p.swing,bend:p.bend,dive:p.dive,skin:p.skin,pose:p.pose,highCradle:p.highCradle,hair:p.hair,dodgeT:p.dodgeT,shakeT:p.shakeT,diveDir:p.diveDir,stamina:p.stamina,chargeT:p.chargeT,swingKind:p.swingKind,hairStyle:p.hairStyle||0,recvT:p.recvT,dodgeKind:p.dodgeKind||"",fakeT:p.fakeT||0,beatT:p.beatT||0,hipT:p.hipT||0,scoopT:p.scoopT||0,
       stickSide:p.stickSide||1,checkKind:p.checkKind||"",hot:p.hot||0,
@@ -7050,7 +7108,7 @@ var ICE_CONFIG={iceServers:[
   {urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302",
          "stun:stun.cloudflare.com:3478"]},
   {urls:"turn:0.peerjs.com:3478",username:"peerjs",credential:"peerjsp"}],
-  iceCandidatePoolSize:4};
+  iceCandidatePoolSize:10};
 var RELAY_BROKERS=["wss://broker.emqx.io:8084/mqtt",
   "wss://broker.hivemq.com:8884/mqtt","wss://test.mosquitto.org:8081/mqtt"];
 function relayTopic(code,part){return "muse-sixes/v3/"+code+"/"+part}
@@ -7114,9 +7172,9 @@ function makeHostRelayConn(token,client){
     send:function(obj){
       if(!conn.open||!net.relayHost)return;
       var topic=relayTopic(net.relayHost.code,"g/"+token);
-      if(obj&&obj.type==="state"){
+      if(obj&&obj.type==="s"){
         var now=Date.now();
-        if(now-conn._lastState<75)return;   /* relay: ~13Hz compact state */
+        if(now-conn._lastState<50)return;   /* relay: 20Hz compact state */
         conn._lastState=now;
         conn._client.publish(topic,JSON.stringify({m:obj},relayRound));
         return}
@@ -7425,6 +7483,11 @@ function roomRequiredSlots(){
 }
 function hostOnData(conn,msg){
   if(!msg)return;
+  if(msg.type==="ping"){try{conn.send({type:"pong",t:msg.t})}catch(e){}return}
+  if(msg.type==="pong"){
+    if(typeof msg.t==="number"){var rtt=performance.now()-msg.t;
+      conn._rtt=conn._rtt==null?rtt:conn._rtt*.7+rtt*.3;renderConn()}
+    return}
   if(msg.type==="hello"){
     ensureRoomState(roomState.active?roomState.mode:(mode==="phone1"?"phone2":mode||"phone2"));
     var token=String(msg.token||conn.peer||Math.random());
@@ -7503,6 +7566,7 @@ function hostOnData(conn,msg){
       diff:settings.diff,division:settings.division,teamDiff:teamDiff,kits:vsState.kit.slice(),
       room:serializeRoom(slot,conn._view),started:started,activity:roomState.activity,reconnected:reconnected,
       pk:roomState.activity==="pk"&&typeof pkSnapshot==="function"?pkSnapshot():null});
+    if(G&&started)try{conn.send(snapshot(G))}catch(e){}
     toast((reconnected?"↩️ ":"✅ ")+"P"+(slot+1)+" "+name+(reconnected?" 已重連，席位與 READY 已恢復":" 已加入房間"));
     beep(880,.1);broadcastRoom();renderSlots();renderConn();
     if(G)autoSwitch(G,slot);
@@ -7517,6 +7581,7 @@ function hostOnData(conn,msg){
         old=net.conns[sl];oldSlot=sl}});
     if(oldSlot>=0){
       conn._slot=oldSlot;conn._name=conn._name||old._name;
+      if(G&&started)try{conn.send(snapshot(G))}catch(e){}
       conn._view=conn._view||old._view;conn._ready=!!old._ready;
       net.ready[oldSlot]=conn._ready;net.conns[oldSlot]=conn;
       control[oldSlot]="remote";refreshHumanSlots();
@@ -7620,10 +7685,19 @@ function hostOnData(conn,msg){
   if(msg.type==="skip")skipCeremony();
   if(msg.type==="rematch"&&G&&G.over){G=newGame();setFormation(G,true);
     started=false;paused=false;camInit=false;replayBuf=[];beginMatch()}
+  if(msg.type==="i"&&conn._slot!==undefined){
+    if(typeof msg.q==="number"){
+      if(conn._inQ!==undefined&&msg.q<=conn._inQ)return;  /* stale, unordered */
+      conn._inQ=msg.q}
+    var bts=msg.b|0;
+    msg={type:"input",input:{x:clamp(fin(msg.x),-1,1),y:clamp(fin(msg.y),-1,1),
+      pass:!!(bts&1),shoot:!!(bts&2),check:!!(bts&4),sw:!!(bts&8),
+      sprint:!!(bts&16),dodge:!!(bts&32)}};
+  }
   if(msg.type==="input"&&conn._slot!==undefined){
     msg.input=sanitizeInput(msg.input);
-    var prevR=remoteInput[conn._slot];
-    if(prevR)["pass","shoot","check","sw","dodge"].forEach(function(a){
+    var prevR=remoteInput[conn._slot]||{};
+    ["pass","shoot","check","sw","dodge"].forEach(function(a){
       if(msg.input[a]&&!prevR[a])bufferEdge("remote"+conn._slot,a)});
     remoteInput[conn._slot]=msg.input;remoteSeen[conn._slot]=performance.now();
   }
@@ -7666,13 +7740,42 @@ function renderSlots(){
   el.appendChild(div2);
   if(roomState.active&&typeof renderRoomLobby==="function")renderRoomLobby();
 }
+function msTxt(v){return v==null?"--":Math.round(v)+""}
 function renderConn(){
-  var el=$("conn");el.innerHTML="";
+  var el=$("conn");if(!el)return;el.innerHTML="";
+  var sp=document.createElement("span");
+  if(!isHost&&net.welcomed){
+    var relay=net.transport==="relay";
+    sp.className="pill "+(relay||net.rtt>120?"warn":"ok");
+    sp.innerHTML="<i></i>"+(mySlot>=0?"P"+(mySlot+1):"觀戰")+" · "+
+      (relay?"中繼":"直連")+" "+msTxt(net.rtt)+"ms";
+    el.appendChild(sp);return;
+  }
+  var worst=null;
   var parts=[0,1].map(function(slot){
-    return "P"+(slot+1)+" "+(control[slot]==="remote"?"手機":control[slot]==="local"?"本機":"AI")});
-  var s=document.createElement("span");s.className="pill ok";
-  s.innerHTML="<i></i>"+parts.join(" · ");el.appendChild(s);
+    if(control[slot]==="remote"){
+      var c=net.conns[slot];
+      if(c&&c._rtt!=null)worst=worst==null?c._rtt:Math.max(worst,c._rtt);
+      return "P"+(slot+1)+" 手機"+(c&&c._relay?"·中繼":"·直連")+" "+
+        msTxt(c?c._rtt:null)+"ms"}
+    return "P"+(slot+1)+" "+(control[slot]==="local"?"本機":"AI")});
+  sp.className="pill "+(worst!=null&&worst>120?"warn":"ok");
+  sp.innerHTML="<i></i>"+parts.join(" · ");el.appendChild(sp);
 }
+/* 1Hz ping both ways: real RTT on screen, so lag is visible not guessed.
+   Guest pings for its own pill; host pings each seat for the big screen. */
+window.__netStats={transport:null,rttMs:null,stateHz:30,inputHz:60,interpMs:0};
+setInterval(function(){
+  if(isHost){
+    Object.keys(net.conns).forEach(function(k){var c=net.conns[k];
+      if(c.open)try{c.send({type:"ping",t:performance.now()})}catch(e){}});
+  }else if(net.welcomed&&net.hostConn&&net.hostConn.open){
+    try{net.hostConn.send({type:"ping",t:performance.now()})}catch(e){}
+    window.__netStats.transport=net.transport;
+    window.__netStats.rttMs=net.rtt==null?null:Math.round(net.rtt);
+    window.__netStats.interpMs=(S&&S._interpDelay)?Math.round(S._interpDelay):0;
+  }
+},1000);
 /* ================= full room system =================
    One PeerJS connection shared by main match, mini PK and coach spectate.
    Seats / READY survive activity switches and reconnects. */
@@ -8321,6 +8424,8 @@ function resetRoomLocal(showMenu){
      回選單後再創房／加入不會帶著上一房的殘影。 */
   clearTimeout(net.retryT);clearTimeout(net.attemptT);
   clearTimeout(net.joinDeadlineT);clearTimeout(net.joinGraceT);
+  clearTimeout(net.rtcRetryT);net.rtt=null;
+  document.body.classList.remove("phoneGuest");
   clearTimeout(tutTimer);
   joinProgressStop(false);
   net.intentionalLeave=true;net.attemptId=(net.attemptId||0)+1;
@@ -8594,15 +8699,23 @@ function connectGuest(){
         net.welcomed)return;
     scheduleRetry("連線逾時，自動重試中…",true);
   },12000);
+  dialRtc(attempt);
+}
+function dialRtc(attempt){
   whenGuestPeerOpen(function(){
-    if(attempt!==net.attemptId||net.intentionalLeave||net.denied||
-        net.welcomed)return;
+    if(attempt!==net.attemptId||net.intentionalLeave||net.denied)return;
+    if(net.welcomed&&net.transport!=="relay")return;  /* already direct */
     if(connQC.joinT0&&connQC.peerMs==null)
       connQC.peerMs=Math.round(performance.now()-connQC.joinT0);
     var conn;
+    /* reliable:false = unordered channel: one lost packet must not stall
+       the whole state/input stream behind retransmission (head-of-line
+       blocking). Seq numbers drop anything that arrives stale. */
     try{conn=net.guestPeer.connect("muse-sixes-"+net.code.toLowerCase(),
-      {reliable:true})}
+      {reliable:false})}
     catch(e){return}
+    if(net.rtcConn&&net.rtcConn!==conn&&!net.rtcConn.open){
+      try{net.rtcConn.close()}catch(e){}}
     net.rtcConn=conn;
     if(net.transport!=="relay")net.hostConn=conn;
     var opened=false;
@@ -8610,14 +8723,29 @@ function connectGuest(){
       if(attempt!==net.attemptId)return;
       opened=true;net.retryN=0;
       if(connQC.joinT0)connQC.connMs=Math.round(performance.now()-connQC.joinT0);
-      joinProgress("直連通道建立，加入房間中…",82);
+      if(!net.welcomed)joinProgress("直連通道建立，加入房間中…",82);
       conn.send(helloMsg())});
     conn.on("data",function(m){guestOnData(m,"rtc")});
     conn.on("close",function(){
-      if(attempt===net.attemptId&&opened)guestLost("rtc")});
+      if(opened&&net.rtcConn===conn)guestLost("rtc")});
     conn.on("error",function(){
-      if(attempt===net.attemptId&&opened)guestLost("rtc")});
+      if(opened&&net.rtcConn===conn)guestLost("rtc")});
   });
+}
+/* Relay won the join race (common: MQTT welcome beats ICE gathering).
+   Keep dialing direct in the background and migrate the seat when it
+   opens — same Wi-Fi then plays at LAN latency, not broker latency. */
+function scheduleRtcUpgrade(){
+  clearTimeout(net.rtcRetryT);net.rtcTries=0;
+  (function again(){
+    net.rtcRetryT=setTimeout(function(){
+      if(isHost||net.intentionalLeave||net.denied||!net.welcomed||
+          net.transport!=="relay")return;
+      if(net.rtcConn&&net.rtcConn.open)return;  /* hello sent, upgrade imminent */
+      if(++net.rtcTries>5)return;
+      dialRtc(net.attemptId);again();
+    },5000);
+  })();
 }
 function scheduleRetry(msg,fast){
   if(net.intentionalLeave||net.denied||net.welcomed)return;
@@ -8649,7 +8777,18 @@ function enterRoomActivity(activity,pkSnap){
 }
 function guestOnData(msg,via){
   if(!msg)return;
-  if(via&&net.welcomed&&net.transport&&via!==net.transport)return;
+  if(via&&net.welcomed&&net.transport&&via!==net.transport&&
+      msg.type!=="welcome"&&msg.type!=="ping")return;
+  if(msg.type==="ping"){
+    var pc=via==="relay"&&net.relayGuest?net.relayGuest.conn:
+      (net.rtcConn||net.hostConn);
+    try{pc.send({type:"pong",t:msg.t})}catch(e){}
+    return}
+  if(msg.type==="pong"){
+    if(typeof msg.t==="number"&&(!via||via===net.transport)){
+      var rtt=performance.now()-msg.t;
+      net.rtt=net.rtt==null?rtt:net.rtt*.7+rtt*.3;renderConn()}
+    return}
   if(msg.type==="full"){net.fullStop=true;
     closeOverlays();openJoin();
     $("joinmsg").textContent=msg.text||"玩家席位已滿，可改觀戰加入。";
@@ -8725,17 +8864,31 @@ function guestOnData(msg,via){
     return;
   }
   if(msg.type==="welcome"){
-    if(net.welcomed){          /* duplicate welcome on winning transport */
-      if(msg.room)applyRoomState(msg.room);
+    if(net.welcomed){
+      if(via==="rtc"&&net.transport==="relay"&&net.rtcConn){
+        /* direct path finished after relay won the join: migrate the seat.
+           Host swaps transports on promote; relay closes behind us. */
+        net.transport="rtc";net.hostConn=net.rtcConn;net.rtt=null;
+        clearTimeout(net.rtcRetryT);
+        try{net.rtcConn.send({type:"promote"})}catch(e){}
+        setTimeout(function(){if(net.transport==="rtc")stopGuestRelay()},400);
+        if(msg.room)applyRoomState(msg.room);
+        toast("⚡ 已切換直連 · 低延遲");renderConn();
+      }else if(msg.room&&via===net.transport)applyRoomState(msg.room);
       return;
     }
     net.welcomed=true;net.transport=via||net.transport||"rtc";
-    connQC.transport=net.transport;
-    if(net.transport==="relay"&&net.relayGuest)
+    connQC.transport=net.transport;net.rtt=null;
+    if(S)S._lastQ=0;
+    if((window.matchMedia&&matchMedia("(pointer:coarse)").matches)||
+        window.innerWidth<900)document.body.classList.add("phoneGuest");
+    if(net.transport==="relay"&&net.relayGuest){
       net.hostConn=net.relayGuest.conn;
+      scheduleRtcUpgrade();
+    }
     if(net.transport==="rtc")stopGuestRelay();
-    else if(net.rtcConn){
-      try{net.rtcConn.close()}catch(e){}net.rtcConn=null}
+    /* relay welcome must NOT kill the RTC attempt: doing so forced
+       same-LAN matches onto the public broker for the whole game */
     clearTimeout(net.attemptT);clearTimeout(net.retryT);
     clearTimeout(net.joinDeadlineT);clearTimeout(net.joinGraceT);
     try{net.hostConn.send({type:"promote"})}catch(e){}
@@ -8766,7 +8919,9 @@ function guestOnData(msg,via){
     renderConn();return;
   }
   if(msg.type==="state")applySnapshot(msg);
-  if(msg.type==="tacticAck"){toast(msg.text);tacticArrowT[mySlot]=2.6;return}
+  if(msg.type==="s")applyFast(msg);
+  if(msg.type==="tacticAck"){toast(String(msg.text||"").slice(0,26));
+    tacticArrowT[mySlot]=2.6;return}
   if(msg.type==="status"){setPadStatus(msg.text,msg.scoreText);
     if(msg.evt&&msg.evt.id>(applySnapshot._lastEvt||0)){
       applySnapshot._lastEvt=msg.evt.id;
@@ -8775,13 +8930,16 @@ function guestOnData(msg,via){
     lastRemoteHint={text:msg.hintText||"",glow:msg.glow||[]}}
 }
 function applySnapshot(m){
+  if(S&&m.q!==undefined){
+    if(S._lastQ&&m.q<=S._lastQ&&m.q>S._lastQ-1000)return;  /* stale */
+    S._lastQ=m.q}
   if(m.kits)applyKitsFrom(m.kits);
   if(!S){S={players:m.players.map(function(p){return Object.assign({},p,{anim:Math.random()*6,home:{x:0,y:0}})}),
     ball:{},score:[0,0],activeIdx:[1,1]};lastScore=m.score.slice()}
   var nowS=performance.now();
   if(S._lastSnapAt){var iv=nowS-S._lastSnapAt;
     S._snapIv=S._snapIv?S._snapIv*.8+iv*.2:iv;
-    S._interpDelay=clamp(S._snapIv*1.15,65,170)}
+    S._interpDelay=clamp(S._snapIv*1.05,30,95)}
   S._lastSnapAt=nowS;
   S._snaps=S._snaps||[];
   var lastSnap=S._snaps[S._snaps.length-1];
@@ -8843,6 +9001,64 @@ function applySnapshot(m){
   S.players.forEach(function(pl){pl.benched=!!(S.penalty&&S.penalty.team===pl.team&&S.penalty.idx===pl.idx)});
   if(S.over&&S.endT<=0&&!S.resultShown)showResult(S);
   if(!S.over)S.resultShown=false;
+}
+/* 30Hz compact state: same snap buffer + dynamic fields as applySnapshot,
+   a fifth of the bytes, so serialization never queues behind itself. */
+function applyFast(m){
+  if(!S||!S.players||!m.p||!m.h)return;  /* roster identity from full snapshot */
+  if(m.q!==undefined){
+    if(S._lastQ&&m.q<=S._lastQ&&m.q>S._lastQ-1000)return;
+    S._lastQ=m.q}
+  var nowS=performance.now();
+  if(S._lastSnapAt){var iv=nowS-S._lastSnapAt;
+    if(iv>4&&iv<400){S._snapIv=S._snapIv?S._snapIv*.8+iv*.2:iv;
+      S._interpDelay=clamp(S._snapIv*1.05,30,95)}}
+  S._lastSnapAt=nowS;
+  var pts=m.p.map(function(a){return{x:a[0]/100,y:a[1]/100,
+    vx:a[2]/100,vy:a[3]/100,face:a[4]/1000}});
+  S._snaps=S._snaps||[];
+  var lastSnap=S._snaps[S._snaps.length-1];
+  if(lastSnap&&pts.some(function(pt,i){var q=lastSnap.p[i];
+      return q&&len(pt.x-q.x,pt.y-q.y)>3.2})){S._snaps=[];S._pred=null}
+  S._snaps.push({at:nowS,p:pts,bx:m.b[0]/100,by:m.b[1]/100,
+    bvx:m.b[2]/100,bvy:m.b[3]/100});
+  while(S._snaps.length>4)S._snaps.shift();
+  m.p.forEach(function(a,i){var q=S.players[i];if(!q)return;
+    q.vx=a[2]/100;q.vy=a[3]/100;
+    q._tSwing=a[5]/100;q._tBend=a[6]/100;q._tDive=a[7]/100;
+    q.chargeT=a[8]/100;q.hot=a[9]/100;
+    q._movePh=a[10]/100;q._gkPh=a[11]/100;q.stamina=a[12]/100;
+    q.recvT=a[13]/100;q.fakeT=a[14]/100;q.beatT=a[15]/100;q.hipT=a[16]/100;
+    q.scoopT=a[17]/100;q.shakeT=a[18]/100;q.diveDir=a[19]/100;q.dodgeT=a[20]/100;
+    var kp=a[21]|0;
+    q._moveKind=KIND_MOVE[kp&7]||"";q._gkKind=KIND_GK[(kp>>3)&15]||"";
+    q.swingKind=KIND_SWING[(kp>>7)&7]||"";q.checkKind=KIND_CHECK[(kp>>10)&7]||"";
+    q.pose=KIND_POSE[(kp>>13)&7]||null;
+    q.stickSide=(kp>>16)&1?-1:1;q.highCradle=!!((kp>>17)&1);
+    q._moveSide=(kp>>18)&1?-1:1;q._gkSide=((kp>>19)&3)-1;
+    q.dodgeKind=KIND_MOVE[(kp>>21)&7]||"";
+    if(q.x===undefined||q._init!==1){q.x=pts[i].x;q.y=pts[i].y;
+      q.face=pts[i].face;q._init=1}});
+  var h=m.h;
+  S.ball.age=m.b[4]/100;
+  if(S.ball.x===undefined){S.ball.x=m.b[0]/100;S.ball.y=m.b[1]/100}
+  S.ball.state=["held","pass","shot","loose"][h[12]]||"loose";
+  S.ball.holder=h[13]>=0?S.players.filter(function(pl){
+    return pl.team===h[13]&&pl.idx===h[14]})[0]:null;
+  if(h[0]!==lastScore[0]||h[1]!==lastScore[1]){
+    spawnConfetti(h[0]!==lastScore[0]?0:1);lastScore=[h[0],h[1]]}
+  S.score=[h[0],h[1]];S.quarter=h[2];S.clock=h[3]/10;S.shotClock=h[4]/10;
+  S.possTeam=h[5];S.activeIdx=[h[6],h[7]];
+  S.over=!!(h[8]&1);S.ot=!!(h[8]&2);S.golden=!!(h[8]&4);
+  started=!!(h[8]&8);paused=!!(h[8]&16);S.drawPending=!!(h[8]&32);
+  S.clearTimer=h[9]/10;S.cradleT=h[10]/100;S.freeze=h[11]/100;
+  if(h[15]>0)S.bannerT=h[15]/10;
+  if(mode==="guest-pad"){
+    var key=h[0]+":"+h[1]+":"+Math.ceil(S.clock)+":"+h[2];
+    if(key!==applyFast._padKey){applyFast._padKey=key;
+      setPadStatus(null,divLabel()+" · 藍 "+h[0]+" : "+h[1]+" 紅 · "+
+        (S.ot?"延長賽":"第 "+h[2]+" 節")+" "+fmtClock(S.clock)+
+        " · "+(net.transport==="relay"?"中繼":"直連")+" "+msTxt(net.rtt)+"ms")}}
 }
 function setPadStatus(text,scoreText){
   var a=$("padstat");if(a&&text)a.textContent=text;
@@ -9000,6 +9216,8 @@ function updateHints(){
   if(mode==="guest-pad")h=lastRemoteHint||h;
   else if(isHost&&G&&(mode==="phone1"||mode==="phone2"||mode==="host1"||mode==="host2"))h=hintFor(0,G);
   else if(!isHost&&S&&mode==="guest-field")h=hintFor(mySlot,S);
+  if(!isHost&&h.text){var seg=h.text.split("：")[0];
+    h={text:(seg.length>=5?seg:h.text).slice(0,30),glow:h.glow}}
   var key=h.text+"|"+(h.glow||[]).join(",");
   if(key===lastHintKey)return;lastHintKey=key;
   var el=$("hint");
@@ -11457,12 +11675,20 @@ var fpsEMA=60,slowFrames=0,fastFrames=0,frameRing=[],statsTick=0;
 var droppedSteps=0,stepsLastFrame=0,hintT=0,replayRecT=0;
 window.__smoothStats={fps:60,avgMs:16.7,p95Ms:16.7,tier:0,alpha:1,
   stepsLastFrame:0,droppedSteps:0,inputBufHits:0,interpDelayMs:0};
-function sendInputNow(){
+var inputSeq=0;
+function sendInputNow(force){
   if(isHost||mySlot<0||!net.hostConn||!net.hostConn.open)return;
   var now=performance.now();
-  if(sendInputNow._t&&now-sendInputNow._t<8)return;
+  var minGap=force?8:(net.transport==="relay"?33:12);
+  if(sendInputNow._t&&now-sendInputNow._t<minGap)return;
+  var dc=net.hostConn.dataChannel;
+  if(!force&&dc&&dc.bufferedAmount>32768)return;  /* drop, don't queue */
   sendInputNow._t=now;
-  try{net.hostConn.send({type:"input",input:readPad()})}catch(e){}
+  var i=readPad();
+  try{net.hostConn.send({type:"i",q:++inputSeq,
+    x:Math.round(i.x*1000)/1000,y:Math.round(i.y*1000)/1000,
+    b:(i.pass?1:0)|(i.shoot?2:0)|(i.check?4:0)|(i.sw?8:0)|
+      (i.sprint?16:0)|(i.dodge?32:0)})}catch(e){}
 }
 function repairSimState(g){
   if(!g||!g.players||!g.ball)return;
@@ -11541,8 +11767,8 @@ function mergeInputs(){
     /* analog smoothing: fast exponential (tau ~30ms) kills stick jitter
        without adding perceptible latency; buttons stay instant. */
     src=sanitizeInput(src);
-    inputs[slot]._sx=damp(inputs[slot]._sx||0,src.x,46,SIM_STEP);
-    inputs[slot]._sy=damp(inputs[slot]._sy||0,src.y,46,SIM_STEP);
+    inputs[slot]._sx=damp(inputs[slot]._sx||0,src.x,80,SIM_STEP);
+    inputs[slot]._sy=damp(inputs[slot]._sy||0,src.y,80,SIM_STEP);
     if(len(src.x,src.y)<.04){inputs[slot]._sx*=.4;inputs[slot]._sy*=.4}
     inputs[slot].x=inputs[slot]._sx;inputs[slot].y=inputs[slot]._sy;
     inputs[slot].pass=src.pass;inputs[slot].shoot=src.shoot;
@@ -11553,11 +11779,11 @@ function mergeInputs(){
 }
 function interpGuest(dt){
   if(!S||!S._snaps||!S._snaps.length)return;
-  var now=performance.now(),delay=S._interpDelay||100;
+  var now=performance.now(),delay=S._interpDelay||45;
   var renderAt=now-delay,snaps=S._snaps;
   var a=snaps[0],b=snaps[snaps.length-1],alpha=1,extra=0;
   if(renderAt<=snaps[0].at){a=b=snaps[0];alpha=0}
-  else if(renderAt>=b.at){a=b;alpha=1;extra=Math.min((renderAt-b.at)/1000,.07)}
+  else if(renderAt>=b.at){a=b;alpha=1;extra=Math.min((renderAt-b.at)/1000,.1)}
   else for(var i=0;i<snaps.length-1;i++){
     if(renderAt>=snaps[i].at&&renderAt<=snaps[i+1].at){
       a=snaps[i];b=snaps[i+1];
@@ -11577,6 +11803,37 @@ function interpGuest(dt){
   });
   S.ball.x=a.bx+(b.bx-a.bx)*alpha+b.bvx*extra;
   S.ball.y=a.by+(b.by-a.by)*alpha+b.bvy*extra;
+  /* client-side prediction for my active player: integrate the local
+     stick immediately, reconcile toward authority led by ~RTT/2+interp.
+     Stick response feels local even when the link is not. */
+  if(mySlot>=0&&started&&!paused&&!S.over&&S.activeIdx){
+    var me=S.players.filter(function(pl){return pl.team===mySlot&&
+      pl.idx===S.activeIdx[mySlot]})[0];
+    if(me&&me.role!=="gk"){
+      var inp=readPad(),mag=len(inp.x,inp.y);
+      var sp=6.9*(inp.sprint&&(me.stamina==null||me.stamina>.03)?1.28:1);
+      if(S.ball.holder===me)sp*=.94;
+      var pr=S._pred;
+      if(!pr||pr.idx!==me.idx||pr.team!==me.team||
+          len(pr.x-me.x,pr.y-me.y)>2.4)
+        pr=S._pred={team:me.team,idx:me.idx,x:me.x,y:me.y,
+          vx:me.vx||0,vy:me.vy||0};
+      var tvx=mag>.05?inp.x*sp:0,tvy=mag>.05?inp.y*sp:0;
+      pr.vx=damp(pr.vx,tvx,13,dt);pr.vy=damp(pr.vy,tvy,13,dt);
+      pr.x+=pr.vx*dt;pr.y+=pr.vy*dt;
+      var lead=clamp(((net.rtt||60)/2+(S._interpDelay||40))/1000,.04,.18);
+      var ax=me.x+(me.vx||0)*lead,ay=me.y+(me.vy||0)*lead;
+      var err=len(pr.x-ax,pr.y-ay);
+      var rate=err>1.2?14:err>.45?8:4.5;
+      pr.x=damp(pr.x,ax,rate,dt);pr.y=damp(pr.y,ay,rate,dt);
+      pr.x=clamp(pr.x,-FIELD_L/2+.4,FIELD_L/2-.4);
+      pr.y=clamp(pr.y,-FIELD_W/2+.4,FIELD_W/2-.4);
+      var dx=pr.x-me.x,dy=pr.y-me.y;
+      me.x=pr.x;me.y=pr.y;
+      if(mag>.15)me.face=dampAngle(me.face,Math.atan2(inp.y,inp.x),16,dt,11);
+      if(S.ball.holder===me){S.ball.x+=dx;S.ball.y+=dy}
+    }else S._pred=null;
+  }
   S.ball._rot=(S.ball._rot||0)+len(b.bvx,b.bvy)*dt*2.4;
   if(S.ball.state==="held")S.ball._catchAge=(S.ball._catchAge||1)+dt;
   if(S.bannerT>0&&S.bannerT<900)S.bannerT-=dt;
@@ -11870,29 +12127,34 @@ requestAnimationFrame(frame);
         window.__lastDrawError=String(e2&&e2.message||e2)}}
     try{restoreRender(G)}catch(e3){repairSimState(G)}
     netSendT-=dt;statusT-=dt;
-    if(netSendT<=0){netSendT=perfTier>=2?1/20:1/30;netTick++;
-      var snap=null;
-      Object.keys(net.conns).forEach(function(k){var c=net.conns[k];
-        /* pad seats get the synced field too (20Hz; interpolation smooths) */
-        if(c.open&&(c._view==="field"||(c._view==="pad"&&netTick%(perfTier>=2?2:3)!==2))){
-          if(!snap)snap=snapshot(G);try{c.send(snap)}catch(e){}}});
-      net.spectators.forEach(function(c){if(c.open){if(!snap)snap=snapshot(G);
-        try{c.send(snap)}catch(e){}}});
+    if(netSendT<=0){netSendT=perfTier>=2?1/24:1/30;netTick++;
+      /* fast compact state 30Hz to every seat (pad field view included),
+         full snapshot 2Hz for slow fields; drop fast packets rather
+         than queue them behind a congested channel */
+      var slow=(netTick%15===0),pkt=null;
+      var sendState=function(c){
+        if(!c.open)return;
+        var dc=c.dataChannel;
+        if(!slow&&dc&&dc.bufferedAmount>65536)return;
+        if(!pkt)pkt=slow?snapshot(G):snapshotFast(G);
+        try{c.send(pkt)}catch(e){}};
+      Object.keys(net.conns).forEach(function(k){sendState(net.conns[k])});
+      if(slow||netTick%2===0)net.spectators.forEach(sendState);
     }
     if(statusT<=0){statusT=.5;
       Object.keys(net.conns).forEach(function(k){var c=net.conns[k];
-        if(c.open&&c._view==="pad"){try{c.send({type:"status",
-          text:(started?(paused?"比賽暫停中":"比賽進行中"):"等待主機開始")+
-            " · "+(G.possTeam>=0?TEAM_NAME[G.possTeam]+"持球":"爭球中")+
-            " · 進攻剩 "+Math.max(0,Math.ceil(G.shotClock))+" 秒",
+        if(c.open&&c._view==="pad"){var hf=hintFor(parseInt(k,10),G);
+          try{c.send({type:"status",
+          text:(started?(paused?"暫停":(G.possTeam>=0?TEAM_NAME[G.possTeam]+"持球":"爭球")):"等待開始")+
+            " · 進攻 "+Math.max(0,Math.ceil(G.shotClock))+"s",
           scoreText:divLabel()+" · 藍 "+G.score[0]+" : "+G.score[1]+" 紅 · "+
             (G.ot?"延長賽":"第 "+G.quarter+" 節")+" "+fmtClock(G.clock),
           division:settings.division,evt:lastHudEvent,
-          hintText:hintFor(parseInt(k,10),G).text,glow:hintFor(parseInt(k,10),G).glow})}catch(e){}}});
+          hintText:hf.text,glow:hf.glow})}catch(e){}}});
     }
   }else if(!isHost){
     inputSendT-=dt;
-    if(inputSendT<=0){inputSendT=1/30;sendInputNow()}
+    if(inputSendT<=0){inputSendT=1/60;sendInputNow()}
     if(S&&(mode==="guest-field"||mode==="guest-spectate"||(mode==="guest-pad"&&padShowField))){
       try{interpGuest(dt);repairSimState(S);draw(S)}
       catch(err){window.__lastDrawError=String(err&&err.message||err);
