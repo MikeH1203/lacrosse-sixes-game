@@ -2881,15 +2881,17 @@ function diffFor(team){
   return out;
 }
 var $=function(id){return document.getElementById(id)};
-function clamp(v,a,b){return v<a?a:v>b?b:v}
+function clamp(v,a,b){v=+v;if(!isFinite(v))return a;return v<a?a:v>b?b:v}
+function fin(v,d){v=+v;return isFinite(v)?v:(d||0)}
 /* ===== motion smoothness core: frame-rate independent damping / easing =====
    Every blend below uses exponential damping (same result at 30/60/120Hz)
    instead of per-frame lerp factors, so motion never changes character
    with the display refresh rate. */
-function damp(cur,target,rate,dt){return cur+(target-cur)*(1-Math.exp(-rate*Math.max(dt,0)))}
+function damp(cur,target,rate,dt){cur=fin(cur,fin(target));target=fin(target,cur);return cur+(target-cur)*(1-Math.exp(-rate*Math.max(fin(dt),0)))}
 function angDiff(a,b){var d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d}
 function dampAngle(cur,target,rate,dt,maxTurn){
-  var step=angDiff(target,cur)*(1-Math.exp(-rate*Math.max(dt,0)));
+  cur=fin(cur);target=fin(target,cur);
+  var step=angDiff(target,cur)*(1-Math.exp(-rate*Math.max(fin(dt),0)));
   if(maxTurn)step=clamp(step,-maxTurn*dt,maxTurn*dt);
   return cur+step}
 function smooth01(t){t=clamp(t,0,1);return t*t*(3-2*t)}
@@ -4679,13 +4681,25 @@ var cv=$("cv"),ctx=cv.getContext("2d");
 var cvDpr=1;
 function fitCanvas(){
   var dpr=Math.min(window.devicePixelRatio||1,perfTier>=2?1:perfTier===1?1.25:1.65);
-  cvDpr=dpr;
-  var w=cv.clientWidth||cv.parentElement.clientWidth;
-  var h=cv.clientHeight||cv.parentElement.clientHeight;
+  var stage=$("stage"),r=stage?stage.getBoundingClientRect():null;
+  var w=cv.clientWidth||(r&&r.width)||window.innerWidth;
+  var h=cv.clientHeight||(r&&r.height)||window.innerHeight;
   if(w<50||h<50)return;
-  cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  /* cap backing-store pixels: huge canvases on old laptop GPUs can
+     composite as a black rectangle while DOM HUD still paints */
+  while(w*h*dpr*dpr>2600000&&dpr>.6)dpr-=.1;
+  cvDpr=dpr;
+  var W=Math.round(w*dpr),H=Math.round(h*dpr);
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
 }
 window.addEventListener("resize",function(){fieldKey="";fitCanvas()});
+document.addEventListener("fullscreenchange",function(){
+  fieldKey="";camInit=false;fitCanvas();
+  setTimeout(function(){fitCanvas();
+    if(isHost&&G&&started)try{draw(G)}catch(e){}},120)});
+document.addEventListener("visibilitychange",function(){
+  if(!document.hidden){fieldKey="";fitCanvas();
+    if(isHost&&G&&started)try{draw(G)}catch(e){}}});
 var fieldLayer=null,fieldKey="";
 /* Field is drawn in world metres every frame (visible window only):
    one continuous pitch, apron grass + boards + stands beyond the
@@ -4698,6 +4712,8 @@ var grassPts=[],crowdPts=[];
     c:"rgba("+(150+rnd()*105|0)+","+(160+rnd()*80|0)+","+(180+rnd()*70|0)+","+(.10+rnd()*.22)+")"});
 })();
 function drawFieldWorld(c,X,Y,scale,vis){
+  if(!isFinite(vis.x0+vis.y0+vis.x1+vis.y1+scale)||scale<=0)
+    vis={x0:-FIELD_L/2-4,y0:-FIELD_W/2-4,x1:FIELD_L/2+4,y1:FIELD_W/2+4};
   function rect(x0,y0,x1,y1){c.fillRect(X(x0),Y(y0),(x1-x0)*scale,(y1-y0)*scale)}
   // stadium surround (stands) fills everything beyond the boards
   var bg=c.createLinearGradient(0,Y(vis.y0),0,Y(vis.y1));
@@ -4808,8 +4824,9 @@ function pill(ctx2,x,y,text,bg,fg,fs){
   return w;
 }
 function draw(g){
-  if(cv.clientWidth&&Math.abs(cv.width-Math.round(cv.clientWidth*cvDpr))>2)fitCanvas();
-  var W=cv.width,H=cv.height;if(!W)return;
+  if(!cv.width||!cv.height||(cv.clientWidth&&Math.abs(cv.width-Math.round(cv.clientWidth*cvDpr))>2))fitCanvas();
+  var W=cv.width,H=cv.height;if(!W||!H)return;
+  if(!isFinite(camX+camY+camZ+focusSX+focusSY)||camZ<=0){camInit=false;camX=camY=focusSX=focusSY=0;camZ=1;camVX=camVY=camVZ=0}
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.setLineDash([]);
   ctx.shadowBlur=0;ctx.fillStyle="#08170f";ctx.fillRect(0,0,W,H);
   var now=performance.now();
@@ -4824,13 +4841,15 @@ function draw(g){
      Half-court tracking: focus pre-filtered, spring-damped position+zoom,
      continuous zoom bands (no threshold steps), closeups blend in/out. */
   var b=g.ball;
-  var focus={x:b.x,y:b.y};
+  var focus={x:fin(b.x),y:fin(b.y)};
   if(b.state==="pass"&&b.target){ // anticipate the catch point, glide early
     focus.x=b.x*.35+(b.target.x+(b.target.vx||0)*.35)*.65;
     focus.y=b.y*.35+(b.target.y+(b.target.vy||0)*.35)*.65}
   if(b.state==="held"&&b.holder){ // look-ahead: reserve space in attack direction
-    focus.x=b.holder.x+dirOf(b.holder.team)*2.9+(b.holder.vx||0)*.42;
-    focus.y=b.holder.y*.80+(b.holder.vy||0)*.36}
+    focus.x=fin(b.holder.x)+dirOf(b.holder.team)*2.9+fin(b.holder.vx)*.42;
+    focus.y=fin(b.holder.y)*.80+fin(b.holder.vy)*.36}
+  focus.x=clamp(fin(focus.x),-FIELD_L/2,FIELD_L/2);
+  focus.y=clamp(fin(focus.y),-FIELD_W/2,FIELD_W/2);
   var myTeam=mySlot>=0?mySlot:0;
   var myActive=g.players?teamPlayers(g,myTeam)[g.activeIdx[myTeam]]:null;
   if(myActive&&settings.camera===2){focus.x=focus.x*.50+myActive.x*.50;focus.y=focus.y*.50+myActive.y*.50}
@@ -6520,8 +6539,9 @@ function buildPad(container){
     var dx=e.clientX-cx,dy=e.clientY-cy;
     if(document.body.classList.contains("forceLand")){
       var t=dx;if(document.body.classList.contains("flip")){dx=-dy;dy=t}else{dx=dy;dy=-t}}
-    var max=Math.min(r.width,r.height)/2-8,m=len(dx,dy);
-    if(m>max){dx*=max/m;dy*=max/m}
+    var max=Math.max(12,Math.min(r.width,r.height)/2-8),m=len(dx,dy);
+    if(!isFinite(dx+dy)){padState.x=padState.y=0;return}
+    if(m>max&&m>0){dx*=max/m;dy*=max/m}
     nub.style.transform="translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px))";
     var rx=dx/max,ry=dy/max,rm=len(rx,ry);
     if(rm<.12){padState.x=0;padState.y=0}
@@ -6548,13 +6568,14 @@ function buildPad(container){
   return container.querySelector("#padwho");
 }
 function readPad(){
-  var x=padState.x,y=padState.y;
-  if(tiltOn&&len(x,y)<.1){x=tiltVec.x;y=tiltVec.y}
+  var x=fin(padState.x),y=fin(padState.y);
+  if(tiltOn&&len(x,y)<.1){x=fin(tiltVec.x);y=fin(tiltVec.y)}
+  x=clamp(x,-1,1);y=clamp(y,-1,1);
   return{x:x,y:y,pass:padState.pass,shoot:padState.shoot,check:padState.check,
     sw:padState.sw,sprint:padState.sprint,dodge:padState.dodge};
 }
 window.addEventListener("deviceorientation",function(e){
-  if(!tiltOn||e.gamma===null)return;
+  if(!tiltOn||e.gamma===null||e.beta===null||!isFinite(e.gamma+e.beta))return;
   if(!tiltBase)tiltBase={g:e.gamma,b:e.beta};
   var landscape=Math.abs(window.orientation||0)===90||window.innerWidth>window.innerHeight||document.body.classList.contains("forceLand")||!!(screen.orientation&&/landscape/.test(screen.orientation.type||""));
   var dx=landscape?(e.beta-tiltBase.b):(e.gamma-tiltBase.g);
@@ -7172,6 +7193,7 @@ function hostOnData(conn,msg){
   if(msg.type==="rematch"&&G&&G.over){G=newGame();setFormation(G,true);
     started=false;paused=false;camInit=false;replayBuf=[];beginMatch()}
   if(msg.type==="input"&&conn._slot!==undefined){
+    msg.input=sanitizeInput(msg.input);
     var prevR=remoteInput[conn._slot];
     if(prevR)["pass","shoot","check","sw","dodge"].forEach(function(a){
       if(msg.input[a]&&!prevR[a])bufferEdge("remote"+conn._slot,a)});
@@ -7754,7 +7776,8 @@ function setRoomActivity(activity){
 function startRoomMatch(coach){
   roomState.activity=coach?"coach":"main";
   roomState.started=true;paused=false;
-  $("roomOverlay").classList.remove("open");
+  closeOverlays();$("roomOverlay").classList.remove("open");
+  camInit=false;fieldKey="";
   broadcastActivity(coach?"教練觀戰開始，席位保留":"主賽開始");
   window.__vsRoomMode=roomState.mode;
   if(typeof vsState!=="undefined")vsState.type=roomState.mode;
@@ -8614,7 +8637,11 @@ function closeGuide(){
 }
 function beginMatch(){
   setCamera(settings.camera,true);camInit=false; // preserve chosen camera across matches
+  closeOverlays();$("roomOverlay").classList.remove("open");
   $("lobby").style.display="none";
+  fieldKey="";fitCanvas();
+  setTimeout(function(){fitCanvas();if(isHost&&G){repairSimState(G);
+    try{draw(G)}catch(e){camInit=false;fitCanvas()}}},80);
   if(tutorialSeen){doBegin();return}
   tutorialSeen=true;guideResume=false;openGuide();
   clearTimeout(tutTimer);
@@ -8630,7 +8657,9 @@ function doBegin(){
   clearTimeout(tutTimer);$("tutorial").classList.remove("open");
   if(!G||started)return;
   started=true;paused=false;$("btnPause").textContent="暫停";
-  startQuarter(G,1);renderConn();
+  camInit=false;fitCanvas();repairSimState(G);
+  startQuarter(G,1);renderConn();syncHud(G);
+  try{draw(G)}catch(e){camInit=false;fitCanvas()}
 }
 function enterPadOnly(){
   mode="guest-pad";showScreen("pad");
@@ -10615,6 +10644,28 @@ function sendInputNow(){
   sendInputNow._t=now;
   try{net.hostConn.send({type:"input",input:readPad()})}catch(e){}
 }
+function repairSimState(g){
+  if(!g||!g.players||!g.ball)return;
+  g.players.forEach(function(pl){
+    if(!isFinite(pl.x+pl.y+pl.vx+pl.vy+pl.face)){
+      pl.x=fin(pl.home&&pl.home.x,pl.team===0?-8:8);
+      pl.y=fin(pl.home&&pl.home.y,0);
+      pl.vx=pl.vy=0;pl.face=pl.team===0?0:Math.PI;
+      pl._px=pl.x;pl._py=pl.y;pl.chargeT=-1;
+    }
+    pl.x=clamp(pl.x,-FIELD_L/2+.4,FIELD_L/2-.4);
+    pl.y=clamp(pl.y,-FIELD_W/2+.4,FIELD_W/2-.4);
+  });
+  var b=g.ball;
+  if(!isFinite(b.x+b.y+b.vx+b.vy)){
+    b.x=0;b.y=0;b.vx=b.vy=0;b._px=0;b._py=0;
+    if(b.state==="held"&&b.holder&&isFinite(b.holder.x+b.holder.y)){
+      b.x=b.holder.x;b.y=b.holder.y}
+    else{b.state="loose";b.holder=null}
+  }
+  if(!isFinite(g.clock))g.clock=480;
+  if(!isFinite(g.shotClock))g.shotClock=30;
+}
 function capturePrev(g){
   g.players.forEach(function(pl){pl._px=pl.x;pl._py=pl.y;
     pl._pface=pl.face;pl._panim=pl.anim});
@@ -10644,6 +10695,12 @@ function restoreRender(g){
     pl.face=pl._cface;pl.anim=pl._canim});
   g.ball.x=g.ball._cx;g.ball.y=g.ball._cy;
 }
+function sanitizeInput(inp){
+  inp=inp||{};
+  return{x:clamp(fin(inp.x),-1,1),y:clamp(fin(inp.y),-1,1),
+    pass:!!inp.pass,shoot:!!inp.shoot,check:!!inp.check,sw:!!inp.sw,
+    sprint:!!inp.sprint,dodge:!!inp.dodge};
+}
 function mergeInputs(){
   var kb=readKeyboard(),pad=readPad(),now=performance.now();
   for(var slot=0;slot<2;slot++){
@@ -10663,6 +10720,7 @@ function mergeInputs(){
     }
     /* analog smoothing: fast exponential (tau ~30ms) kills stick jitter
        without adding perceptible latency; buttons stay instant. */
+    src=sanitizeInput(src);
     inputs[slot]._sx=damp(inputs[slot]._sx||0,src.x,46,SIM_STEP);
     inputs[slot]._sy=damp(inputs[slot]._sy||0,src.y,46,SIM_STEP);
     if(len(src.x,src.y)<.04){inputs[slot]._sx*=.4;inputs[slot]._sy*=.4}
@@ -10975,8 +11033,9 @@ requestAnimationFrame(frame);
       var guard=0;
       while(accum>=SIM_STEP&&guard<4){
         capturePrev(G);
-        mergeInputs();                            // inputs sampled per sim step
-        update(G,SIM_STEP);
+        try{mergeInputs();update(G,SIM_STEP)}
+        catch(err){window.__lastSimError=String(err&&err.message||err);
+          repairSimState(G)}
         snapPrevIfTeleport(G);
         accum-=SIM_STEP;guard++;
       }
@@ -10986,9 +11045,13 @@ requestAnimationFrame(frame);
       replayRecT-=dt;
       if(G.introT<=0&&replayRecT<=0){replayRecT=1/30;recordReplay(G)}
     }else{renderAlpha=1;capturePrev(G)}
-    applyRenderInterp(G,renderAlpha);
-    draw(G);
-    restoreRender(G);
+    repairSimState(G);
+    try{applyRenderInterp(G,renderAlpha);draw(G)}
+    catch(err){window.__lastDrawError=String(err&&err.message||err);
+      camInit=false;fitCanvas();
+      try{ctx.setTransform(1,0,0,1,0,0);draw(G)}catch(e2){
+        window.__lastDrawError=String(e2&&e2.message||e2)}}
+    try{restoreRender(G)}catch(e3){repairSimState(G)}
     netSendT-=dt;statusT-=dt;
     if(netSendT<=0){netSendT=1/30;
       var snap=null;
@@ -11012,8 +11075,10 @@ requestAnimationFrame(frame);
     inputSendT-=dt;
     if(inputSendT<=0){inputSendT=1/30;sendInputNow()}
     if(S&&(mode==="guest-field"||mode==="guest-spectate")){
-      interpGuest(dt);
-      draw(S);syncHud(S);
+      try{interpGuest(dt);repairSimState(S);draw(S)}
+      catch(err){window.__lastDrawError=String(err&&err.message||err);
+        camInit=false;fitCanvas()}
+      syncHud(S);
     }
   }
 }
