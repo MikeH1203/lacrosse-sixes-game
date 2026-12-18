@@ -3235,7 +3235,11 @@ var CAL={
   gkReact:.60                          // s: GK starts reading the shot this early
 };
 function stepLength(speed){            // metres per step at ground speed
-  return Math.min(2.35,.58+speed*.205)} // 3->1.20 5->1.61 6.9->1.99 8.8->2.35
+  /* cadence = speed/step stays human: 1.5m/s->2.2 steps/s (walk),
+     3->3.0 (jog), 6->3.6 (run), 8.8->3.8 (sprint). The old curve
+     (.58+.205v) gave a 1.2m step at 3m/s, so the legs cycled far too
+     slowly for the ground covered and every stance foot skated. */
+  return Math.min(2.32,.35+speed*.22)} // .6->.48 1.5->.68 3->1.01 6->1.67 8.8->2.29
 function passSpeed(dl,early){          // longer pass = faster ball, capped
   return clamp(11.5+dl*.55,CAL.passMin,early?CAL.outletMax:CAL.passMax)}
 function shotSpeed(power,style,quick){
@@ -3305,13 +3309,41 @@ function dampAngle(cur,target,rate,dt,maxTurn){
   if(maxTurn)step=clamp(step,-maxTurn*dt,maxTurn*dt);
   return cur+step}
 function smooth01(t){t=clamp(t,0,1);return t*t*(3-2*t)}
-/* stride phase rate locked to ground speed: phase advances pi per step,
-   step length grows with speed, so feet plant instead of skating. */
+/* Gait phase is driven by ACTUAL ground displacement, not by the
+   velocity field: phase advances pi per stepLength metres travelled.
+   Every translation path feeds it — human/AI movement, separation
+   pushes, intro/endgame lerps, GK bursts, guest interpolation and
+   client prediction — so no role or state can translate with frozen
+   legs (the old velocity-only drive missed endgame lerps whose vx
+   was scaled 0.16x, separation pushes, and any position set outside
+   movePlayer). Teleports (>1.2m in one step: formation, penalty box,
+   substitution, out-of-bounds restart) never spin the legs. */
 function strideRate(speed){
   if(speed<.06)return 0;
   return Math.PI*speed/stepLength(speed)}  // phase advances pi per step
 function advanceAnim(pl,dt){
-  pl.anim+=strideRate(len(pl.vx||0,pl.vy||0))*dt;
+  dt=Math.max(fin(dt),.0001);
+  if(pl._ax===undefined||!isFinite(pl._ax+pl._ay)){pl._ax=pl.x;pl._ay=pl.y}
+  var dx=fin(pl.x)-pl._ax,dy=fin(pl.y)-pl._ay,d=len(dx,dy);
+  var dispSpd=0;
+  if(d>1.2){pl._dispSpd=0}                       /* teleport: snap, no stride */
+  else if(d>.00005){
+    dispSpd=d/dt;
+    pl.anim=(pl.anim||0)+Math.PI*d/stepLength(clamp(dispSpd,0,10));
+    pl._dispSpd=damp(pl._dispSpd||0,dispSpd,14,dt);
+    /* acceleration along facing -> lean; lateral accel -> bank */
+    var pvx=pl._pvx||0,pvy=pl._pvy||0;
+    var ax=(dx/dt-pvx)/dt,ay=(dy/dt-pvy)/dt;
+    var fx=Math.cos(pl.face||0),fy=Math.sin(pl.face||0);
+    pl._accF=damp(pl._accF||0,clamp(ax*fx+ay*fy,-9,9),7,dt);
+    pl._accL=damp(pl._accL||0,clamp(-ax*fy+ay*fx,-9,9),7,dt);
+    pl._pvx=dx/dt;pl._pvy=dy/dt;
+  }else{
+    pl._dispSpd=damp(pl._dispSpd||0,0,14,dt);
+    pl._accF=damp(pl._accF||0,0,7,dt);pl._accL=damp(pl._accL||0,0,7,dt);
+    pl._pvx=damp(pl._pvx||0,0,10,dt);pl._pvy=damp(pl._pvy||0,0,10,dt);
+  }
+  pl._ax=pl.x;pl._ay=pl.y;
   pl._idleT=(pl._idleT||0)+dt;pl._poseT=(pl._poseT||0)+dt}
 var perfTier=0,perfLow=false;              // 0 full / 1 reduced decor / 2 low (DPR+detail)
 /* ===== crash hardening (閃退除錯) =====
@@ -3750,7 +3782,7 @@ function updateEndgame(g,dt){
         pl.face=pl.team===0?0:Math.PI;
       }
       var k2=Math.min(1,dt*1.6);
-      pl.vx=(tx-pl.x)*k2/Math.max(dt,.001)*.16;pl.vy=(ty-pl.y)*k2/Math.max(dt,.001)*.16;
+      pl.vx=(tx-pl.x)*k2/Math.max(dt,.001);pl.vy=(ty-pl.y)*k2/Math.max(dt,.001);
       pl.x+=(tx-pl.x)*k2;pl.y+=(ty-pl.y)*k2;
       advanceAnim(pl,dt);
       if(t<2.4&&len(pl.vx,pl.vy)>.6)pl.face=dampAngle(pl.face,Math.atan2(pl.vy,pl.vx),8,dt,6.5);
@@ -4899,9 +4931,14 @@ function update(g,dt){
   if(g.bannerT>0&&g.bannerT<900)g.bannerT-=dt;
   tacticArrowT[0]=Math.max(0,tacticArrowT[0]-dt);
   tacticArrowT[1]=Math.max(0,tacticArrowT[1]-dt);
-  if(g._qWait>0){g._qWait-=dt;syncHud(g);
+  if(g._qWait>0){g._qWait-=dt;
+    g.players.forEach(function(pl){var dk=Math.exp(-5*dt);
+      pl.vx*=dk;pl.vy*=dk;advanceAnim(pl,dt)});
+    syncHud(g);
     if(g._qWait<=0){var nq=g._nextQ;g._nextQ=0;startQuarter(g,nq)}return}
   if(g.freeze>0){
+    g.players.forEach(function(pl){var dk2=Math.exp(-6*dt);
+      pl.vx*=dk2;pl.vy*=dk2;advanceAnim(pl,dt)});
     if(g.drawPending&&!g._drawViolated)for(var dsi=0;dsi<2;dsi++){
       if(humanSlots.indexOf(dsi)<0)continue;
       var prevD=(g._drawPrev&&g._drawPrev[dsi])||{check:false,shoot:false};
@@ -6267,7 +6304,7 @@ function draw(g){
     var gR=clamp(Math.min(W,H)*.11,46*gdpr,92*gdpr);
     var panelHalf=gR*1.24;
     var gcx=(mode==="host2"&&holder.team===0)?panelHalf+14*gdpr:W-panelHalf-14*gdpr;
-    var gcy=H-14*gdpr-gR*.66;
+    var gcy=H-14*gdpr-gR*.82;
     var gval=needleValue(g,holder);
     drawShotGauge(ctx,gcx,gcy,gR,gval,sweetZone(holder),
       "力量 "+Math.round(gval*100)+"% · "+Math.round(shotSpeed(gval,"overhand",false)*3.6)+
@@ -6487,7 +6524,7 @@ function drawShotGauge(c,cx,cy,R,val,sz,sub,hot){
   var pulse=.5+.5*Math.sin(performance.now()/160);
   c.save();
   /* glass dome panel */
-  var top=cy-R*1.24,bot=cy+R*.66,half=R*1.24;
+  var top=cy-R*1.24,bot=cy+R*.78,half=R*1.24;
   
   var pg=c.createLinearGradient(0,top,0,bot);
   pg.addColorStop(0,"rgba(16,32,54,.94)");pg.addColorStop(1,"rgba(5,11,22,.90)");
@@ -6558,7 +6595,7 @@ function drawShotGauge(c,cx,cy,R,val,sz,sub,hot){
   c.fillText("弱",cx-R*.99,cy+R*.30);c.fillText("強",cx+R*.99,cy+R*.30);
   var lbl=perfect?"完美！":inSweet?((hot>=1)?"甜蜜區 🔥":"甜蜜區！"):
     val<sz.lo?"弱 · 準但慢":"強 · 快但散";
-  pill(c,cx,cy+R*.34,lbl,
+  pill(c,cx,cy+R*.30,lbl,
     perfect?"rgba(120,84,0,.95)":inSweet?"rgba(10,80,40,.95)":"rgba(5,13,24,.92)",
     perfect?"#ffe066":inSweet?"#7dffb0":"#ffffff",Math.max(12.5,R*.235));
   if(sub){c.fillStyle=inSweet?"#b9ffd2":"rgba(255,255,255,.82)";
@@ -6567,7 +6604,7 @@ function drawShotGauge(c,cx,cy,R,val,sz,sub,hot){
     var subW=c.measureText(sub).width,maxSubW=half*1.82;
     if(subW>maxSubW){subFs*=maxSubW/subW;
       c.font="700 "+subFs+"px 'Noto Sans TC',sans-serif"}
-    c.fillText(sub,cx,cy+R*.575)}
+    c.fillText(sub,cx,cy+R*.625)}
   c.restore();
 }
 /* Shot gauge beside the shoot button: DOM canvas anchored above the
@@ -6592,7 +6629,7 @@ function updatePadGauge(g){
   var c=cv2.getContext("2d");
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv2.width,cv2.height);
   var val=needleValue(g,holder);
-  drawShotGauge(c,cv2.width/2,cv2.height*.66,cv2.width*.357,val,sweetZone(holder),
+  drawShotGauge(c,cv2.width/2,cv2.height*.60,cv2.width*.34,val,sweetZone(holder),
     "力量 "+Math.round(val*100)+"% · "+
     Math.round(shotSpeed(val,"overhand",false)*3.6)+"km/h",hotLevel(holder));
   return true;
@@ -6606,8 +6643,23 @@ function drawReferee(x,y,eff,g){
   ctx.beginPath();ctx.ellipse(x+u*.26,ground+u*.06,u*.52,u*.13,.09,0,7);ctx.fill();
   ctx.fillStyle="rgba(2,16,8,.34)";
   ctx.beginPath();ctx.ellipse(x+u*.06,ground+u*.03,u*.34,u*.09,0,0,7);ctx.fill();
-  var bob=Math.abs(Math.sin(performance.now()/170))*u*.03;
-  var sw=Math.sin(performance.now()/170)*u*.15;
+  /* stride phase from real displacement (metres via eff), idle when
+     stationed at the sideline — no marching in place, no sliding */
+  var nowR=performance.now();
+  if(g){
+    if(g._refPx===undefined){g._refPx=x;g._refPy=y;g._refPh=0;g._refSpd=0;g._refT=nowR}
+    var rdt=clamp((nowR-g._refT)/1000,.001,.1);g._refT=nowR;
+    var rdx=(x-g._refPx)/(eff/1.09),rdy=(y-g._refPy)/(eff/1.09);
+    var rd=len(rdx,rdy);g._refPx=x;g._refPy=y;
+    if(rd<1.2&&rd>.0001)g._refPh+=Math.PI*rd/stepLength(clamp(rd/rdt,0,8));
+    g._refSpd=damp(g._refSpd||0,rd<1.2?rd/rdt:0,10,rdt);
+    if(Math.abs(rdx)>.002)g._refDir=rdx>0?1:-1;
+  }
+  var refPh=g?(g._refPh||0):0,refSpd=g?(g._refSpd||0):0;
+  var refRun=clamp((refSpd-.07)/.52,0,1);
+  var bob=Math.abs(Math.sin(refPh+.55))*u*.028*refRun
+    +Math.sin(nowR/480)*u*.004*(1-refRun);
+  var sw=Math.sin(refPh)*u*.17*refRun;
   ctx.save();ctx.translate(x,ground-bob);
   /* trouser legs follow the stride: hip -> knee -> ankle, then shoe */
   [-1,1].forEach(function(sd){
@@ -6656,7 +6708,7 @@ function drawReferee(x,y,eff,g){
   /* arms with shirt sleeves + hands; signals: point / goal / chop */
   var gest=(g&&g.refGesture&&performance.now()<g.refGesture.until)?g.refGesture:null;
   [-1,1].forEach(function(sd){
-    var shX=sd*u*.20,hdX=sd*u*.24-sd*sw*.6,hdY=-u*.95;
+    var shX=sd*u*.20,hdX=sd*u*.24-sd*sw*.6,hdY=-u*.95+Math.abs(sw)*.12;
     if(gest&&gest.kind==="goal"){hdX=sd*u*.34;hdY=-u*1.92}        // both arms up
     else if(gest&&gest.kind==="point"&&sd===gest.dir){hdX=sd*u*.58;hdY=-u*1.48}
     else if(gest&&gest.kind==="chop"&&sd===1){hdX=u*.40;hdY=-u*1.10}
@@ -6799,8 +6851,10 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     if(Math.abs(p._w[n]-t)<.003)p._w[n]=t;return p._w[n]}
   var gk=p.role==="gk";
   var women=isWomen(),womenField=women&&!gk;
-  var speed=len(p.vx||0,p.vy||0);
-  var runW=W("runW",clamp((speed-.5)/2.2,0,1),10);
+  var velSpd=len(p.vx||0,p.vy||0);
+  var speed=Math.max(velSpd,Math.min(p._dispSpd||0,velSpd+2.5));
+  if(p._miniStill)speed=0;
+  var runW=W("runW",clamp((speed-.07)/.52,0,1),14);
   var ph=p.anim||0;
   var fx=Math.cos(p.face||0),fy=Math.sin(p.face||0);
   /* facing: smooth sign, never collapses through zero (that collapse
@@ -6851,20 +6905,25 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   if(gkKind==="conceded")crouch=Math.max(crouch,.5*gkW);
   if(moveKind)crouch=Math.max(crouch,.30*Math.sin(movePh*Math.PI));
   crouch=W("crouch",clamp(crouch,0,.85),coil>0||shotQ>=0?30:13);
-  var lean=dir*(runW*.13+crouch*.34)+fakeS*dir*.22-beat*dir*.20
+  var lean=dir*(runW*(.05+Math.min(speed,9)*.016)+crouch*.34)
+    +dir*clamp((p._accF||0)*.014,-.11,.13)*runW
+    -clamp(p.turnRate||0,-6,6)*.012*runW
+    +fakeS*dir*.22-beat*dir*.20
     +(coil>0?-dir*.20*coil:shotQ>=0?dir*(-.20*coilAmt+.34*shotE):0)
     +(moveKind?dir*(movePh<.36?-.14:.20)*Math.sin(movePh*Math.PI):0);
   lean=W("lean",lean,coil>0||shotQ>=0?30:14);
-  var bob=(Math.abs(Math.sin(ph))-.45)*u*.045*runW
+  var bobAmp=u*(.016+Math.min(speed,9)*.0042)*runW;
+  var bob=(Math.abs(Math.sin(ph+.55))-.48)*bobAmp*1.7
     +Math.sin((p._idleT||0)*2.4+p.idx*2)*u*.007*(1-runW)
     +(celebrate?Math.abs(Math.sin((p._poseT||0)*8.5+p.idx))*u*.15:0);
   var ground=y;
   /* ---- skeleton (metres, y up from ground, converted at draw) ---- */
-  function P(mx,my){return{x:x+mx*u,y:ground-my*u}}
+  function P(mx,my,gy){return{x:x+mx*u,y:ground-my*u+(gy||0)*u}}
   var hipH=.97-crouch*.30+(celebrate?bob/u:0);
-  var hip={x:lean*.30,y:hipH+bob/u*.4};
+  var sway=Math.sin(ph)*.030*runW;          /* weight shift over stance foot */
+  var hip={x:lean*.30+sway,y:hipH+bob/u*.4};
   var torsoA=lean; /* radians from vertical, + toward facing */
-  var sho={x:hip.x+Math.sin(torsoA)*.52,y:hip.y+Math.cos(torsoA)*.52};
+  var sho={x:hip.x+Math.sin(torsoA)*.52-sway*.75,y:hip.y+Math.cos(torsoA)*.52};
   var headC={x:sho.x+Math.sin(torsoA)*.17+dir*.035,
              y:sho.y+Math.cos(torsoA)*.17+.02-(sad?.05:0)};
   /* shoulder / hip joints: near = stick side, far = other side.
@@ -6874,22 +6933,43 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   var shoFar ={x:sho.x-dir*(.085+.075*front),y:sho.y+.010};
   var hipNear={x:hip.x+dir*(.050+.045*front),y:hip.y-.01};
   var hipFar ={x:hip.x-dir*(.050+.045*front),y:hip.y+.005};
-  /* ---- feet ---- */
-  var tnx=speed>.3?(p.vx||0)/speed:dir,tny=speed>.3?(p.vy||0)/speed:0;
-  var stanceF=clamp(.52-speed*.033,.22,.52);
-  var ampB=Math.min(.50,.26+speed*.027),ampF=ampB*.62;
+  /* ---- feet ----
+     Planted-foot guarantee: stance travel (ampF+ampB) and stance
+     fraction obey amp = 2*stanceF*stepLength(speed), the exact
+     relation that makes the stance foot move backward relative to
+     the body at ground speed. The old numbers (amp ~0.55m at jog
+     vs 1.0m required, runW halving it again below 1.6m/s) skated
+     at every speed, worst for slow shufflers. Travel direction is
+     projected on both screen axes: x full, field-y at ground-plane
+     foreshortening, so running toward/away from camera, backpedal
+     and lateral shuffle all scissor visibly instead of gliding. */
+  var mvx=speed>.12?(p.vx||0):0,mvy=speed>.12?(p.vy||0):0;
+  if(speed>.12&&len(mvx,mvy)<speed*.55&&p._pvx!==undefined){
+    mvx=p._pvx;mvy=p._pvy}                 /* displacement dir (pushes/lerps) */
+  var mvl=len(mvx,mvy)||1,tnx=speed>.12?mvx/mvl:dir,tny=speed>.12?mvy/mvl:0;
+  var stepL=stepLength(clamp(speed,0,10));
+  var stance0=clamp(.58-speed*.042,.20,.58);
+  var ampTot=Math.min(.92,2*stance0*stepL);
+  if(gk&&speed<3)ampTot*=.74;              /* keeper: short, quick shuffle */
+  var stanceF=clamp(ampTot/(2*stepL),.16,.62);
+  var ampF=ampTot*.44,ampB=ampTot*.56;
+  var liftMax=(.028+Math.min(speed,9)*.013)*runW;
+  var lat=Math.abs(tny);                   /* lateral share of travel */
   function footFor(sd){ /* sd +1 near leg, -1 far leg */
     var wide=gk?.24:.155;
-    var idle={x:sd*wide*(.62+.38*front)+dir*(sd>0?.05:-.04),y:.012};
+    var idle={x:sd*wide*(.62+.38*front)+dir*(sd>0?.05:-.04),y:.012,gy:0};
     var cyc=((ph/Math.PI+(sd>0?0:1))%2+2)%2/2;
     var rel,lift;
-    if(cyc<stanceF){rel=ampF-(ampF+ampB)*(cyc/stanceF);lift=0}
+    if(cyc<stanceF){rel=ampF-ampTot*(cyc/stanceF);lift=0}
     else{var s2=(cyc-stanceF)/(1-stanceF);
       var rec=Math.pow(smooth01(s2),1.25);
-      rel=-ampB+(ampF+ampB)*rec;
-      lift=Math.sin(Math.pow(s2,.8)*Math.PI)*(.07+.10*runW)}
-    var gait={x:tnx*rel+sd*(.07+.05*front),y:.012+lift};
-    var f={x:idle.x+(gait.x-idle.x)*runW,y:idle.y+(gait.y-idle.y)*runW};
+      rel=-ampB+ampTot*rec;
+      lift=Math.sin(Math.pow(s2,.8)*Math.PI)*liftMax}
+    var gait={x:tnx*rel+sd*(.07+.05*front)
+        +sd*Math.sin(ph+(sd>0?0:Math.PI))*.045*lat*runW,
+      y:.012+lift,gy:tny*rel*.44};
+    var f={x:idle.x+(gait.x-idle.x)*runW,y:idle.y+(gait.y-idle.y)*runW,
+      gy:gait.gy*runW};
     if(drawMen){f={x:dir*(sd>0?.34:-.34)+sd*.04,y:.012}}
     else if(drawWomen){f={x:dir*(sd>0?.25:-.22)+sd*.045,y:.012}}
     else if(coil>0||shotQ>=0||(p._shotStance||0)>.05){
@@ -6899,8 +6979,9 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
         st.x+=dir*.30*stp;st.y+=Math.sin(stp*Math.PI)*.05}
       f.x+=(st.x-f.x)*stW;f.y+=(st.y-f.y)*stW;
     }
-    if(gkKind==="kneel"&&sd===(gkSide||1)){f.x=hip.x+sd*.06;f.y=.02}
-    if(gkKind==="dive"){f.x+=dir*.10*gkW*(sd>0?1:.4);f.y+=.05*gkW}
+    if(gkKind==="kneel"&&sd===(gkSide||1)){f.x=hip.x+sd*.06;f.y=.02;f.gy*=.3}
+    if(gkKind==="dive"){f.x+=dir*.10*gkW*(sd>0?1:.4);f.y+=.05*gkW;
+      f.gy+=(gkSide||1)*gkW*(sd>0?.30:.16)}  /* legs trail the dive side */
     if(celebrate)f.y=.02+Math.abs(bob)/u*.8;
     if(moveKind==="crossover"&&sd!==moveSide)f.x+=-sd*dir*.30*Math.sin(movePh*Math.PI);
     if(moveKind==="hesitation"&&movePh<.42){
@@ -6913,13 +6994,14 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     if(d>maxD&&d>0){to.x=from.x+dx/d*maxD;to.y=from.y+dy/d*maxD}
     return to;
   }
-  var footNear=clampReach(hipNear,footFor(1),.855);
-  var footFar =clampReach(hipFar ,footFor(-1),.855);
+  var footNear=clampReach(hipNear,footFor(1),.97);
+  var footFar =clampReach(hipFar ,footFor(-1),.97);
   footNear.y=Math.max(.008,footNear.y);footFar.y=Math.max(.008,footFar.y);
   function kneeFor(hipJ,foot){
-    var ankle={x:foot.x-dir*.015,y:foot.y+.065};
-    ankle=clampReach(hipJ,ankle,.855);
-    var k=ikJoint(hipJ.x,hipJ.y,ankle.x,ankle.y,.44,.44,dir,.35);
+    var ankle={x:foot.x-dir*.015,y:foot.y+.065,gy:foot.gy||0};
+    ankle=clampReach(hipJ,ankle,.97);
+    var k=ikJoint(hipJ.x,hipJ.y,ankle.x,ankle.y,.50,.50,dir,.35);
+    k.gy=(foot.gy||0)*.45;
     return{knee:k,ankle:ankle};
   }
   var legNear=kneeFor(hipNear,footNear),legFar=kneeFor(hipFar,footFar);
@@ -7004,12 +7086,15 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   ctx.save();
   if((p.subIn||0)>0)ctx.globalAlpha=clamp(1-p.subIn/1.2,.3,1);
   /* shadow */
+  var shScale=1-clamp(bob/u,-.06,.16)*.9;
   ctx.fillStyle="rgba(2,16,8,.30)";
-  ctx.beginPath();ctx.ellipse(x+u*.10,ground+u*.035,u*.40,u*.085,0,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(x+u*(.10+sway*.6),ground+u*.035,
+    u*.40*shScale,u*.085*shScale,0,0,7);ctx.fill();
   ctx.fillStyle="rgba(2,16,8,.16)";
-  ctx.beginPath();ctx.ellipse(x+u*.22,ground+u*.06,u*.55,u*.11,.06,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(x+u*(.22+sway*.6),ground+u*.06,
+    u*.55*shScale,u*.11*shScale,.06,0,7);ctx.fill();
   function seg(a,b,w1,w2,col){
-    var A=P(a.x,a.y),B=P(b.x,b.y);
+    var A=P(a.x,a.y,a.gy),B=P(b.x,b.y,b.gy);
     limbSeg(A.x,A.y,B.x,B.y,u*w1,u*w2,col,"rgba(40,20,6,.28)");}
   function drawLeg(hipJ,leg,foot,far){
     var skinC=far?shade(skin,.76):skin;
@@ -7017,13 +7102,14 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     seg(leg.knee,leg.ankle,.108*bulk,.062*bulk,skinC);
     /* sock */
     var sTop={x:leg.ankle.x+(leg.knee.x-leg.ankle.x)*.34,
-              y:leg.ankle.y+(leg.knee.y-leg.ankle.y)*.34};
+              y:leg.ankle.y+(leg.knee.y-leg.ankle.y)*.34,
+              gy:(leg.ankle.gy||0)+((leg.knee.gy||0)-(leg.ankle.gy||0))*.34};
     seg(sTop,leg.ankle,.082*bulk,.066*bulk,far?"#c9d2dc":"#eef2f7");
-    var sA=P(sTop.x,sTop.y);
+    var sA=P(sTop.x,sTop.y,sTop.gy);
     ctx.strokeStyle=kit;ctx.lineWidth=Math.max(1.2,u*.02);ctx.lineCap="round";
     ctx.beginPath();ctx.moveTo(sA.x-u*.035,sA.y);ctx.lineTo(sA.x+u*.035,sA.y);ctx.stroke();
     /* cleat */
-    var F=P(foot.x,foot.y);
+    var F=P(foot.x,foot.y,foot.gy);
     ctx.save();ctx.translate(F.x,F.y);ctx.scale(dir,1);
     ctx.fillStyle=far?"#d7dee8":"#ffffff";
     ctx.beginPath();
@@ -7044,10 +7130,10 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   }
   function drawShortsLeg(hipJ,leg,far){
     var hem={x:hipJ.x+(leg.knee.x-hipJ.x)*.58,
-             y:hipJ.y+(leg.knee.y-hipJ.y)*.58};
+             y:hipJ.y+(leg.knee.y-hipJ.y)*.58,gy:(leg.knee.gy||0)*.58};
     var top={x:hipJ.x+(hip.x-hipJ.x)*.4,y:hipJ.y+.07};
     seg(top,hem,.182*bulk,.160*bulk,far?shade(kitD,.78):kitD);
-    var H=P(hem.x,hem.y);
+    var H=P(hem.x,hem.y,hem.gy);
     ctx.strokeStyle="rgba(255,255,255,.65)";ctx.lineWidth=Math.max(1.2,u*.016);
     ctx.lineCap="round";
     ctx.beginPath();ctx.moveTo(H.x-u*.085*bulk,H.y);ctx.lineTo(H.x+u*.085*bulk,H.y);ctx.stroke();
@@ -11875,7 +11961,8 @@ function miniShooterPose(shooter,face,animR,extra){
   var phase=mini.phase;
   var windP=phase==="windup"||phase==="oppWindup"?
     clamp(animR/(mini.animDur||1),0,1):0;
-  shooter.face=face;shooter.vx=.22;shooter.vy=0;shooter.bend=.06;
+  shooter.face=face;shooter.vx=0;shooter.vy=0;shooter._miniStill=true;
+  shooter.bend=.06;
   shooter.swingKind="shot";shooter.dive=0;shooter.gkAct=null;shooter.pose=null;
   shooter.fakeT=(mini.fake&&phase==="windup"&&windP>.32&&windP<.58)?.30:0;
   shooter._shotStance=phase==="aim"&&mini.needleT<0&&!mini.choiceSent?.35:1;
@@ -11903,8 +11990,8 @@ function miniShooterPose(shooter,face,animR,extra){
   return windP;
 }
 function miniAthletes(){
-  if(!miniShooterP){miniShooterP=makePlayer(0,1,"runner");miniShooterP.vx=1.2}
-  if(!miniGkP){miniGkP=makePlayer(1,0,"gk");miniGkP.vx=.4}
+  if(!miniShooterP){miniShooterP=makePlayer(0,1,"runner");miniShooterP._miniStill=true}
+  if(!miniGkP){miniGkP=makePlayer(1,0,"gk")}
   return{sh:miniShooterP,gk:miniGkP};
 }
 function miniBackground(W,H){
@@ -12154,30 +12241,64 @@ function gkZonePoint(W,H,cell){
 /* Foreground stick ONLY — first person means no body, no arms, no
    gloves on your side of the lens. wide=1 is the goalie head, ~.74 the
    field head. Shaft runs from the throat off the bottom edge. */
+/* Foreground stick as ONE rigid body (the reference approach): head,
+   throat and shaft share a single local axis and a single transform,
+   so the shaft can never kink against the head at any tilt, aim,
+   coil, whip or dive. The old version aimed the shaft at a fixed
+   butt offset (headX+.85*headW, bottom) while rotating the head by
+   tilt — two different axes meeting at the throat = visibly bent
+   stick. Local coords: head centre origin, +y down the shaft. */
 function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
-  var headH=headW*1.55,hw=headW*(wide||1);
-  var throat={x:headX-Math.sin(tilt)*headH*.46,
-    y:headY+Math.cos(tilt)*headH*.46};
-  var butt={x:headX+headW*.85,y:H*1.06};
-  function shaftPt(f){return{x:throat.x+(butt.x-throat.x)*f,
-    y:throat.y+(butt.y-throat.y)*f}}
-  /* shaft with metallic sheen + tape wraps */
-  c.save();
-  c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=headW*.10;
-  c.shadowOffsetY=headW*.05;
-  var sg=c.createLinearGradient(throat.x-headW*.05,0,throat.x+headW*.05,0);
-  sg.addColorStop(0,"#39424f");sg.addColorStop(.45,"#d7e2ee");
-  sg.addColorStop(.62,"#8fa2b5");sg.addColorStop(1,"#232a34");
-  c.strokeStyle=sg;c.lineWidth=Math.max(7,headW*.075);c.lineCap="round";
-  c.beginPath();c.moveTo(butt.x,butt.y);c.lineTo(throat.x,throat.y);c.stroke();
-  c.restore();
-  c.strokeStyle="rgba(10,14,20,.55)";c.lineWidth=Math.max(7,headW*.078);
-  [.52,.58,.64].forEach(function(f){var p1=shaftPt(f),p2=shaftPt(f+.028);
-    c.beginPath();c.moveTo(p1.x,p1.y);c.lineTo(p2.x,p2.y);c.stroke()});
-  /* head: teardrop, sidewalls, diamond mesh pocket */
+  var headH=headW*((wide||1)>=1?1.18:1.55),hw=headW*(wide||1);
+  var throatY=headH*.50;
+  /* shaft long enough to leave the bottom edge at any tilt (cropped
+     foreground, like holding the real stick), capped for sanity */
+  var shaftLen=clamp((H*1.10-headY)/Math.max(Math.cos(tilt),.38)-throatY,
+    headH*1.5,headH*4.6);
+  var buttY=throatY+shaftLen;
+  var shaftTopW=Math.max(6,headW*.070),shaftBotW=shaftTopW*1.55;
   c.save();c.translate(headX,headY);c.rotate(tilt);
-  c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=headW*.10;
-  c.shadowOffsetY=headW*.05;
+  c.shadowColor="rgba(0,0,0,.45)";c.shadowBlur=headW*.09;
+  c.shadowOffsetY=headW*.045;
+  /* shaft: tapered octagonal alloy — dark edge, bright core facet,
+     kit-colour tape grips where the hands sit, butt cap */
+  var sg=c.createLinearGradient(-shaftBotW,0,shaftBotW,0);
+  sg.addColorStop(0,"#1d242f");sg.addColorStop(.30,"#7e93a9");
+  sg.addColorStop(.48,"#e8f1fa");sg.addColorStop(.62,"#93a9bf");
+  sg.addColorStop(1,"#141a23");
+  c.fillStyle=sg;
+  c.beginPath();
+  c.moveTo(-shaftTopW/2,throatY-headH*.06);
+  c.lineTo(shaftTopW/2,throatY-headH*.06);
+  c.lineTo(shaftBotW/2,buttY);c.lineTo(-shaftBotW/2,buttY);
+  c.closePath();c.fill();
+  c.shadowBlur=0;c.shadowOffsetY=0;
+  c.strokeStyle="rgba(8,14,28,.55)";c.lineWidth=Math.max(1.2,headW*.014);
+  c.beginPath();
+  c.moveTo(-shaftTopW/2,throatY-headH*.06);c.lineTo(-shaftBotW/2,buttY);
+  c.moveTo(shaftTopW/2,throatY-headH*.06);c.lineTo(shaftBotW/2,buttY);
+  c.stroke();
+  /* tape grips: two hand zones, wraps perpendicular to the shaft */
+  function tapeZone(f0,f1,col){
+    var y0=throatY+shaftLen*f0,y1=throatY+shaftLen*f1;
+    var w0=shaftTopW+(shaftBotW-shaftTopW)*f0;
+    var w1=shaftTopW+(shaftBotW-shaftTopW)*f1;
+    c.fillStyle=col;
+    c.beginPath();c.moveTo(-w0/2,y0);c.lineTo(w0/2,y0);
+    c.lineTo(w1/2,y1);c.lineTo(-w1/2,y1);c.closePath();c.fill();
+    c.strokeStyle="rgba(0,0,0,.35)";c.lineWidth=Math.max(1,headW*.010);
+    for(var i=1;i<5;i++){var f=f0+(f1-f0)*i/5;
+      var yy=throatY+shaftLen*f,ww=shaftTopW+(shaftBotW-shaftTopW)*f;
+      c.beginPath();c.moveTo(-ww/2,yy);c.lineTo(ww/2,yy+headW*.012);c.stroke()}
+    c.fillStyle="rgba(255,255,255,.20)";
+    c.fillRect(-w0*.18,y0,w0*.16,y1-y0);
+  }
+  tapeZone(.16,.34,kitDark||kitCol);       /* top hand */
+  tapeZone(.62,.86,"#151b25");             /* bottom hand */
+  c.fillStyle=kitCol;                      /* butt cap */
+  c.fillRect(-shaftBotW*.58,buttY-headW*.055,shaftBotW*1.16,headW*.075);
+  /* head: teardrop frame on the SAME axis, sidewall depth, diamond
+     mesh pocket with sag shading, shooting strings */
   function headPath(scale){
     var w=hw*scale,h=headH*scale;
     c.beginPath();
@@ -12189,40 +12310,52 @@ function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
     c.quadraticCurveTo(w*.30,h*.34,0,h*.50);
     c.closePath();
   }
+  c.shadowColor="rgba(0,0,0,.40)";c.shadowBlur=headW*.08;
+  c.shadowOffsetY=headW*.04;
   var pg=c.createRadialGradient(0,-headH*.08,headW*.08,0,0,headW*.85);
-  pg.addColorStop(0,"rgba(248,251,255,.34)");pg.addColorStop(.7,"rgba(210,226,244,.20)");
-  pg.addColorStop(1,"rgba(150,175,205,.30)");
+  pg.addColorStop(0,"rgba(248,251,255,.30)");pg.addColorStop(.7,"rgba(210,226,244,.16)");
+  pg.addColorStop(1,"rgba(150,175,205,.26)");
   headPath(1);c.fillStyle=pg;c.fill();
+  c.shadowBlur=0;c.shadowOffsetY=0;
   c.save();headPath(.94);c.clip();
-  c.strokeStyle="rgba(28,44,68,.55)";c.lineWidth=Math.max(1.2,headW*.012);
-  var step=headW*.17;
+  /* pocket sag: darker bowl low-centre where the ball rests */
+  var pk2=c.createRadialGradient(0,headH*.10,headW*.05,0,headH*.10,headW*.66);
+  pk2.addColorStop(0,"rgba(16,28,46,.42)");pk2.addColorStop(1,"rgba(16,28,46,0)");
+  c.fillStyle=pk2;c.fillRect(-headW,-headH,headW*2,headH*2);
+  c.strokeStyle="rgba(30,46,70,.60)";c.lineWidth=Math.max(1.2,headW*.013);
+  var step=headW*.165;
   for(var d=-6;d<=6;d++){
     c.beginPath();c.moveTo(d*step,-headH*.55);
     c.lineTo(d*step+headH*.42,headH*.52);c.stroke();
     c.beginPath();c.moveTo(d*step,-headH*.55);
     c.lineTo(d*step-headH*.42,headH*.52);c.stroke();
   }
-  var pk2=c.createRadialGradient(0,headH*.05,headW*.05,0,headH*.05,headW*.62);
-  pk2.addColorStop(0,"rgba(20,34,54,.30)");pk2.addColorStop(1,"rgba(20,34,54,0)");
-  c.fillStyle=pk2;c.fillRect(-headW,-headH,headW*2,headH*2);
-  c.strokeStyle=kitCol;c.lineWidth=Math.max(2.4,headW*.028);c.lineCap="round";
-  [-.30,-.17].forEach(function(f){
+  c.strokeStyle="rgba(255,255,255,.35)";c.lineWidth=Math.max(1,headW*.009);
+  for(var d2=-6;d2<=6;d2++){
+    c.beginPath();c.moveTo(d2*step+2,-headH*.55);
+    c.lineTo(d2*step+headH*.42+2,headH*.52);c.stroke();
+  }
+  /* shooting strings across the upper pocket */
+  c.strokeStyle=kitCol;c.lineWidth=Math.max(2.4,headW*.030);c.lineCap="round";
+  [-.32,-.19].forEach(function(f){
     c.beginPath();c.moveTo(-hw*.40,headH*f);
-    c.quadraticCurveTo(0,headH*f+headH*.045,hw*.40,headH*f);c.stroke()});
+    c.quadraticCurveTo(0,headH*f+headH*.05,hw*.40,headH*f);c.stroke()});
   c.restore();
-  headPath(1);c.strokeStyle="#f6f9fd";c.lineWidth=Math.max(6,headW*.075);
+  /* frame: white sidewall with kit accent + inner lip highlight */
+  headPath(1);c.strokeStyle="#f6f9fd";c.lineWidth=Math.max(6,headW*.078);
   c.lineJoin="round";c.stroke();
-  headPath(1);c.strokeStyle=kitCol;c.lineWidth=Math.max(2,headW*.026);c.stroke();
-  headPath(.90);c.strokeStyle="rgba(255,255,255,.75)";
+  headPath(1);c.strokeStyle=kitCol;c.lineWidth=Math.max(2,headW*.027);c.stroke();
+  headPath(.905);c.strokeStyle="rgba(255,255,255,.80)";
   c.lineWidth=Math.max(1.4,headW*.016);c.stroke();
+  /* throat collar where head meets shaft — one axis, no kink */
   c.fillStyle="#141a24";
-  c.beginPath();c.ellipse(0,headH*.48,headW*.13,headH*.07,0,0,7);c.fill();
-  c.fillStyle=kitCol;c.fillRect(-headW*.10,headH*.40,headW*.20,headH*.045);
+  c.beginPath();c.ellipse(0,throatY-headH*.015,headW*.135,headH*.075,0,0,7);c.fill();
+  c.fillStyle=kitCol;c.fillRect(-headW*.105,throatY-headH*.105,headW*.21,headH*.05);
   c.restore();
 }
 function drawGkForeground(c,W,H,headX,headY,tilt,kitCol,kitDark,now){
   drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,
-    Math.min(W*.080,H*.160),1);
+    Math.min(W*.195,H*.270),1);
 }
 function drawMiniGkView(c,W,H,animR,extra){
   var now=performance.now()/1000;
@@ -12279,7 +12412,7 @@ function drawMiniGkView(c,W,H,animR,extra){
     }
   }
   var gkOff=mini.gkOff||{x:0,y:0};
-  var shEff=H*.255,shGround=H*.855;
+  var shEff=H*.175,shGround=H*.815;
   var shX=W*.485-gkOff.x*W*.035+lean*W*.020*(phase==="windup"||phase==="oppWindup"?
     smooth01(windP):1);
   c.fillStyle="rgba(0,0,0,.36)";
@@ -12331,7 +12464,7 @@ function drawMiniGkView(c,W,H,animR,extra){
     diveP=1-Math.pow(1-dp,3);diveP+=Math.sin(dp*Math.PI)*.06; /* overshoot */
   }else if(mini.diveCell>=0)diveP=1;
   var idleX=W*.665+gkOff.x*W*.15+lean*W*.010+Math.sin(now*1.7)*W*.004;
-  var idleY=H*.800+gkOff.y*H*.085+Math.sin(now*2.6)*H*.006;
+  var idleY=H*.715+gkOff.y*H*.085+Math.sin(now*2.6)*H*.006;
   var dz=gkZonePoint(W,H,mini.diveCell>=0?mini.diveCell:4);
   var headX=idleX+(clamp(dz.x,W*.20,W*.80)-idleX)*diveP;
   var headY=idleY+(clamp(dz.y,H*.34,H*.76)-idleY)*diveP;
@@ -12452,13 +12585,13 @@ function drawMini(){
       coil=clamp(animR/(mini.animDur||1),0,1)*.85;
     else if(mini.phase==="anim"||mini.phase==="flight"||
       mini.phase==="wait"||mini.phase==="result")coil=mini.power||.62;
-    var headW2=Math.min(W*.088,H*.150),headH2=headW2*1.55;
+    var headW2=Math.min(W*.185,H*.200),headH2=headW2*1.55;
     var baseX=W*((W<H?.62:.695)+(aimFx2-.5)*.055);
-    var baseY=H*(.80+(aimFy2-.5)*.035)+
+    var baseY=H*(.745+(aimFy2-.5)*.035)+
       (mini.phase==="aim"&&mini.needleT<0?
         Math.sin(performance.now()/620)*H*.004:0);
     var relX=baseX+coil*W*.030,relY=baseY+coil*H*.048;
-    var relTilt=-.22+(aimFx2-.5)*.28+coil*.58;
+    var relTilt=-.40+(aimFx2-.5)*.28+coil*.78;
     var hx=relX,hy=relY,ht=relTilt;
     if(mini.phase==="anim"||mini.phase==="flight"){
       var follow=1-miniSwing(animR);
@@ -12469,8 +12602,8 @@ function drawMini(){
       hx=relX-W*.105+settle*W*.045;hy=relY-H*.175+settle*H*.20;
       ht=relTilt-1.05+settle*.75;
     }
-    function pocketAt(px,py,pt){return{x:px+Math.sin(pt)*headH2*.04,
-      y:py-Math.cos(pt)*headH2*.04}}
+    function pocketAt(px,py,pt){return{x:px+Math.sin(pt)*headH2*.10,
+      y:py-Math.cos(pt)*headH2*.10}}
     fp={x:hx,y:hy,tilt:ht,headW:headW2,
       pocket:pocketAt(hx,hy,ht),release:pocketAt(relX,relY,relTilt),
       kit:TEAM_COLOR[clamp(shooter.team,0,1)],
@@ -12503,14 +12636,25 @@ function drawMini(){
     var stepX=rect.x+rect.w/2+(gkC.col-1)*rect.w*.27;
     var gkX=mini._gkX+(stepX-mini._gkX)*divePh;
     var gkGround=rect.y+rect.h*1.025-(row===0?rect.h*.045*divePh:0);
-    gkP.face=1.35; /* square to the shooter, like the reference stance */gkP.vx=(gkC.col-1)*1.4*divePh;gkP.vy=0;
+    /* keeper legs step with his screen translation (shuffle/dive),
+       phase from metres travelled — never a gliding statue */
+    var gkEff=rect.h/1.83*.88,nowMs=performance.now();
+    if(mini._gkPrevX!==undefined&&mini._gkPrevT){
+      var gdt=clamp((nowMs-mini._gkPrevT)/1000,.001,.1);
+      var gdxM=(gkX-mini._gkPrevX)/gkEff;
+      if(Math.abs(gdxM)<1.2)gkP.anim+=Math.PI*Math.abs(gdxM)/stepLength(2.2);
+      gkP.vx=damp(gkP.vx||0,clamp(gdxM/gdt,-6,6),16,gdt);
+      gkP._dispSpd=Math.abs(gkP.vx);
+    }
+    mini._gkPrevX=gkX;mini._gkPrevT=nowMs;
+    gkP.face=1.35; /* square to the shooter, like the reference stance */gkP.vy=0;
     gkP.dive=0;gkP._miniGk=true;
     gkP.diveDir=(gkC.col-1)||1;
     gkP.gkAct=mini.phase==="anim"||mini.phase==="result"?
       {kind:row===0?"dive":row===2?"kneel":(gkC.col===1?"body":"stick"),
        t:divePh*.7,dur:.7,side:(gkC.col-1)||1,high:row===0}:null;
     gkP.swing=0;gkP.chargeT=-1;gkP.pose=null;gkP._shotStance=0;gkP._chargePow=0;
-    drawPlayer(gkP,gkX,gkGround,rect.h/1.83*.965,false,false,null);
+    drawPlayer(gkP,gkX,gkGround,rect.h/1.83*.88,false,false,null);
   }
   drawMiniGrid(c,rect,view);
   if(prev!==view&&vt<1){c.fillStyle="rgba(3,8,16,"+(Math.sin(vt*Math.PI)*.5)+")";
@@ -12523,7 +12667,7 @@ function drawMini(){
       mini._rel={x:shooter._pocket.x,y:shooter._pocket.y};
   }
   /* ball with trail + turf shadow */
-  var ballPos=null,ballR=fpShoot?H*.020:Math.max(6,H*.016),
+  var ballPos=null,ballR=fpShoot?H*.027:Math.max(6,H*.016),
     shadowY=rect.y+rect.h;
   var from=fpShoot?fp.release:(mini._rel||shooter._pocket||
     {x:shX+shEff*.48,y:shGround-shEff*1.22});
@@ -12590,7 +12734,7 @@ function drawMini(){
       c.beginPath();c.arc(tp.x,tp.y,tp.r*(.30+f*.5),0,7);c.fill()});
   }
   if(fpShoot)drawFpStick(c,W,H,fp.x,fp.y,fp.tilt,fp.kit,fp.kitDark,
-    fp.headW,.74);
+    fp.headW,.68);
   if(ballPos){
     if(!(fpShoot&&mini.phase==="aim")){
       c.fillStyle="rgba(0,0,0,.38)";
@@ -12641,7 +12785,7 @@ function drawMini(){
   /* needle gauge: same dial as the match, bottom-right clear of goal */
   if(mini.needleT>=0){
     var R=W<H?Math.min(W*.155,H*.15):Math.min(W*.088,H*.15);
-    var gx2=W-R*1.42,gy2=H-R*.80;
+    var gx2=W-R*(W<H?1.66:1.50),gy2=H-R*1.08;
     var savedNeedle=mini.needleT;mini.needleT+=extra;
     var val=needleMiniValue();mini.needleT=savedNeedle;
     var sz=miniSweet();
@@ -13363,19 +13507,21 @@ function frame(now){
 }
 function frameInner(now){
   var rawDt=(now-lastT)/1000;lastT=now;
-  /* cap at 100ms (not 50): at 15-20fps a 50ms cap ran the match/mini
-     clocks at 75-100% of real time. Fixed 60Hz substeps below keep
-     physics stable; a tab-switch gap still advances at most 0.1s. */
-  var dt=Math.min(.1,Math.max(0,rawDt));
+  /* cap at 200ms: at 5-10fps (weak phone, thermal throttle) a 100ms
+     cap ran match/mini clocks at half real time — the game itself
+     slowed down. Fixed 60Hz substeps (guard 13 = 217ms) keep physics
+     stable and bound the catch-up work per frame, so no spiral; a
+     tab-switch gap advances at most 0.2s. */
+  var dt=Math.min(.2,Math.max(0,rawDt));
   updateFrameStats(rawDt);
   if(gateBlocking())return;
   if(mode==="mini"||mode==="miniplay"){
     miniAccum+=dt;var mGuard=0;
-    while(miniAccum>=SIM_STEP&&mGuard<7){
+    while(miniAccum>=SIM_STEP&&mGuard<13){
       miniAccum-=SIM_STEP;mGuard++;
       if(typeof miniFrame==="function")miniFrame(SIM_STEP,false);
     }
-    if(mGuard>=7)miniAccum=miniAccum%SIM_STEP;
+    if(mGuard>=13)miniAccum=miniAccum%SIM_STEP;
     window.__miniRenderExtra=miniAccum;
     if(mode==="miniplay"&&typeof drawMini==="function")drawMini();
     return;
@@ -13390,7 +13536,7 @@ function frameInner(now){
       if(G.hitStopT>0){G.hitStopT-=dt;hitStop=1} // 射門出手微頓幀（傳球無）
       accum+=dt*(hitStop?.10:(charging?.92:(G.slowmoT>0?.45:1)))*(coachSlow?.35:1);
       var guard=0;
-      while(accum>=SIM_STEP&&guard<7){
+      while(accum>=SIM_STEP&&guard<13){
         capturePrev(G);
         try{mergeInputs();update(G,SIM_STEP);frameInner._simErr=0}
         catch(err){window.__lastSimError=String(err&&err.message||err);
@@ -13401,7 +13547,7 @@ function frameInner(now){
         accum-=SIM_STEP;guard++;
       }
       stepsLastFrame=guard;
-      if(guard>=7&&accum>=SIM_STEP){droppedSteps++;accum=accum%SIM_STEP}
+      if(guard>=13&&accum>=SIM_STEP){droppedSteps++;accum=accum%SIM_STEP}
       renderAlpha=clamp(accum/SIM_STEP,0,1);
       replayRecT-=dt;
       if(G.introT<=0&&replayRecT<=0){replayRecT=1/20;recordReplay(G)}
