@@ -2478,7 +2478,7 @@ body.noSubs #banner small{display:none}
       <div class="miniCards">
         <button class="miniCard" id="cardShoot">
           <span class="t">九宮格射門挑戰</span>
-          <span class="d">點選球門九宮格瞄準，按住蓄力、放開鎖定指針。守門員換邊換高，連中升速，甜蜜區命中加倍。</span>
+          <span class="d">按住拖曳瞄準四角、指針進綠區放開。最後一刻換邊騙守門員，打弱邊空檔；完美力量加時，四角高分，連中升速。</span>
           <span class="best" id="bestShoot">個人最佳 —</span>
         </button>
         <button class="miniCard" id="cardGk">
@@ -11186,7 +11186,7 @@ function dailyInfo(){
     label:{shoot:"九宮格射門",gk:"守門員反應",pk:"射門守門 PK"}[kind]};
 }
 function starsFor(kind,score){
-  var th={shoot:[450,850,1300],gk:[6,10,14],pk:[3,5,7],daily:[450,850,1300]}[kind]||[450,850,1300];
+  var th={shoot:[800,1600,2600],gk:[6,10,14],pk:[3,5,7],daily:[800,1600,2600]}[kind]||[700,1300,2000];
   return score>=th[2]?3:score>=th[1]?2:score>=th[0]?1:0;
 }
 function starTxt(n){return "★★★".slice(0,n)+"☆☆☆".slice(0,3-n)}
@@ -11238,7 +11238,8 @@ function miniGoalRect(W,H,view){
   var gw,cx,cy;
   if(view==="gk"){gw=Math.min(W*.30,H*.525);cx=W*.605;cy=H*.535} /* GK view draws no goal; rect only eases view transitions */
   else if(view==="broadcast"){gw=Math.min(W*.315,H*.53);cx=W*.66;cy=H*.52}
-  else{gw=Math.min(W*.30,H*.525);cx=W*.605;cy=H*.535}
+  else if(W<H){gw=W*.78;cx=W*.50;cy=H*.40}
+  else{gw=Math.min(W*.38,H*.58);cx=W*.58;cy=H*.50}
   return{x:cx-gw/2,y:cy-gw/2,w:gw,h:gw};   // square 1.83 x 1.83 goal
 }
 function cellCenter(rect,cell){
@@ -11259,7 +11260,10 @@ function newMini(kind,opts){
     aim:2,gkCell:4,gkStance:4,needleT:-1,anim:0,animDur:.85,
     ballFrom:null,ballTo:null,actualCell:-1,diveCell:-1,outcome:"",feedback:"",
     wait:0,daily:!!opts.daily,mod:opts.mod||"",tier:tier,over:false,
-    pk:opts.pk||null,shooterCell:-1,choiceSent:false,telegraph:-1,releaseAt:0};
+    pk:opts.pk||null,shooterCell:-1,choiceSent:false,telegraph:-1,releaseAt:0,
+    aimFx:2.5/3,aimFy:.5/3,prevAim:-1,aimChangeT:-9,ax:0,ay:0,diveFx:.5,diveFy:.5,
+    grade:"",pending:"",fooled:false,weakSide:false,perfects:0,corners:0,
+    parts:[],popups:[],trail:[],shake:0,gkT:0,wasSweet:false,wasPerfect:false};
 }
 function startMini(kind,opts){
   mini=newMini(kind,opts);
@@ -11269,7 +11273,7 @@ function startMini(kind,opts){
   $("mbClockQ").textContent=kind==="pk"?"輪次":"時間";
   setMiniBtns([]);
   miniMsg(kind==="shoot"?"九宮格射門挑戰":kind==="gk"?"守門員反應":"射門守門 PK",
-    kind==="shoot"?"點格瞄準、按住蓄力、放開鎖定指針":
+    kind==="shoot"?"按住拖曳瞄準四角 · 指針進綠區放開 · 最後換邊騙守門員":
     kind==="gk"?"看射手蓄力與假動作，點左右高低撲救":"五輪決勝，輪流攻守");
   mini.view=miniViewFor();mini.viewPrev=mini.view;mini.viewT=1;
   if(kind==="gk")miniNextGkShot();
@@ -11301,7 +11305,7 @@ function syncMiniHud(){
   var best=miniBest[mini.daily?"daily":mini.kind];
   $("mbBest").textContent=best&&best.score?best.score:"—";
   $("miniHint").textContent=mini.feedback||
-    (mini.kind==="shoot"?"點格瞄準 · 按住蓄力 · 放開射門":
+    (mini.kind==="shoot"?"拖曳瞄準 · 綠區放開 · 換邊騙守門":
      mini.kind==="gk"?"看蓄力假動作 · 點左右高低撲救":
      mini.pk&&mini.pk.spectate?"觀戰中 · 可切換視角":
      pkMyTurnRole()==="shoot"?"你射門：點格＋指針":"你守門：點左右高低撲救");
@@ -11321,12 +11325,14 @@ function finishMini(){
   if(!miniTierUnlocked&&(miniBest.shoot.stars>=2||miniBest.gk.stars>=2||mini.daily&&stars>=1)){
     miniTierUnlocked=true;unlocked=true;
   }
-  var detail=mini.kind==="shoot"?"命中 "+mini.hits+"/"+mini.shots+" · 最高連中 ×"+mini.bestStreak:
+  var grade=mini.kind==="shoot"?(score>=2600?"S":score>=1600?"A":score>=800?"B":"C"):"";
+  var detail=mini.kind==="shoot"?"命中 "+mini.hits+"/"+mini.shots+" · 完美 "+mini.perfects+
+      " · 四角 "+mini.corners+" · 最高連中 ×"+mini.bestStreak:
     mini.kind==="gk"?"撲救 "+mini.saves+"/"+mini.shots+" · 平均反應 "+
       (mini.reactN?Math.round(mini.reactSum/mini.reactN*1000)+"ms":"—")+" · 最高連撲 ×"+mini.bestStreak:
     "比分 "+(mini.pk?mini.pk.score[0]+" : "+mini.pk.score[1]:"");
   miniMsg((mini.kind==="pk"&&mini.pk?(mini.pk.score[mini.pk.me]>mini.pk.score[1-mini.pk.me]?"PK 獲勝！":"PK 落敗"):"挑戰結束")+
-    " "+starTxt(stars),detail+(unlocked?" · 進階挑戰已解鎖！":""));
+    (grade?" "+grade+" 級":"")+" "+starTxt(stars),detail+(unlocked?" · 進階挑戰已解鎖！":""));
   crowdSwell(.5+stars*.25);buzz(stars>=2?[50,40,80]:40);
   setMiniBtns([["再來一局",function(){
       if(mini.kind==="pk"&&pkNet.role)pkRematch();
@@ -11346,66 +11352,141 @@ function quitMini(){
 /* --- shooting challenge --- */
 function miniShootRelease(){
   if(!mini||mini.phase!=="aim"||mini.needleT<0)return;
-  var power=needleMiniValue();
-  mini.needleT=-1;mini.shots++;
+  var power=needleMiniValue(),chargeT=mini.needleT;
+  mini.needleT=-1;mini.shots++;mini.trail=[];
   var sz=miniSweet();
-  var err=power<sz.lo?(sz.lo-power)*1.4:power>sz.hi?(power-sz.hi)*2.6:0;
-  var sweet=Math.abs(power-sz.c)<.035;
-  var col=mini.aim%3,row=Math.floor(mini.aim/3);
-  var dx=(Math.random()*2-1)*err*1.6,dy=(Math.random()*2-1)*err*1.2-(power>sz.hi?.35:0);
-  var acol=clamp(Math.round(col+dx),-1,3),arow=clamp(Math.round(row+dy),-1,3);
-  mini.actualCell=(acol<0||acol>2||arow<0||arow>2)?-1:arow*3+acol;
-  // GK reads: higher level / predictable aim = better dive
-  var readP=clamp(.3+mini.level*.09+(mini.lastAim===mini.aim?.18:0),0,.82);
-  mini.lastAim=mini.aim;
-  if(Math.random()<readP)mini.diveCell=mini.actualCell>=0?mini.actualCell:mini.aim;
-  else{var opts=[0,1,2,3,4,5,6,7,8].filter(function(c){return c!==mini.actualCell});
-    mini.diveCell=opts[Math.floor(Math.random()*opts.length)]}
-  mini.sweet=sweet;mini.power=power;
-  if(mini._gauge)mini.shotFx={t:.55,x:mini._gauge.x,y:mini._gauge.y,R:mini._gauge.R,
-    perfect:sweet,sweet:power>=sz.lo&&power<=sz.hi};
-  mini.phase="anim";mini.anim=0;mini.animDur=clamp(.95-power*.35,.55,.95);
-  beep(340,.07);
+  mini.grade=Math.abs(power-sz.c)<=.030?"perfect":
+    power>=sz.lo&&power<=sz.hi?"sweet":power<sz.lo?"weak":"over";
+  var sigma=miniScatter(power,sz);
+  mini.ax=mini.aimFx+miniGauss()*sigma;
+  mini.ay=mini.aimFy+miniGauss()*sigma*.85-
+    (mini.grade==="over"?(power-sz.hi)*.30:mini.grade==="weak"?(sz.lo-power)*.16:0);
+  var inX=mini.ax>=0&&mini.ax<=1,inY=mini.ay>=0&&mini.ay<=1;
+  var onPost=(Math.abs(mini.ax)<.018||Math.abs(mini.ax-1)<.018)&&mini.ay>=-.02&&mini.ay<=1.02||
+             Math.abs(mini.ay)<.018&&mini.ax>=-.02&&mini.ax<=1.02;
+  mini.actualCell=inX&&inY?clamp(Math.floor(mini.ay*3),0,2)*3+clamp(Math.floor(mini.ax*3),0,2):-1;
+  /* GK: reads patterns, commits early if you fake late, slower to weak side */
+  var aimCol=mini.aim%3,stanceCol=mini.gkStance%3;
+  mini.weakSide=stanceCol!==1&&aimCol===2-stanceCol;
+  mini.fooled=mini.prevAim>=0&&mini.prevAim!==mini.aim&&chargeT-mini.aimChangeT<.45;
+  var readP=clamp(.30+mini.level*.085+(mini.lastAim===mini.aim?.20:0),0,.84);
+  var tx,ty;
+  if(mini.fooled&&Math.random()>clamp(.88-mini.level*.09,.40,.88))
+    mini.fooled=false; /* GK holds his ground against the fake */
+  if(mini.fooled){
+    var pc=cellCenter({x:0,y:0,w:1,h:1},mini.prevAim);
+    tx=pc.x+miniGauss()*.10;ty=pc.y+miniGauss()*.10;
+  }else if(Math.random()<readP){
+    var errK=clamp(.56-mini.level*.028+(mini.grade==="perfect"?.13:mini.grade==="sweet"?.06:
+      mini.grade==="weak"?-.12:0)+(mini.weakSide?.09:0),.30,.78);
+    tx=mini.aimFx+miniGauss()*errK;ty=mini.aimFy+miniGauss()*errK*.9;
+  }else{
+    var opts=[0,1,2,3,4,5,6,7,8].filter(function(c){return c!==mini.aim});
+    var rc=cellCenter({x:0,y:0,w:1,h:1},opts[Math.floor(Math.random()*opts.length)]);
+    tx=rc.x+miniGauss()*.08;ty=rc.y+miniGauss()*.08;
+  }
+  mini.diveFx=clamp(tx,-.08,1.08);mini.diveFy=clamp(ty,-.05,1.05);
+  mini.diveCell=clamp(Math.floor(clamp(mini.diveFy,0,.99)*3),0,2)*3+
+    clamp(Math.floor(clamp(mini.diveFx,0,.99)*3),0,2);
+  mini.sameAim=mini.lastAim===mini.aim;mini.lastAim=mini.aim;mini.prevAim=-1;
+  var corner=(mini.ax<.22||mini.ax>.78)&&(mini.ay<.22||mini.ay>.78);
+  mini.cornerShot=corner&&inX&&inY;
+  var dist=Math.hypot(mini.diveFx-mini.ax,(mini.diveFy-mini.ay)*.95);
+  var reach=.30*(mini.grade==="perfect"?.62:mini.grade==="sweet"?.78:
+    mini.grade==="weak"?1.06:.92)*(1+(mini.level-1)*.035)*(corner?.82:(mini.ax>.33&&mini.ax<.67&&mini.ay>.33&&mini.ay<.67)?1.18:1);
+  mini.gkDist=dist;mini.gkReach=reach;
+  mini.pending=onPost?"post":!(inX&&inY)?"miss":dist<reach?"save":"goal";
+  mini.sweet=mini.grade==="sweet"||mini.grade==="perfect";mini.power=power;
+  if(mini._gauge)mini.shotFx={t:.6,x:mini._gauge.x,y:mini._gauge.y,R:mini._gauge.R,
+    perfect:mini.grade==="perfect",sweet:mini.sweet,
+    label:mini.grade==="perfect"?"PERFECT!":mini.grade==="sweet"?"甜蜜區":
+      mini.grade==="weak"?"太弱":"太強!"};
+  mini.phase="anim";mini.anim=0;
+  mini.animDur=clamp(.80-power*.40,.36,.80);
+  if(mini.grade==="perfect"&&corner)mini.animDur*=1.3; /* slow-mo drama */
+  beep(300+power*720,.07);buzz(12);
 }
 function miniSweet(){
-  var w=clamp(.30-mini.level*.025,.13,.30);
+  var w=clamp(.30-mini.level*.022,.14,.30);
+  if(mini&&mini.kind==="shoot"&&mini.streak>=3)w+=.025; /* hot hand */
   return{lo:.62-w/2,hi:.62+w/2,c:.62};
 }
+function miniGauss(){return (Math.random()+Math.random()+Math.random()-1.5)/1.5}
+function miniScatter(power,sz){
+  if(Math.abs(power-sz.c)<=.030)return .012;
+  if(power>=sz.lo&&power<=sz.hi)return .028;
+  return power<sz.lo?.028+(sz.lo-power)*.55:.028+(power-sz.hi)*.85;
+}
 function needleMiniValue(){
-  var speed=.95+mini.level*.16;
+  var speed=.86+mini.level*.14;
   var ph=mini.needleT*speed,m=ph%2;return m<1?m:2-m;
 }
+function miniBurst(fx,fy,col,n,spd){
+  for(var i=0;i<n&&mini.parts.length<140;i++){
+    var a=Math.random()*Math.PI*2,v=(.25+Math.random()*.75)*(spd||.55);
+    mini.parts.push({x:fx,y:fy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-.35,
+      t:0,life:.45+Math.random()*.5,col:col,r:.006+Math.random()*.010});
+  }
+}
+function miniPopup(fx,fy,txt,col){
+  mini.popups.push({x:fx,y:fy,txt:txt,col:col||"#ffe066",t:0,life:1.05});
+  if(mini.popups.length>5)mini.popups.shift();
+}
 function miniShootResolve(){
-  var goal=false,pts=0,fb="";
-  if(mini.actualCell<0){
-    fb=mini.power>.78?"太強了：球偏出門框，力量收一點、指針停在甜蜜區":
-       "太弱/偏了：瞄準後等指針進綠區再放開";
-  }else if(mini.diveCell===mini.actualCell){
-    fb="被守門員讀到！換邊、換高，別連續打同一格";
-  }else if(Math.abs((mini.diveCell%3)-(mini.actualCell%3))+
-           Math.abs(Math.floor(mini.diveCell/3)-Math.floor(mini.actualCell/3))===1&&
-           Math.random()<.3+mini.level*.05){
-    fb="守門員指尖碰到！打更靠邊角，或用甜蜜區加球速";
+  var goal=mini.pending==="goal",pts=0,fb="";
+  if(mini.pending==="post"){
+    fb="打柱！"+(mini.grade==="perfect"?"力量完美，瞄太貼柱了，往內收一點":"差一點，瞄準往門內收半格");
+    postPing();miniBurst(clamp(mini.ax,0,1),clamp(mini.ay,0,1),"#ffd54f",16,.5);
+    mini.shake=.5;buzz([25,30,25]);
+  }else if(mini.pending==="miss"){
+    fb=mini.grade==="over"?"太強飛高了：指針過綠區就收，停在甜蜜區":
+       mini.grade==="weak"?"太弱偏出：蓄力到綠區再放開，球路才穩":
+       "偏出門框：瞄準別貼邊，留半格餘裕";
+    beep(220,.14);
+  }else if(mini.pending==="save"){
+    var tip=mini.gkDist>mini.gkReach*.72;
+    fb=tip?"守門員指尖救下！再靠邊角一點，或等完美力量":
+      mini.grade==="weak"?"力量太弱，守門員來得及：指針進綠區再放":
+      mini.sameAim?"被讀到習慣了：換邊、換高，或最後一刻假瞄":
+      "被撲出！打守門員站位反側的弱邊空檔";
+    stickClack();miniBurst(mini.ax,mini.ay,"#7dd3fc",12,.42);buzz(20);
   }else{
-    goal=true;mini.hits++;
-    var corner=[0,2,6,8].indexOf(mini.actualCell)>=0;
-    pts=corner?150:mini.actualCell===4?60:100;
-    if(mini.sweet)pts+=50;
-    if(mini.daily&&mini.mod.indexOf("四角")>=0&&corner)pts*=2;
+    mini.hits++;
+    var edge=mini.ax<.18||mini.ax>.82||mini.ay<.18||mini.ay>.82;
+    pts=mini.cornerShot?180:edge?130:mini.actualCell===4?60:100;
+    if(mini.grade==="perfect")pts+=100;else if(mini.grade==="sweet")pts+=40;
+    if(mini.fooled)pts+=60;
+    if(mini.weakSide)pts+=30;
+    if(mini.daily&&mini.mod.indexOf("四角")>=0&&mini.cornerShot)pts*=2;
     if(mini.daily&&mini.mod.indexOf("連中")>=0&&mini.streak>=2)pts+=60;
-    pts=Math.round(pts*(1+mini.streak*.12)*(mini.tier===2?1.25:1));
-    fb=(mini.sweet?"甜蜜區命中！力量準度最佳":"進球！守門員撲錯邊")+
-       (corner?" · 四角高分":"")+" +"+pts;
+    var mult=1+Math.min(mini.streak,8)*.15;
+    pts=Math.round(pts*mult*(mini.tier===2?1.25:1));
+    fb=(mini.grade==="perfect"?"PERFECT！完美力量":mini.fooled?"騙過守門員！假瞄奏效":
+        mini.weakSide?"弱邊空檔命中！":mini.cornerShot?"四角死角！":
+        mini.gkDist<mini.gkReach*1.18?"指尖差一點，驚險進球！":"進球！")+
+       (mult>1?" · 連中加成 ×"+mult.toFixed(2).replace(/0$/,""):"")+" +"+pts;
+    if(mini.grade==="perfect"){mini.perfects++;
+      mini.time=Math.min(60,mini.time+2);
+      miniPopup(mini.ax,Math.max(.06,mini.ay-.16),"+2 秒","#7dffb0");}
+    if(mini.cornerShot)mini.corners++;
+    miniPopup(mini.ax,mini.ay,"+"+pts,mini.grade==="perfect"?"#ffe066":"#ffffff");
+    miniBurst(mini.ax,mini.ay,mini.grade==="perfect"?"#ffe066":"#35d07f",
+      mini.grade==="perfect"?30:20,.65);
+    mini.shake=mini.grade==="perfect"?.55:.32;
   }
   if(goal){mini.score+=pts;mini.streak++;mini.bestStreak=Math.max(mini.bestStreak,mini.streak);
-    crowdSwell(.45+Math.min(.5,mini.streak*.1));buzz(35);beep(990,.14);
-    if(mini.streak>=3)miniMsg("連中 ×"+mini.streak+"！","難度上升，守門員開始讀你的習慣");
-  }else{mini.streak=0;beep(220,.14)}
-  mini.feedback=fb;mini.outcome=goal?"goal":"miss";
+    crowdSwell(.5+Math.min(.5,mini.streak*.1));
+    if(typeof goalHorn==="function"&&mini.grade==="perfect")goalHorn();
+    beep(880,.12);setTimeout(function(){beep(1318,.16)},90);
+    buzz(mini.grade==="perfect"?[35,40,70]:35);
+    if(mini.streak===3)miniMsg("手感火熱 ×3！","甜蜜區變寬，守門員開始讀你的習慣");
+    else if(mini.streak>0&&mini.streak%5===0)miniMsg("連中 ×"+mini.streak+"！","難度上升，換邊換高別被讀到");
+  }else mini.streak=0;
+  mini.feedback=fb;mini.outcome=mini.pending;
   miniLevelUp();
-  mini.phase="wait";mini.wait=goal?.75:.95;
-  // GK changes side/height for next shot
+  mini.phase="wait";mini.wait=goal?.68:.85;
   mini.gkStance=[1,3,4,5,7][Math.floor(Math.random()*5)];
+  mini.gkT=0;
   syncMiniHud();
 }
 /* --- GK reaction --- */
@@ -11846,6 +11927,26 @@ function miniFrame(dt,drawIt){
     if(mini.time<=0){mini.time=0;finishMini()}
   }
   if(mini.needleT>=0)mini.needleT+=dt;
+  if(mini.kind==="shoot"){
+    if(mini.shake>0)mini.shake=Math.max(0,mini.shake-dt*1.6);
+    mini.parts=mini.parts.filter(function(pt){pt.t+=dt;
+      pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;pt.vy+=1.7*dt;return pt.t<pt.life});
+    mini.popups=mini.popups.filter(function(pp){pp.t+=dt;return pp.t<pp.life});
+    if(mini.phase==="aim"&&mini.needleT>=0){
+      var nv=needleMiniValue(),sz2=miniSweet();
+      var inSw=nv>=sz2.lo&&nv<=sz2.hi,inPf=Math.abs(nv-sz2.c)<=.030;
+      if(inSw&&!mini.wasSweet){beep(1175,.05);buzz(6)}
+      if(inPf&&!mini.wasPerfect){beep(1568,.06);buzz(10)}
+      mini.wasSweet=inSw;mini.wasPerfect=inPf;
+    }else{mini.wasSweet=false;mini.wasPerfect=false}
+    if(mini.phase==="aim"&&!mini.over){
+      mini.gkT+=dt;
+      if(mini.gkT>1.15){mini.gkT=0;
+        var sc=clamp((mini.gkStance%3)+(Math.random()<.5?-1:1),0,2);
+        var sr=Math.random()<.22?(Math.random()<.5?0:2):1;
+        mini.gkStance=sr*3+sc;}
+    }
+  }
   if(mini.phase==="anim"){
     mini.anim+=dt;
     if(mini.anim>=mini.animDur){
@@ -11981,7 +12082,7 @@ function miniSceneParams(W,H,view){
   return{rect:rect,shX:W*.15,shGround:H*.975,shEff:H*.262,shFace:.42,gkInGoal:true};
 }
 function drawMiniGoal(c,rect,view,W,H){
-  var netAge=(mini&&mini.outcome==="goal"&&mini.phase==="wait")?
+  var netAge=(mini&&(mini.outcome==="goal"||mini.outcome==="post")&&mini.phase==="wait")?
     clamp(.75-(mini.wait||0),0,.75):-1;
   var netBulge=netAge>=0?Math.sin(Math.min(netAge*4.2,Math.PI))*Math.exp(-netAge*2.4):0;
   var depth=view==="gk"?0:rect.w*.085*(1+netBulge*.85);
@@ -12051,9 +12152,39 @@ function drawMiniGrid(c,rect,view){
     c.beginPath();c.moveTo(rect.x,rect.y+rect.h*i/3);
     c.lineTo(rect.x+rect.w,rect.y+rect.h*i/3);c.stroke();
   }
+  if(mini.kind==="shoot"&&showAim){
+    /* corner value labels */
+    c.font="900 "+Math.max(11,rect.w*.034)+"px 'Barlow Condensed',sans-serif";
+    c.textAlign="center";c.textBaseline="middle";
+    [0,2,6,8].forEach(function(cell){
+      var cc2=cellCenter(rect,cell);
+      c.fillStyle="rgba(255,201,77,.55)";c.fillText("180",cc2.x,cc2.y)});
+    /* live reticle: dispersion ring shrinks into the sweet zone */
+    var rx=rect.x+mini.aimFx*rect.w,ry=rect.y+mini.aimFy*rect.h;
+    var charging=mini.needleT>=0;
+    var val=charging?needleMiniValue():miniSweet().c;
+    var sz3=miniSweet();
+    var grade=charging?(Math.abs(val-sz3.c)<=.030?"perfect":
+      val>=sz3.lo&&val<=sz3.hi?"sweet":val<sz3.lo?"weak":"over"):"";
+    var ringR=Math.max(rect.w*.018,miniScatter(val,sz3)*1.5*rect.w);
+    var col=grade==="perfect"?"#ffe066":grade==="sweet"?"#35d07f":
+      grade==="over"?"#ef4444":grade==="weak"?"#38bdf8":"#ffc94d";
+    var pulse=1+Math.sin(performance.now()/140)*.05;
+    c.strokeStyle=col;c.lineWidth=Math.max(2.2,rect.w*.007);c.lineCap="round";
+    c.shadowColor=col;c.shadowBlur=grade==="perfect"||grade==="sweet"?14:0;
+    c.beginPath();c.arc(rx,ry,ringR*pulse,0,7);c.stroke();
+    c.shadowBlur=0;
+    var tick=ringR+rect.w*.022;
+    [[0,-1],[0,1],[-1,0],[1,0]].forEach(function(d){
+      c.beginPath();
+      c.moveTo(rx+d[0]*(ringR+3),ry+d[1]*(ringR+3));
+      c.lineTo(rx+d[0]*tick,ry+d[1]*tick);c.stroke()});
+    c.fillStyle=col;
+    c.beginPath();c.arc(rx,ry,Math.max(2.6,rect.w*.009),0,7);c.fill();
+  }
   for(var cell=0;cell<9;cell++){
     var cc=cellCenter(rect,cell);
-    var isAim=showAim&&cell===mini.aim;
+    var isAim=showAim&&cell===mini.aim&&mini.kind!=="shoot";
     var isDive=showDive&&cell===mini.diveCell;
     if(!isAim&&!isDive){
       c.fillStyle="rgba(255,255,255,.32)";
@@ -12345,16 +12476,34 @@ function drawMiniGkView(c,W,H,animR,extra){
   }
   /* outcome banner: top centre, clear of stick and shooter */
   if((phase==="wait"||phase==="anim"&&animR>(mini.animDur||1)*.72)&&mini.outcome){
-    var txt=mini.outcome==="goal"?"GOAL!":mini.outcome==="save"?"SAVED!":"MISS";
+    var txt=mini.outcome==="goal"?(mini.kind==="shoot"&&mini.grade==="perfect"?"PERFECT GOAL!":"GOAL!"):
+      mini.outcome==="save"?"SAVED!":mini.outcome==="post"?"OFF THE POST!":"MISS";
     var fs=Math.max(19,H*.042);
     c.font="900 "+fs+"px 'Barlow Condensed',sans-serif";
     var tw=c.measureText(txt).width+fs*1.35,th=fs*1.38,tx=Math.max(10,W*.018),ty=H*.105;
     c.fillStyle="rgba(5,13,24,.90)";
     c.beginPath();c.moveTo(tx+10,ty);c.lineTo(tx+tw,ty);c.lineTo(tx+tw-10,ty+th);
     c.lineTo(tx,ty+th);c.closePath();c.fill();
-    c.fillStyle=mini.outcome==="goal"?"#ffc94d":"#7dd3fc";c.fillRect(tx,ty,5,th);
+    c.fillStyle=mini.outcome==="goal"?"#ffc94d":mini.outcome==="post"?"#ffd54f":"#7dd3fc";c.fillRect(tx,ty,5,th);
     c.textAlign="center";c.textBaseline="middle";
     c.fillText(txt,tx+tw/2,ty+th/2+1);
+  }
+  if(mini.kind==="shoot"){
+    mini.parts.forEach(function(pt){
+      c.globalAlpha=clamp(1-pt.t/pt.life,0,1);
+      c.fillStyle=pt.col;
+      c.beginPath();c.arc(rect.x+pt.x*rect.w,rect.y+pt.y*rect.h,
+        Math.max(1.6,pt.r*rect.w),0,7);c.fill()});
+    c.globalAlpha=1;
+    mini.popups.forEach(function(pp){
+      var pf=pp.t/pp.life,py=rect.y+(pp.y-pf*.13)*rect.h;
+      c.globalAlpha=clamp(1.15-pf,0,1);
+      c.font="900 "+Math.max(17,rect.w*.075)+"px 'Barlow Condensed',sans-serif";
+      c.textAlign="center";c.textBaseline="middle";
+      c.lineWidth=4;c.strokeStyle="rgba(5,13,24,.85)";
+      var px=rect.x+pp.x*rect.w;
+      c.strokeText(pp.txt,px,py);c.fillStyle=pp.col;c.fillText(pp.txt,px,py)});
+    c.globalAlpha=1;
   }
   if(mini.streak>=2){
     c.fillStyle="rgba(255,140,0,.92)";
@@ -12387,6 +12536,9 @@ function drawMini(){
       c.fillRect(0,0,W,H)}
     ctx=mainCtx;return;
   }
+  c.save();
+  if(mini.kind==="shoot"&&mini.shake>0)
+    c.translate((Math.random()*2-1)*mini.shake*7,(Math.random()*2-1)*mini.shake*5);
   var ath=miniAthletes(),shooter=ath.sh,gkP=ath.gk;
   if(mini.kind==="pk"){shooter.team=pkShooter();gkP.team=1-pkShooter()}
   else{shooter.team=0;gkP.team=1}
@@ -12399,11 +12551,18 @@ function drawMini(){
     mini.diveCell:mini.gkStance;
   if(mini.kind==="pk"&&mini.phase==="anim")gkCell=mini.diveCell;
   var gkC=cellCenter(rect,clamp(gkCell,0,8));
+  if(mini.kind==="shoot"&&(mini.phase==="anim"||mini.phase==="wait"))
+    gkC={x:rect.x+mini.diveFx*rect.w,y:rect.y+mini.diveFy*rect.h,
+      col:clamp(Math.floor(clamp(mini.diveFx,0,.99)*3),0,2)};
   var divePh=mini.phase==="anim"?smooth01(clamp(animR/(mini.animDur||1),0,1)):0;
   if(view!=="gk"){
     var stanceX=rect.x+rect.w/2+(clamp(gkCell,0,8)%3-1)*rect.w*.10;
-    var gkX=stanceX+(gkC.x-stanceX)*divePh;
-    var row=Math.floor(clamp(gkCell,0,8)/3);
+    if(mini._gkX===undefined)mini._gkX=stanceX;
+    mini._gkX+=(stanceX-mini._gkX)*.14;      /* shuffle glide */
+    var gkX=mini._gkX+(gkC.x-mini._gkX)*divePh;
+    var row=mini.kind==="shoot"&&(mini.phase==="anim"||mini.phase==="wait")?
+      clamp(Math.floor(clamp(mini.diveFy,0,.99)*3),0,2):
+      Math.floor(clamp(gkCell,0,8)/3);
     var gkGround=rect.y+rect.h*.995-(row===0?rect.h*.16*divePh:0);
     gkP.face=2.62; /* 3/4 toward shooter: narrower, reads as a person */gkP.vx=(gkC.col-1)*1.4*divePh;gkP.vy=0;
     gkP.dive=(mini.phase==="anim"&&row!==1)?divePh:0;
@@ -12430,7 +12589,9 @@ function drawMini(){
   var from={x:shX+shEff*.48,y:shGround-shEff*1.22};
   if(mini.phase==="anim"&&mini.actualCell!==undefined&&mini.actualCell>=-1){
     var t=clamp(animR/(mini.animDur||1),0,1),e=1-Math.pow(1-t,2.2);
-    var target=mini.actualCell>=0?cellCenter(rect,mini.actualCell):
+    var target=mini.kind==="shoot"?
+      {x:rect.x+mini.ax*rect.w,y:rect.y+mini.ay*rect.h}:
+      mini.actualCell>=0?cellCenter(rect,mini.actualCell):
       {x:rect.x+rect.w*1.10,y:rect.y-rect.h*.06};
     ballPos={x:from.x+(target.x-from.x)*e,
       y:from.y+(target.y-from.y)*e-Math.sin(e*Math.PI)*H*.035};
@@ -12447,11 +12608,30 @@ function drawMini(){
     ballPos={x:from.x+(tgt.x-from.x)*e2,y:from.y+(tgt.y-from.y)*e2};
     ballR*=.65+e2*(view==="gk"?1.15:.5);
     shadowY=shGround+(rect.y+rect.h-shGround)*e2;
+  }else if(mini.phase==="wait"&&mini.kind==="shoot"){
+    var wt=clamp(.85-(mini.wait||0),0,.85);
+    ballPos={x:rect.x+mini.ax*rect.w,y:rect.y+mini.ay*rect.h};
+    if(mini.outcome==="save"||mini.outcome==="post"){
+      var dir=mini.ax<.5?-1:1;
+      ballPos.x+=dir*wt*rect.w*.34;
+      ballPos.y+=wt*wt*rect.h*.55-wt*rect.h*.10;
+    }else if(mini.outcome==="goal"){
+      ballPos.y+=Math.min(wt*rect.h*.30,rect.y+rect.h-ballPos.y-ballR);
+    }
+    shadowY=rect.y+rect.h;
   }else if(mini.phase==="wait"&&mini.actualCell>=0){
     ballPos=cellCenter(rect,mini.actualCell);
   }else{
     ballPos={x:shX+shEff*.52,y:shGround-shEff*1.30};
     shadowY=shGround;
+  }
+  if(ballPos&&mini.kind==="shoot"&&mini.phase==="anim"){
+    mini.trail.push({x:ballPos.x,y:ballPos.y,r:ballR});
+    if(mini.trail.length>16)mini.trail.shift();
+    mini.trail.forEach(function(tp,i){
+      var f=i/Math.max(1,mini.trail.length);
+      c.fillStyle="rgba(255,213,79,"+(f*.34)+")";
+      c.beginPath();c.arc(tp.x,tp.y,tp.r*(.35+f*.6),0,7);c.fill()});
   }
   if(ballPos){
     c.fillStyle="rgba(0,0,0,.38)";
@@ -12482,13 +12662,16 @@ function drawMini(){
   }
   /* needle gauge: same dial as the match, bottom-right clear of goal */
   if(mini.needleT>=0){
-    var R=Math.min(W*.092,H*.155);
-    var gx2=W-R*1.48,gy2=H-R*.92;
+    var R=W<H?Math.min(W*.155,H*.15):Math.min(W*.088,H*.15);
+    var gx2=W-R*1.42,gy2=H-R*.80;
     var savedNeedle=mini.needleT;mini.needleT+=extra;
     var val=needleMiniValue();mini.needleT=savedNeedle;
     var sz=miniSweet();
     var merr=val<sz.lo?(sz.lo-val)*1.4:val>sz.hi?(val-sz.hi)*2.6:0;
     drawShotGauge(c,gx2,gy2,R,val,sz,
+      mini.kind==="shoot"?(Math.abs(val-sz.c)<=.030?"PERFECT 窗口 · 放開！":
+        val>=sz.lo&&val<=sz.hi?"甜蜜區 · 放開射門":
+        val<sz.lo?"蓄力中…等指針進綠區":"過強！等指針回綠區"):
       "力量 "+Math.round(val*100)+"% · 散布 ±"+merr.toFixed(2)+" 格 · 放開射門",0);
     mini._gauge={x:gx2,y:gy2,R:R};
   }
@@ -12503,7 +12686,7 @@ function drawMini(){
       mini.shotFx.R*(1.05+mfk*.55),Math.PI,0);c.stroke();
     c.shadowBlur=0;
     pill(c,mini.shotFx.x,mini.shotFx.y-mini.shotFx.R*1.28-mfk*14,
-      mini.shotFx.perfect?"完美節奏！":mini.shotFx.sweet?"甜蜜區命中":"放開射門",
+      mini.shotFx.label||(mini.shotFx.perfect?"完美節奏！":mini.shotFx.sweet?"甜蜜區命中":"放開射門"),
       "rgba(5,13,24,.92)",mini.shotFx.perfect?"#ffe066":"#7dffb0",
       Math.max(14,mini.shotFx.R*.30));
     c.restore();
@@ -12514,9 +12697,33 @@ function drawMini(){
     var fw=Math.min(W*.20,mini.streak*W*.028);
     roundRect(12,H*.105,fw,Math.max(5,H*.010),99);c.fill();
   }
+  c.restore();
   }finally{ctx=mainCtx}
 }
 /* mini input */
+function miniSetAim(rect,x,y,reset){
+  var fx=clamp((x-rect.x)/rect.w,0,1),fy=clamp((y-rect.y)/rect.h,0,1);
+  /* only follow the finger near/inside the goal, so charging from the
+     bottom of the screen keeps the previous aim */
+  if(x<rect.x-rect.w*.25||x>rect.x+rect.w*1.25||
+     y<rect.y-rect.h*.25||y>rect.y+rect.h*1.25)return;
+  mini.aimFx=fx;mini.aimFy=fy;
+  var cell=clamp(Math.floor(fy*3),0,2)*3+clamp(Math.floor(fx*3),0,2);
+  if(cell!==mini.aim){
+    if(!reset&&mini.needleT>=0){mini.prevAim=mini.aim;mini.aimChangeT=mini.needleT}
+    mini.aim=cell;
+  }
+  if(reset){mini.prevAim=-1;mini.aimChangeT=-9}
+}
+function miniPointerXY(e){
+  var r=miniCvEl.getBoundingClientRect();
+  var dpr=miniCvEl.width/Math.max(1,miniCvEl.clientWidth);
+  var lx=e.clientX-r.left,ly=e.clientY-r.top;
+  if(document.body.classList.contains("forceLand")){
+    if(document.body.classList.contains("flip")){lx=r.bottom-e.clientY;ly=e.clientX-r.left}
+    else{lx=e.clientY-r.top;ly=r.right-e.clientX}}
+  return{x:lx*dpr,y:ly*dpr};
+}
 function miniPointer(e,down){
   if(!mini||mini.over)return;
   var r=miniCvEl.getBoundingClientRect();
@@ -12534,9 +12741,10 @@ function miniPointer(e,down){
     cell=zr*3+zc;
   }
   if(mini.kind==="shoot"){
-    if(down&&mini.phase==="aim"){
-      if(cell>=0)mini.aim=cell;
-      mini.needleT=0;beep(660,.04);
+    if(down&&(mini.phase==="aim"||mini.phase==="wait")){
+      if(mini.phase==="wait"){mini.phase="aim";mini.feedback="";mini.outcome=""}
+      miniSetAim(rect,x,y,true);
+      mini.needleT=0;mini.wasSweet=false;mini.wasPerfect=false;beep(660,.04);
     }else if(!down&&mini.needleT>=0)miniShootRelease();
   }else if(mini.kind==="gk"){
     if(down&&cell>=0&&(mini.phase==="flight"||mini.phase==="windup"))miniGkDive(cell);
@@ -12559,6 +12767,12 @@ document.addEventListener("selectstart",function(e){
 document.addEventListener("dragstart",function(e){e.preventDefault()});
 document.addEventListener("pointerdown",function(e){
   if(mode==="miniplay"&&e.target===$("miniCv")){e.preventDefault();miniPointer(e,true)}});
+document.addEventListener("pointermove",function(e){
+  if(mode==="miniplay"&&mini&&mini.kind==="shoot"&&mini.needleT>=0&&
+     mini.phase==="aim"&&miniCvEl){
+    var pt=miniPointerXY(e);
+    miniSetAim(miniGoalRect(miniCvEl.width,miniCvEl.height),pt.x,pt.y,false);
+  }});
 document.addEventListener("pointercancel",function(e){
   if(mode==="miniplay"&&mini&&mini.needleT>=0)miniPointer(e,false)});
 document.addEventListener("pointerup",function(e){
@@ -12571,6 +12785,7 @@ window.addEventListener("keydown",function(e){
   if(e.code==="ArrowUp")row=clamp(row-1,0,2);
   if(e.code==="ArrowDown")row=clamp(row+1,0,2);
   mini.aim=row*3+col;
+  mini.aimFx=(col+.5)/3;mini.aimFy=(row+.5)/3;
   if(e.code==="Space"&&!e.repeat){
     if(mini.kind==="shoot"&&mini.phase==="aim")mini.needleT=0;
     if(mini.kind==="pk"&&pkMyTurnRole()==="shoot")mini.needleT=0;
