@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
-<link rel="preload" as="image" href="assets/0cc897d7b3b4.webp">
-<link rel="preload" as="image" href="assets/7fcb26e434b5.webp">
+<link rel="preload" as="image" href="assets/0cc897d7b3b4.webp" fetchpriority="high">
+<link rel="preload" as="image" href="assets/7fcb26e434b5.webp" fetchpriority="high">
+<link rel="preload" as="image" href="assets/5e1e369c9885.webp">
+<link rel="preload" as="image" href="assets/72f985609503.webp">
 <title>袋棍球六人制遊戲</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@600;800;900&display=swap" rel="stylesheet">
@@ -2345,6 +2347,56 @@ body.forceLand #miniHud{left:12px;right:12px}
 body.forceLand #miniHint{left:12px}
 body.forceLand #miniBtns{right:12px}
 body.forceLand .hudbtn{min-height:36px}
+
+/* ===== QC round: menu art never black + HUD stays off the play =====
+   Same-image low-res placeholders sit UNDER the full art: first entry
+   (cold cache) shows a soft version of the exact photo instantly,
+   never a black/blank card, while the full image decodes. */
+.divCard.men{background:#10263f url(assets/5e1e369c9885.webp) center 18%/cover no-repeat}
+.divCard.women{background:#2a1620 url(assets/72f985609503.webp) center 18%/cover no-repeat}
+.vsImg{background-repeat:no-repeat,no-repeat;background-size:auto 104%,auto 104%;
+  background-position:46% 0,46% 0}
+body[data-division="women"] .vsImg{background-position:50% 0,50% 0}
+body:not([data-division="women"]) .vsSide[data-kit="0"] .vsImg{background-image:url(assets/1bfdac7dcf4c.webp),url(assets/24b899d069e5.webp)}
+body:not([data-division="women"]) .vsSide[data-kit="1"] .vsImg{background-image:url(assets/aa2f3a16613b.webp),url(assets/81f8309e63cd.webp)}
+body:not([data-division="women"]) .vsSide[data-kit="2"] .vsImg{background-image:url(assets/15cb44a9e7f7.webp),url(assets/a5b8331af8e6.webp)}
+body:not([data-division="women"]) .vsSide[data-kit="3"] .vsImg{background-image:url(assets/fc1996aa5c94.webp),url(assets/fe8b7627ac40.webp)}
+body[data-division="women"] .vsSide[data-kit="0"] .vsImg{background-image:url(assets/3e40c114f93a.webp),url(assets/f2fbe2430d97.webp)}
+body[data-division="women"] .vsSide[data-kit="1"] .vsImg{background-image:url(assets/682db11c80db.webp),url(assets/fcada899c469.webp)}
+body[data-division="women"] .vsSide[data-kit="2"] .vsImg{background-image:url(assets/24febd129c70.webp),url(assets/3e33643d326a.webp)}
+body[data-division="women"] .vsSide[data-kit="3"] .vsImg{background-image:url(assets/1be806068438.webp),url(assets/acb42b07bf8f.webp)}
+/* HUD: smaller, translucent, tight to the edges — players are never
+   cut by scorebug/minimap/banner/buttons/hint. */
+#hud{top:6px;left:8px;right:8px;gap:6px;pointer-events:none}
+#hud .scorebug,#hud .hudRight{pointer-events:auto}
+.scorebug{opacity:.94;border-radius:8px}
+.sbTeam{padding:2px 7px}.sbTeam .sc{font-size:18px;min-width:20px}
+.sbTeam .nm{font-size:11px}
+.sbClock{padding:1px 7px}.sbShot{padding:1px 6px}
+.sbClock .t,.sbShot .t{font-size:15px}
+.hudRight{gap:4px;max-width:46vw;justify-content:flex-end;flex-wrap:wrap}
+.hudbtn{min-height:24px;padding:0 8px;font-size:11px;border-radius:7px;
+  background:rgba(5,13,24,.52);backdrop-filter:blur(6px)}
+.pill{padding:1px 6px;font-size:9.5px;background:rgba(5,13,24,.45)}
+#banner{top:44px;padding:4px 14px;font-size:clamp(14px,1.7vw,19px);
+  background:linear-gradient(100deg,rgba(5,13,24,.82),rgba(16,34,60,.80) 55%,rgba(5,13,24,.82));
+  pointer-events:none}
+#banner small{font-size:10.5px}
+#clearbox{top:40px;left:8px;background:rgba(5,13,24,.50)}
+#hint{max-width:min(440px,38vw);padding:4px 10px;font-size:11px;
+  background:rgba(5,13,24,.52);backdrop-filter:blur(6px);pointer-events:none}
+#commentary{max-width:min(260px,24vw);padding:4px 9px;font-size:11px;
+  background:rgba(5,13,24,.52);backdrop-filter:blur(6px)}
+body.bigscreen .sbTeam .sc{font-size:28px}
+body.bigscreen .sbClock .t,body.bigscreen .sbShot .t{font-size:24px}
+body.bigscreen #banner{top:62px;font-size:clamp(18px,2.1vw,26px);padding:6px 18px}
+@media(max-height:500px){
+  #banner{top:38px;font-size:13.5px;padding:3px 11px}
+  .hudbtn{min-height:22px;font-size:10.5px;padding:0 7px}
+  #hint{max-width:34vw;font-size:10px}
+}
+body.forceLand #banner{top:38px;font-size:13.5px}
+body.forceLand .hudbtn{min-height:22px}
 </style>
 </head>
 <body>
@@ -2354,7 +2406,7 @@ body.forceLand .hudbtn{min-height:36px}
   <section id="divisionScreen" class="screen active">
     <div class="divSplit">
       <button class="divCard men" data-div="men" aria-label="選擇男子賽">
-        <img src="assets/0cc897d7b3b4.webp" alt="男子賽球員：頭盔面罩與保護手套">
+        <img src="assets/0cc897d7b3b4.webp" fetchpriority="high" decoding="async" alt="男子賽球員：頭盔面罩與保護手套">
         <div class="divInfo">
           <span class="divKicker">MEN'S SIXES</span>
           <h2>男子賽</h2>
@@ -2362,7 +2414,7 @@ body.forceLand .hudbtn{min-height:36px}
         </div>
       </button>
       <button class="divCard women" data-div="women" aria-label="選擇女子賽">
-        <img src="assets/7fcb26e434b5.webp" alt="女子賽球員：護目鏡與貼身手套">
+        <img src="assets/7fcb26e434b5.webp" fetchpriority="high" decoding="async" alt="女子賽球員：護目鏡與貼身手套">
         <div class="divInfo">
           <span class="divKicker">WOMEN'S SIXES</span>
           <h2>女子賽</h2>
@@ -2399,7 +2451,7 @@ body.forceLand .hudbtn{min-height:36px}
       </header>
 
       <div class="vsStage">
-        <section class="vsSide sel" id="vsSide0" data-side="0" aria-label="P1 隊伍">
+        <section class="vsSide sel" id="vsSide0" data-kit="0" data-side="0" aria-label="P1 隊伍">
           <div class="vsImg"></div>
           <div class="vsShade"></div>
           <div class="vsBadge"><span class="vsWho">P1</span><span class="vsReady on">READY</span></div>
@@ -2419,7 +2471,7 @@ body.forceLand .hudbtn{min-height:36px}
           <button class="vsRoomBtn" id="btnVsRoom" hidden>房間大廳 · QR／READY</button>
         </div>
 
-        <section class="vsSide" id="vsSide1" data-side="1" aria-label="對手隊伍">
+        <section class="vsSide" id="vsSide1" data-kit="1" data-side="1" aria-label="對手隊伍">
           <div class="vsImg"></div>
           <div class="vsShade"></div>
           <div class="vsBadge"><span class="vsWho">CPU</span><span class="vsReady on">READY</span></div>
@@ -3131,7 +3183,7 @@ body.forceLand .hudbtn{min-height:36px}
       <div><b>稽核通過（照 World Lacrosse Sixes）</b>：6v6（5＋守門員）；球場 70×36m、球門距中線 25m、門後 10m；crease 半徑 3m；球門 1.83×1.83m；4 節 × 8 分鐘、延長 3 分鐘＋黃金進球、進球 1 分；30 秒 shot clock；10 秒 clear 過中線；over-and-back 回場違例；守門員不越中線、crease 內持球 5 秒；進球後守門員快速重啟、不回中場；出界由非造成出界隊取得球權、界內 2m 裁判哨重啟，射門打柱出界進攻保留並重置進攻時間；draw 僅每節／延長開始，男子貼地、女子空中背對背上揮；男女皆禁止身體衝撞；區域防守僅人數劣勢罰時；術語 cradle／scoop／clear／ride／check／dodge／pick／slide／switch／X／empty crease／GLE 中英對照。</div>
       <div><b>本次修正</b>：GLE 以下出手打中門柱／被守門員彈回不再重置 shot clock（有效射門才重置，進攻方搶回反彈球時鐘續走）；守門員帶球離開 crease 後 5 秒計時歸零、再入圈重新計；新增慢哨 Flag Down——危險抄截丟旗、進攻繼續，球權易主或進球後執行 30 秒罰時形成 man-up。</div>
       <div><b>戰術對照</b>：進攻用國家／職業 Sixes 常見系統——自由流動 cycling、雙人遊戲 two-man game、invert 反打、skip pass 打弱邊、X 牽動；防守人盯人＋slide／recover、掩護 switch／stay、ride 前場壓迫；區域僅罰時人數劣勢。</div>
-      <div><b>比例對照表（單一比例尺）</b>：球場 70×36m；球門 1.83×1.83m、距中線 25m（門後 10m）；crease 半徑 3m／直徑 6m，球門寬約圈直徑 30.5%，門柱遠在圈內；draw 圈半徑 5m；球員身高約 1.81m、裁判約 1.78m（長褲）；球棍男子 1.06m（100–110cm）、女子 1.02m（90–110cm）、守門員 1.28m；球徑 6.4cm；場地線寬約 10cm。主賽人物不相對場地放大，靠預設轉播 tracking 約 28.5–31m 寬視野（近半場同框、傳球只小幅拉遠、持球近景約 19.5m、全場戰術才看全場）兼顧動作清晰與傳球預判；速度感靠球拖尾、衝刺線條與傳球風聲，不靠窄視野追球；僅球標記、光圈、標籤與 HUD 為可讀性放大（球標記約真實 2 倍），小遊戲透視壓縮深度但保持球門／crease／守門員相對寬度。</div>
+      <div><b>比例對照表（單一比例尺）</b>：球場 70×36m；球門 1.83×1.83m、距中線 25m（門後 10m）；crease 半徑 3m／直徑 6m，球門寬約圈直徑 30.5%，門柱遠在圈內；draw 圈半徑 5m；球員身高約 1.81m、裁判約 1.78m（長褲）；球棍男子 1.06m（100–110cm）、女子 1.02m（90–110cm）、守門員 1.28m；球徑 6.4cm；場地線寬約 10cm。主賽人物不相對場地放大，靠預設轉播 tracking 約 23.8–25.2m 寬視野（近半場同框、長傳只小幅拉遠、持球近景約 17.8m、全場戰術才看全場）兼顧動作清晰與傳球預判；速度感靠球拖尾、衝刺線條與傳球風聲，不靠窄視野追球；僅球標記、光圈、標籤與 HUD 為可讀性放大（球標記約真實 2 倍），小遊戲透視壓縮深度但保持球門／crease／守門員相對寬度。</div>
       <div><b>遊戲化簡化（標明非正式規則）</b>：計時器約 2 倍速（顯示照正式 4×8 分鐘、30 秒 shot clock）；一般犯規多以球權易主處理，罰時以 30 秒計；抄截／撲救機率判定；蓄力慢動作、體力條、指針射門為遊戲設定；換人滾動進行。</div>
     </div>
   </div>
@@ -3214,7 +3266,7 @@ body.forceLand .hudbtn{min-height:36px}
    line width ~0.10 · referee height ~1.78 in long trousers.
    Main match: eff = field px per metre exactly (no athlete inflation);
    players stay readable because the default tracking camera frames
-   ~28.5-31m calm broadcast framing (close view ~19.5m); speed reads
+   ~23.8-25.2m broadcast framing (close view ~17.8m); speed reads
    from ball trail / sprint streaks / pass whoosh, not a narrow FOV;
    full-field is opt-in only. */
 var FIELD_L=70, FIELD_W=36;
@@ -5784,41 +5836,41 @@ function draw(g){
   camWideW=damp(camWideW,inFlight?1:0,inFlight?3.2:1.1,dtF); // 緩呼吸，不隨每傳泵動變焦
   var camViewW=null;
   if(settings.camera===1){
-    /* 轉播鏡頭（穩鏡頭版 ~28.5m 手機 / ~31m 桌面，近半場）：
+    /* 轉播鏡頭（~23.8m 手機 / ~25.2m 桌面，近半場跟隨）：
        舊 21.6-22.6m 太聚焦小範圍，快傳時球與鏡頭一起橫掃畫面、
        眼睛看得花。拉寬後同樣球速在畫面上的角速度降約三成，
        傳球線、接球員、協防與弱邊跑位同框；精彩與速度感改由
        球拖尾、衝刺線條、傳球風聲與動作本身呈現，不靠窄視野。
        動態變焦帶收窄（26.5-35m）且增量減半，不隨每傳泵動。 */
-    var viewW=smallScr?27.5:29.5;
+    var viewW=smallScr?23.8:25.2;
     if(reduceMotion)viewW+=3.5;
     var hSpeed=holder?len(holder.vx||0,holder.vy||0):0;
     viewW+=1.6*clamp((hSpeed-4.6)/3.4,0,1)*clamp((g.transitionT||0)/1.2,0,1); // true fast break
     viewW+=camWideW*(1.1+1.5*clamp((ballSpd-12)/14,0,1)); // 球速越快只小幅拉遠
     if(b.state==="pass"&&b.target)                 // 長傳同框：球＋接球點
-      viewW=Math.max(viewW,Math.min(len(b.target.x-b.x,b.target.y-b.y)+11,32.5));
+      viewW=Math.max(viewW,Math.min(len(b.target.x-b.x,b.target.y-b.y)+10,28.5));
     if(myActive&&myActive.role!=="gk")             // 自己離球遠時同框
-      viewW=Math.max(viewW,Math.min(len(myActive.x-b.x,myActive.y-b.y)*.8+10,32));
+      viewW=Math.max(viewW,Math.min(len(myActive.x-b.x,myActive.y-b.y)*.8+9.5,28));
     viewW-=.3*smooth01((Math.abs(b.x)-15)/6);      // attacking third: tighten a little
     if(holder)viewW-=.25*smooth01((Math.abs(holder.x)-20)/5); // crease battle
-    viewW=clamp(viewW,25.5,32.5);
+    viewW=clamp(viewW,21.8,28.5);
     camViewW=viewW;
     zoom=clamp((W/viewW)/scale,1.05,7.5);
   }
-  if(settings.camera===2){camViewW=reduceMotion?22:19.5;zoom=clamp((W/camViewW)/scale,1.2,8.5)}
+  if(settings.camera===2){camViewW=reduceMotion?20:17.8;zoom=clamp((W/camViewW)/scale,1.2,8.5)}
   if(g.introT>0&&settings.camera>0){var ip=clamp(1-g.introT/(g.introDur||6),0,1);
     /* Both lines start either side of centre: begin wide enough to see
        the entrance, then push to the draw. No empty-grass opening. */
-    camViewW=33-4*smooth01(ip); // 入場緩推，不急推近
+    camViewW=30-4.2*smooth01(ip); // 入場緩推，不急推近
     zoom=clamp((W/camViewW)/scale,1,7.5);
     focus={x:0,y:0}}
-  if(g.endT>0&&settings.camera>0){camViewW=32;zoom=clamp((W/32)/scale,1.1,7.5);focus={x:0,y:0}}
+  if(g.endT>0&&settings.camera>0){camViewW=28;zoom=clamp((W/28)/scale,1.1,7.5);focus={x:0,y:0}}
   closeW=damp(closeW,(closeup.t>0&&settings.camera>0&&!reduceMotion)?1:0,2.4,dtF); // 特寫緩入緩出
   if(closeW>.01){
     focus.x=focus.x+(closeup.x-focus.x)*closeW;
     focus.y=focus.y+(closeup.y-focus.y)*closeW;
     var rawZ=closeup.z/1.55;                       // trigger strength 2.15-2.65
-    var closeViewW=clamp(38-rawZ*4.6,24.5,28); // 特寫只小推，不突然貼臉
+    var closeViewW=clamp(34-rawZ*4.6,20.5,24); // 特寫只小推，不突然貼臉
     var closeZoom=clamp((W/closeViewW)/scale,zoom,8.5);
     zoom=zoom+(closeZoom-zoom)*closeW;
   }
@@ -6155,7 +6207,7 @@ function draw(g){
         ctx.lineTo(bx-svx*eff*1.35+sox,by-svy*eff*1.35+soy);ctx.stroke()}
     }
   }
-  var br=eff*.085*(1+flightH*.22)*(b.state==="shot"?1.14:1);
+  var br=eff*.070*(1+flightH*.22)*(b.state==="shot"?1.14:1);
   if(b.state==="loose"&&!g.drawPending){
     for(var ri=0;ri<2;ri++){
       var rp=((tNow*1.4+ri*.5)%1);
@@ -6169,7 +6221,7 @@ function draw(g){
     ctx.lineTo(bx-br*.95,ay2);ctx.lineTo(bx+br*.95,ay2);ctx.closePath();ctx.fill();ctx.stroke();
   }
   // shadow + halo + body
-  if(!isFinite(bx+by+br)){bx=X(b.x);by=Y(b.y);br=eff*.085}
+  if(!isFinite(bx+by+br)){bx=X(b.x);by=Y(b.y);br=eff*.070}
   ctx.fillStyle="rgba(2,16,8,.40)";
   ctx.beginPath();ctx.ellipse(bx+br*.55,by+br*1.25,br*1.65,br*.56,.08,0,7);ctx.fill();
   ctx.fillStyle="rgba(2,16,8,.30)";
@@ -6434,10 +6486,10 @@ function draw(g){
 }
 function drawMinimap(g,W,H,cx,cy,halfWm,halfHm){
   var dpr=Math.max(cvDpr||1,.75);
-  var mw=Math.min(W*.155,196*dpr),mh=mw*FIELD_W/FIELD_L;
-  var mx=10*dpr,my=(document.body.classList.contains("bigscreen")?92:74)*dpr;
+  var mw=Math.min(W*.112,148*dpr),mh=mw*FIELD_W/FIELD_L;
+  var mx=8*dpr,my=(document.body.classList.contains("bigscreen")?76:58)*dpr;
   ctx.save();
-  ctx.fillStyle="rgba(6,26,14,.82)";roundRect(mx,my,mw,mh,10*dpr);ctx.fill();
+  ctx.fillStyle="rgba(6,26,14,.62)";roundRect(mx,my,mw,mh,8*dpr);ctx.fill();
   ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=1.6;ctx.stroke();
   function MX(x){return mx+(x+FIELD_L/2)/FIELD_L*mw}
   function MY(y){return my+(y+FIELD_W/2)/FIELD_W*mh}
@@ -6863,7 +6915,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
      at .5-1.5m/s, and a half-blended idle pose at that speed is
      exactly the upright glide MIKE flagged (worst in the women's
      match, where more movement is lateral adjustment) */
-  var runW=W("runW",clamp((speed-.04)/.34,0,1),16);
+  var runW=W("runW",clamp((speed-.025)/.20,0,1),24);
   var ph=p.anim||0;
   var fx=Math.cos(p.face||0),fy=Math.sin(p.face||0);
   var gkKind0=p.gkAct?p.gkAct.kind:(p._gkKind||"");
@@ -6935,7 +6987,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   var ground=y;
   /* ---- skeleton (metres, y up from ground, converted at draw) ---- */
   function P(mx,my,gy){return{x:x+mx*u,y:ground-my*u+(gy||0)*u}}
-  var hipH=.97-crouch*.30+(celebrate?bob/u:0);
+  var hipH=.99-crouch*.24+(celebrate?bob/u:0);
   var sway=Math.sin(ph)*.030*runW;          /* weight shift over stance foot */
   var hip={x:lean*.30+sway,y:hipH+bob/u*.4};
   var torsoA=lean; /* radians from vertical, + toward facing */
@@ -6965,8 +7017,8 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   var mvl=len(mvx,mvy)||1,tnx=speed>.12?mvx/mvl:dir,tny=speed>.12?mvy/mvl:0;
   var stepL=stepLength(clamp(speed,0,10));
   var stance0=clamp(.58-speed*.042,.20,.58);
-  var ampTot=Math.min(.92,2*stance0*stepL);
-  if(speed>.35)ampTot=Math.max(ampTot,.44); /* steps always visible */
+  var ampTot=Math.min(.86,2*stance0*stepL);
+  if(speed>.16)ampTot=Math.max(ampTot,.42); /* steps always visible */
   if(gk&&speed<3)ampTot*=.92;              /* keeper: short, quick shuffle */
   var stanceF=clamp(ampTot/(2*stepL),.16,.62);
   var ampF=ampTot*.44,ampB=ampTot*.56;
@@ -6982,9 +7034,9 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
       var rec=Math.pow(smooth01(s2),1.25);
       rel=-ampB+ampTot*rec;
       lift=Math.sin(Math.pow(s2,.8)*Math.PI)*liftMax}
-    var gait={x:tnx*rel+sd*(.07+.05*front)
+    var gait={x:tnx*rel+sd*(.088+.062*front)
         +rel*dir*.20*lat
-        +sd*Math.sin(ph+(sd>0?0:Math.PI))*.060*lat*runW,
+        +sd*Math.sin(ph+(sd>0?0:Math.PI))*.078*lat*runW,
       y:.012+lift,gy:tny*rel*.62};
     var f={x:idle.x+(gait.x-idle.x)*runW,y:idle.y+(gait.y-idle.y)*runW,
       gy:gait.gy*runW};
@@ -7012,13 +7064,72 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     if(d>maxD&&d>0){to.x=from.x+dx/d*maxD;to.y=from.y+dy/d*maxD}
     return to;
   }
-  var footNear=clampReach(hipNear,footFor(1),.97);
-  var footFar =clampReach(hipFar ,footFor(-1),.97);
+  var footNear=clampReach(hipNear,footFor(1),.90);
+  var footFar =clampReach(hipFar ,footFor(-1),.90);
+  /* STEP GUARANTEE (root fix for the glide): any player who is
+     actually translating — run, shuffle, lateral slide, GK step,
+     dive reach — has visibly separated feet on EVERY frame, in
+     screen space (x + foreshortened ground-y). Merged-leg columns
+     are only possible in a true stationary ready stance. The push
+     follows the travel direction and the gait phase, so the
+     forward foot alternates; the trailing foot lifts a touch. */
+  var translating=(speed>.07||gkKind==="dive"||gkKind==="stick")&&
+    !drawMen&&!drawWomen&&!celebrate;
+  if(translating){
+    var fdx=footNear.x-footFar.x,fdg=(footNear.gy||0)-(footFar.gy||0);
+    var fsep=len(fdx,fdg*.85),minSep=gk?.31:.28;
+    if(fsep<minSep){
+      var ax2=tnx,ag2=tny*.62,al2=len(ax2,ag2)||1;ax2/=al2;ag2/=al2;
+      if(Math.abs(ax2)<.25&&Math.abs(ag2)<.25){ax2=dir;ag2=0}
+      var fsgn=Math.sin(ph)>=0?1:-1;
+      var push=(minSep-fsep)*.62+.04;
+      footNear.x+=ax2*fsgn*push;footNear.gy=(footNear.gy||0)+ag2*fsgn*push;
+      footFar.x-=ax2*fsgn*push;footFar.gy=(footFar.gy||0)-ag2*fsgn*push;
+      if(fsgn>0)footFar.y=Math.max(footFar.y,.05);
+      else footNear.y=Math.max(footNear.y,.05);
+    }
+    if(front>.45){ /* facing camera / GK square stance: feet keep
+       left-right order with a clean stance width, never cross/merge */
+      var minX=gk?.36:.30;
+      if(footNear.x-footFar.x<minX){
+        var midX=(footNear.x+footFar.x)/2;
+        footNear.x=midX+minX/2;footFar.x=midX-minX/2;
+      }
+    }
+    footNear=clampReach(hipNear,footNear,.90);
+    footFar=clampReach(hipFar,footFar,.90);
+    /* re-assert AFTER reach clamping: the clamp must never undo
+       the separation (ankle reach is re-clamped inside kneeFor,
+       so a foot a centimetre past .90 cannot stretch a bone) */
+    fdx=footNear.x-footFar.x;fdg=(footNear.gy||0)-(footFar.gy||0);
+    fsep=len(fdx,fdg*.85);
+    if(fsep<minSep){
+      var ax3=tnx,ag3=tny*.62,al3=len(ax3,ag3)||1;ax3/=al3;ag3/=al3;
+      if(Math.abs(ax3)<.25&&Math.abs(ag3)<.25){ax3=dir;ag3=0}
+      var fsgn2=Math.sin(ph)>=0?1:-1,push2=(minSep-fsep)*.55+.02;
+      footNear.x+=ax3*fsgn2*push2;footNear.gy=(footNear.gy||0)+ag3*fsgn2*push2;
+      footFar.x-=ax3*fsgn2*push2;footFar.gy=(footFar.gy||0)-ag3*fsgn2*push2;
+    }
+    if(front>.45&&footNear.x-footFar.x<(gk?.36:.30)){
+      var midX2=(footNear.x+footFar.x)/2,minX2=gk?.36:.30;
+      footNear.x=midX2+minX2/2;footFar.x=midX2-minX2/2;
+    }
+  }
   footNear.y=Math.max(.008,footNear.y);footFar.y=Math.max(.008,footFar.y);
   function kneeFor(hipJ,foot){
     var ankle={x:foot.x-dir*.015,y:foot.y+.065,gy:foot.gy||0};
-    ankle=clampReach(hipJ,ankle,.97);
-    var k=ikJoint(hipJ.x,hipJ.y,ankle.x,ankle.y,.50,.50,dir,.35);
+    ankle=clampReach(hipJ,ankle,.90);
+    /* bone lengths match the hip height (.47+.47 vs ~.92 stance):
+       the old .50+.50 against a .83 hip forced a huge knee bow —
+       the horizontal/dislocated thigh. Knee travel is then hard-
+       limited: thigh always drops, shin always drops, no segment
+       can go horizontal or fold back through the body. */
+    var k=ikJoint(hipJ.x,hipJ.y,ankle.x,ankle.y,.47,.47,dir,.35);
+    var midKx=(hipJ.x+ankle.x)/2,midKy=(hipJ.y+ankle.y)/2;
+    var bowX=k.x-midKx,bowY=k.y-midKy,bowL=len(bowX,bowY);
+    if(bowL>.235){k.x=midKx+bowX/bowL*.235;k.y=midKy+bowY/bowL*.235}
+    k.x=clamp(k.x,hipJ.x-.36,hipJ.x+.36);
+    k.y=clamp(k.y,ankle.y+.17,Math.max(ankle.y+.17,hipJ.y-.27));
     k.gy=(foot.gy||0)*.45;
     return{knee:k,ankle:ankle};
   }
@@ -7028,20 +7139,20 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   /* head reads at match distance: narrow long triangle, clearly
      wider than the shaft (the old .30/.105 head was a glowing
      capsule barely wider than the shaft = baton/fork) */
-  var headLen=gk?.46:.40,headHalfW=gk?.200:.140;
+  var headLen=gk?.52:.50,headHalfW=gk?.135:.088;
   var cradle=Math.sin(ph)*(.05+.07*runW)*(holding?1:0);
   var th,sv; /* throat offset from sho, shaft direction (unit, y up) */
   function pose(tx,ty,dx,dy){th={x:sho.x+tx,y:sho.y+ty};
     var l=len(dx,dy)||1;sv={x:dx/l,y:dy/l}}
   if(celebrate)pose(dir*.26,.52,dir*.38,.93);
-  else if(drawMen)pose(dir*.44,-(sho.y-.14),dir*.86,-.51);
+  else if(drawMen)pose(dir*.44,-(sho.y-.25),dir*.88,-.40);
   else if(drawWomen)pose(dir*.50,.30,dir*.92,.38);
   else if(sad)pose(dir*.38,-.42,dir*.82,.50);
-  else if(coil>0)pose(dir*(.32-.44*coil),.14+.36*coil,dir*(.28-.88*coil),.94-.16*coil);
-  else if(shotQ>=0){var sx0=.32-.44*coilAmt,sy0=.14+.36*coilAmt;
+  else if(coil>0)pose(dir*(.46-.44*coil),.14+.46*coil,dir*(.24-.66*coil),.97-.06*coil);
+  else if(shotQ>=0){var sx0=.46-.44*coilAmt,sy0=.14+.46*coilAmt;
     pose(dir*(sx0+(.62-sx0)*shotE),sy0+(-.38-sy0)*shotE,
-         dir*((.28-.88*coilAmt)+(.95-(.28-.88*coilAmt))*shotE),
-         (.94-.16*coilAmt)+(-.30-(.94-.16*coilAmt))*shotE)}
+         dir*((.24-.66*coilAmt)+(.95-(.24-.66*coilAmt))*shotE),
+         (.97-.06*coilAmt)+(-.30-(.97-.06*coilAmt))*shotE)}
   else if(p.swing>0.02&&p.swingKind==="pass"){
     var q2=smooth01(1-clamp(p.swing,0,1));
     pose(dir*(.30+.18*q2),.16-.22*q2,dir*(.34+.34*q2),.94-.30*q2)}
@@ -7049,15 +7160,15 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     var q3=1-clamp(p.swing,0,1);
     var ext=q3<.35?smooth01(q3/.35):1-smooth01((q3-.35)/.65);
     pose(dir*(.38+.34*ext),-.02-.10*ext,dir*(.44+.46*ext),.90-.48*ext)}
-  else if(scoop>.25)pose(dir*.52,-(sho.y-.10),dir*.88,-.47);
+  else if(scoop>.25)pose(dir*.52,-(sho.y-.27),dir*.86,-.40);
   else if(fakeS>.03)pose(dir*(.30+.34*fakeS),.14+.30*fakeS,dir*.50,.87);
   else if(gk&&gkKind==="dive"){
     var gs=p._miniGk?(gkSide||1):dir;
-    pose(gs*(.30+.34*gkW),.16+.30*gkW,gs*.68,.74)}
-  else if(gk&&gkKind==="kneel")pose(dir*.44,-(sho.y-.16),dir*.88,-.47);
+    pose(gs*(.34+.24*gkW),.30+.22*gkW,gs*.52,.85)}
+  else if(gk&&gkKind==="kneel")pose(dir*.46,-(sho.y-.36),dir*.80,-.26);
   else if(gk&&gkKind==="stick"){
     var gs2=p._miniGk?(gkSide||1):dir;
-    pose(gs2*(.34+.26*gkW),.10+.26*gkW,gs2*.60,.80)}
+    pose(gs2*(.38+.20*gkW),.26+.18*gkW,gs2*.46,.89)}
   else if(gk&&gkKind==="body")pose(dir*.26,-.24,dir*.44,.90);
   else if(gk&&gkKind==="readfake")pose(dir*.34,-.14,dir*.56,.83);
   else if(gk&&gkKind==="command")pose(dir*.24,.30,dir*.20,.98);
@@ -7066,12 +7177,12 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     pose(dir*(.32-.34*ow),.12+.32*ow,dir*(.48-.78*ow),.88)}
   else if(gk&&gkKind==="celebrate")pose(dir*.26,.52,dir*.38,.93);
   else if(gk&&(gkKind==="conceded"||gkKind==="rebound"||gkKind==="scoop"))
-    pose(dir*.44,-(sho.y-.12),dir*.88,-.47);
+    pose(dir*.46,-(sho.y-.30),dir*.84,-.38);
   else if(moveKind==="spin"&&Math.sin(movePh*Math.PI)>.3)
     pose(-dir*.26,.02,-dir*.52,.86);
   else if(moveKind==="crossover"||moveKind==="inout")
     pose(dir*.44,-.10,dir*.72,.70);
-  else if(gk)pose(dir*.45,.17,dir*.30,.95);
+  else if(gk)pose(dir*.43,.24,dir*.24,.97);
   else if(holding)pose(dir*.31+cradle,.20+Math.cos(ph)*.03*runW,
                        dir*(.27+cradle*1.4),.96);
   else if(beat>.25)pose(dir*.46,-.26,dir*.84,.54);
@@ -7105,7 +7216,10 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   var elbNear=ikJoint(shoNear.x,shoNear.y,gripTop.x,gripTop.y,.29,.29,-dir*.5,-1);
   var elbFar =ikJoint(shoFar.x,shoFar.y,gripBot.x,gripBot.y,.29,.29,-dir*.35,-1);
   var tip={x:th.x+sv.x*headLen,y:th.y+sv.y*headLen};
-  p._pocket=P(th.x+sv.x*headLen*.52,th.y+sv.y*headLen*.52);
+  var _ppx=-sv.y,_ppy=sv.x;
+  if(_ppx*(th.x-sho.x)+_ppy*(th.y-sho.y)<0){_ppx=-_ppx;_ppy=-_ppy}
+  p._pocket=P(th.x+sv.x*headLen*.46+_ppx*.016,
+              th.y+sv.y*headLen*.46+_ppy*.016);
   /* ---- draw ---- */
   ctx.save();
   if((p.subIn||0)>0)ctx.globalAlpha=clamp(1-p.subIn/1.2,.3,1);
@@ -7122,8 +7236,8 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     limbSeg(A.x,A.y,B.x,B.y,u*w1,u*w2,col,"rgba(40,20,6,.28)");}
   function drawLeg(hipJ,leg,foot,far){
     var skinC=far?shade(skin,.76):skin;
-    seg(hipJ,leg.knee,.178*bulk,.118*bulk,skinC);
-    seg(leg.knee,leg.ankle,.122*bulk,.068*bulk,skinC);
+    seg(hipJ,leg.knee,.166*bulk,.110*bulk,skinC);
+    seg(leg.knee,leg.ankle,.112*bulk,.064*bulk,skinC);
     /* sock */
     var sTop={x:leg.ankle.x+(leg.knee.x-leg.ankle.x)*.34,
               y:leg.ankle.y+(leg.knee.y-leg.ankle.y)*.34,
@@ -7156,7 +7270,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     var hem={x:hipJ.x+(leg.knee.x-hipJ.x)*.66,
              y:hipJ.y+(leg.knee.y-hipJ.y)*.66,gy:(leg.knee.gy||0)*.66};
     var top={x:hipJ.x+(hip.x-hipJ.x)*.4,y:hipJ.y+.11};
-    seg(top,hem,.198*bulk,.172*bulk,far?shade(kitD,.78):kitD);
+    seg(top,hem,.188*bulk,.160*bulk,far?shade(kitD,.78):kitD);
     var H=P(hem.x,hem.y,hem.gy);
     ctx.strokeStyle="rgba(255,255,255,.65)";ctx.lineWidth=Math.max(1.2,u*.016);
     ctx.lineCap="round";
@@ -7194,46 +7308,75 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   function drawStick(){
     var B=P(gr.butt.x,gr.butt.y),T=P(th.x,th.y),Tp=P(tip.x,tip.y);
     ctx.lineCap="round";
-    ctx.strokeStyle="rgba(8,14,28,.70)";ctx.lineWidth=Math.max(2.2,u*.027);
+    ctx.strokeStyle="rgba(8,14,28,.70)";ctx.lineWidth=Math.max(2,u*.023);
     ctx.beginPath();ctx.moveTo(B.x,B.y);ctx.lineTo(T.x,T.y);ctx.stroke();
     var sg=ctx.createLinearGradient(B.x,B.y,T.x,T.y);
     sg.addColorStop(0,"#54657a");sg.addColorStop(.5,"#e6eef7");sg.addColorStop(1,"#8fa5bd");
-    ctx.strokeStyle=sg;ctx.lineWidth=Math.max(1.3,u*.016);
+    ctx.strokeStyle=sg;ctx.lineWidth=Math.max(1.2,u*.0135);
     ctx.beginPath();ctx.moveTo(B.x,B.y);ctx.lineTo(T.x,T.y);ctx.stroke();
     /* butt cap */
     ctx.fillStyle=kitDeep;ctx.beginPath();ctx.arc(B.x,B.y,Math.max(1.4,u*.015),0,7);ctx.fill();
-    /* head: teardrop frame + mesh, GK head wide like the photo */
+    /* HEAD — narrow lacrosse triangle, straight edges (root fix):
+       throat is a point on the shaft axis, sides run straight out
+       to the widest third near the scoop, then a short taper to a
+       flat scoop. No quadratic rounding (that made the paddle/T),
+       no horizontal strings (that made the crossbar), mesh runs
+       lengthwise like real pocket stringing. Reads as a lacrosse
+       head at any size/angle; GK head wider but same triangle. */
     var perp={x:-sv.y,y:sv.x};
-    /* head centre stays exactly on the shaft axis (one rigid stick) */
     function hp(along,side){return P(th.x+sv.x*along+perp.x*side,
                                      th.y+sv.y*along+perp.y*side)}
-    /* narrow triangle: widest a third from the throat, tapering to a
-       rounded point — never a round paddle */
-    var pts=[hp(0,0),hp(headLen*.30,headHalfW),hp(headLen*.68,headHalfW*.74),
-             hp(headLen,0),hp(headLen*.68,-headHalfW*.74),hp(headLen*.30,-headHalfW)];
-    ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
-    for(var i=1;i<6;i++){var q=pts[i],nq=pts[(i+1)%6];
-      ctx.quadraticCurveTo(q.x,q.y,(q.x+nq.x)/2,(q.y+nq.y)/2)}
-    ctx.closePath();
-    ctx.fillStyle="rgba(16,32,50,.42)";ctx.fill();
-    ctx.save();ctx.clip();
-    ctx.strokeStyle="rgba(242,248,255,.80)";ctx.lineWidth=Math.max(.9,u*.011);
-    for(var d=-3;d<=3;d++){
-      var a1=hp(0,d*headHalfW*.42),a2=hp(headLen,d*headHalfW*.42+headHalfW*.5);
-      ctx.beginPath();ctx.moveTo(a1.x,a1.y);ctx.lineTo(a2.x,a2.y);ctx.stroke();
-      var b1=hp(0,d*headHalfW*.42),b2=hp(headLen,d*headHalfW*.42-headHalfW*.5);
-      ctx.beginPath();ctx.moveTo(b1.x,b1.y);ctx.lineTo(b2.x,b2.y);ctx.stroke();
+    var outline=[[0,0],[.16,.52],[.46,.86],[.78,1],[1,.36],
+                 [1,-.36],[.78,-1],[.46,-.86],[.16,-.52]];
+    function headPath(){
+      ctx.beginPath();
+      outline.forEach(function(q,i){
+        var pt=hp(headLen*q[0],headHalfW*q[1]);
+        if(i===0)ctx.moveTo(pt.x,pt.y);else ctx.lineTo(pt.x,pt.y)});
+      ctx.closePath();
     }
+    headPath();
+    ctx.fillStyle="rgba(10,22,40,.58)";ctx.fill();
+    ctx.save();ctx.clip();
+    /* pocket shading low-centre where the ball rests */
+    var pkC=hp(headLen*.46,0);
+    var pkG=ctx.createRadialGradient(pkC.x,pkC.y,1,pkC.x,pkC.y,headLen*u*.42);
+    pkG.addColorStop(0,"rgba(8,18,34,.40)");pkG.addColorStop(1,"rgba(8,18,34,0)");
+    ctx.fillStyle=pkG;
+    var bb0=hp(0,headHalfW*1.3),bb1=hp(headLen,-headHalfW*1.3);
+    ctx.fillRect(Math.min(bb0.x,bb1.x)-u*.1,Math.min(bb0.y,bb1.y)-u*.1,
+      Math.abs(bb1.x-bb0.x)+u*.2,Math.abs(bb1.y-bb0.y)+u*.2);
+    /* lengthwise mesh: runners fan from throat to scoop */
+    ctx.strokeStyle="rgba(240,247,255,.55)";
+    ctx.lineWidth=Math.max(.7,u*.0075);ctx.lineCap="round";
+    [-.58,0,.58].forEach(function(f2){
+      var a1=hp(headLen*.04,headHalfW*f2*.18),
+          a2=hp(headLen*.97,headHalfW*f2*.62);
+      ctx.beginPath();ctx.moveTo(a1.x,a1.y);ctx.lineTo(a2.x,a2.y);ctx.stroke()});
+    /* two faint diagonal crosses, never a horizontal bar */
+    ctx.strokeStyle="rgba(240,247,255,.26)";
+    [[.14,-.5,.86,.72],[.14,.5,.86,-.72],[.34,-.8,.97,.3],[.34,.8,.97,-.3]]
+    .forEach(function(q){
+      var a1=hp(headLen*q[0],headHalfW*q[1]),a2=hp(headLen*q[2],headHalfW*q[3]);
+      ctx.beginPath();ctx.moveTo(a1.x,a1.y);ctx.lineTo(a2.x,a2.y);ctx.stroke()});
+    /* shooting strings run LENGTHWISE in kit colour */
+    ctx.strokeStyle=kit;ctx.lineWidth=Math.max(.8,u*.008);
+    [-.30,.30].forEach(function(f2){
+      var a1=hp(headLen*.30,headHalfW*f2),a2=hp(headLen*.94,headHalfW*f2*.8);
+      ctx.beginPath();ctx.moveTo(a1.x,a1.y);ctx.lineTo(a2.x,a2.y);ctx.stroke()});
     ctx.restore();
-    ctx.strokeStyle="rgba(8,14,28,.75)";ctx.lineWidth=Math.max(2.6,u*(gk?.042:.037));
-    ctx.lineJoin="round";ctx.stroke();
-    ctx.strokeStyle="#f7fafd";ctx.lineWidth=Math.max(1.9,u*(gk?.030:.026));ctx.stroke();
-    /* kit accent only as shooting strings, not a glowing frame */
-    ctx.strokeStyle=kit;ctx.lineWidth=Math.max(1.1,u*.013);
-    [.48,.62].forEach(function(f2){
-      var s1=hp(headLen*f2,headHalfW*(f2<.55?.86:.76)),
-          s2=hp(headLen*f2,-headHalfW*(f2<.55?.86:.76));
-      ctx.beginPath();ctx.moveTo(s1.x,s1.y);ctx.lineTo(s2.x,s2.y);ctx.stroke()});
+    /* frame: dark edge + white sidewall, thinner than the head so
+       the triangle silhouette — not a white bar — is what reads */
+    headPath();
+    ctx.strokeStyle="rgba(8,14,28,.80)";
+    ctx.lineWidth=Math.max(1.9,u*(gk?.030:.026));ctx.lineJoin="round";ctx.stroke();
+    headPath();
+    ctx.strokeStyle="#f7fafd";
+    ctx.lineWidth=Math.max(1.2,u*(gk?.019:.016));ctx.stroke();
+    /* throat collar: head and shaft meet on the one axis */
+    var tc=hp(headLen*.03,0);
+    ctx.fillStyle="#141a24";
+    ctx.beginPath();ctx.arc(tc.x,tc.y,Math.max(1.6,u*.020),0,7);ctx.fill();
   }
   /* far side first, then torso, then near side: body stays layered whole */
   drawLeg(hipFar,legFar,footFar,true);
@@ -9936,9 +10079,14 @@ function showScreen(name){
 var _preloadedDiv={};
 function preloadDivisionArt(d){
   if(_preloadedDiv[d])return;_preloadedDiv[d]=1;
-  ["red","blue","gold","green"].forEach(function(c){
-    var im=new Image();im.src="assets/"+d+"-"+c+".webp"});
+  /* blue/red first (the P1/CPU cards shown immediately), decode()
+     so the bitmap is paint-ready, not just downloaded */
+  ["blue","red","gold","green"].forEach(function(c){
+    var im=new Image();im.decoding="async";
+    im.src="assets/"+d+"-"+c+".webp";
+    if(im.decode)im.decode().catch(function(){})});
   var hero=new Image();hero.src="assets/"+d+".webp";
+  if(hero.decode)hero.decode().catch(function(){});
 }
 function setDivision(d){
   settings.division=d;document.body.dataset.division=d;
@@ -10573,6 +10721,9 @@ $("btnMore").addEventListener("click",function(){
   $("btnMore").textContent=open?"收起功能":"更多功能";beep(560,.04)});
 applyKits();renderVs();
 document.querySelectorAll(".divCard").forEach(function(b){
+  ["pointerenter","focus","touchstart","pointerdown"].forEach(function(ev){
+    b.addEventListener(ev,function(){preloadDivisionArt(b.dataset.div)},
+      {passive:true})});
   b.addEventListener("click",function(){
     setDivision(b.dataset.div);if(window.__qc&&!window.__qc.divAt)window.__qc.divAt=Date.now();beep(660,.08);
     setTimeout(function(){beep(990,.12)},90);
@@ -12323,7 +12474,7 @@ function gkZonePoint(W,H,cell){
    tilt — two different axes meeting at the throat = visibly bent
    stick. Local coords: head centre origin, +y down the shaft. */
 function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
-  var headH=headW*((wide||1)>=.9?1.30:1.72),hw=headW*(wide||1);
+  var headH=headW*((wide||1)>=.9?1.78:1.98),hw=headW*((wide||1)>=.9?.47:.40);
   var throatY=headH*.50;
   /* shaft long enough to leave the bottom edge at any tilt (cropped
      foreground, like holding the real stick), capped for sanity */
@@ -12378,13 +12529,18 @@ function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
     /* narrow triangle: widest low (near throat third), long straight
        tapering sides to a small rounded scoop — a lacrosse head,
        never a tennis racket / snowshoe oval */
+    /* straight edges only: throat point -> widest third near the
+       scoop -> flat scoop. Any curve here reads as racket/oval. */
     c.beginPath();
     c.moveTo(0,h*.50);
-    c.quadraticCurveTo(-w*.34,h*.36,-w*.50,h*.10);
-    c.quadraticCurveTo(-w*.47,-h*.22,-w*.24,-h*.46);
-    c.quadraticCurveTo(0,-h*.55,w*.24,-h*.46);
-    c.quadraticCurveTo(w*.47,-h*.22,w*.50,h*.10);
-    c.quadraticCurveTo(w*.34,h*.36,0,h*.50);
+    c.lineTo(-w*.30,h*.30);
+    c.lineTo(-w*.72,-h*.02);
+    c.lineTo(-w*1.0,-h*.34);
+    c.lineTo(-w*.42,-h*.54);
+    c.lineTo(w*.42,-h*.54);
+    c.lineTo(w*1.0,-h*.34);
+    c.lineTo(w*.72,-h*.02);
+    c.lineTo(w*.30,h*.30);
     c.closePath();
   }
   c.shadowColor="rgba(0,0,0,.40)";c.shadowBlur=headW*.08;
@@ -12399,29 +12555,33 @@ function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
   var pk2=c.createRadialGradient(0,headH*.10,headW*.05,0,headH*.10,headW*.66);
   pk2.addColorStop(0,"rgba(16,28,46,.42)");pk2.addColorStop(1,"rgba(16,28,46,0)");
   c.fillStyle=pk2;c.fillRect(-headW,-headH,headW*2,headH*2);
-  c.strokeStyle="rgba(30,46,70,.60)";c.lineWidth=Math.max(1.2,headW*.013);
-  var step=headW*.165;
-  for(var d=-6;d<=6;d++){
-    c.beginPath();c.moveTo(d*step,-headH*.55);
-    c.lineTo(d*step+headH*.42,headH*.52);c.stroke();
-    c.beginPath();c.moveTo(d*step,-headH*.55);
-    c.lineTo(d*step-headH*.42,headH*.52);c.stroke();
-  }
-  c.strokeStyle="rgba(255,255,255,.35)";c.lineWidth=Math.max(1,headW*.009);
-  for(var d2=-6;d2<=6;d2++){
-    c.beginPath();c.moveTo(d2*step+2,-headH*.55);
-    c.lineTo(d2*step+headH*.42+2,headH*.52);c.stroke();
-  }
-  /* shooting strings across the upper pocket */
-  c.strokeStyle=kitCol;c.lineWidth=Math.max(2.4,headW*.030);c.lineCap="round";
-  [-.32,-.19].forEach(function(f){
-    c.beginPath();c.moveTo(-hw*.40,headH*f);
-    c.quadraticCurveTo(0,headH*f+headH*.05,hw*.40,headH*f);c.stroke()});
+  /* lengthwise pocket runners fanning throat -> scoop */
+  c.lineCap="round";
+  c.strokeStyle="rgba(28,44,68,.62)";c.lineWidth=Math.max(1.2,headW*.013);
+  [-.78,-.42,0,.42,.78].forEach(function(f){
+    c.beginPath();c.moveTo(hw*f*.16,headH*.46);
+    c.lineTo(hw*f*.66,-headH*.50);c.stroke()});
+  c.strokeStyle="rgba(255,255,255,.55)";c.lineWidth=Math.max(1,headW*.009);
+  [-.78,-.42,0,.42,.78].forEach(function(f){
+    c.beginPath();c.moveTo(hw*f*.16+2,headH*.46);
+    c.lineTo(hw*f*.66+2,-headH*.50);c.stroke()});
+  /* sparse diagonals for mesh texture */
+  c.strokeStyle="rgba(28,44,68,.34)";c.lineWidth=Math.max(1,headW*.010);
+  [[-.55,.28,.62,-.38],[.55,.28,-.62,-.38],[-.85,-.05,.30,-.50],[.85,-.05,-.30,-.50]]
+  .forEach(function(q){
+    c.beginPath();c.moveTo(hw*q[0],headH*q[1]);
+    c.lineTo(hw*q[2],headH*q[3]);c.stroke()});
+  /* shooting strings LENGTHWISE in kit colour */
+  c.strokeStyle=kitCol;c.lineWidth=Math.max(1.8,headW*.019);
+  [-.30,.30].forEach(function(f){
+    c.beginPath();c.moveTo(hw*f,headH*.16);
+    c.lineTo(hw*f*.8,-headH*.48);c.stroke()});
   c.restore();
   /* frame: white sidewall with kit accent + inner lip highlight */
-  headPath(1);c.strokeStyle="#f6f9fd";c.lineWidth=Math.max(6,headW*.078);
+  headPath(1);c.strokeStyle="rgba(8,14,28,.85)";c.lineWidth=Math.max(5,headW*.066);c.lineJoin="round";c.stroke();
+  headPath(1);c.strokeStyle="#f6f9fd";c.lineWidth=Math.max(3.6,headW*.046);
   c.lineJoin="round";c.stroke();
-  headPath(1);c.strokeStyle=kitCol;c.lineWidth=Math.max(2,headW*.027);c.stroke();
+  headPath(1);c.strokeStyle=kitCol;c.lineWidth=Math.max(1.6,headW*.018);c.stroke();
   headPath(.905);c.strokeStyle="rgba(255,255,255,.80)";
   c.lineWidth=Math.max(1.4,headW*.016);c.stroke();
   /* throat collar where head meets shaft — one axis, no kink */
@@ -12432,7 +12592,7 @@ function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
 }
 function drawGkForeground(c,W,H,headX,headY,tilt,kitCol,kitDark,now){
   drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,
-    Math.min(W*.150,H*.205),.88);
+    Math.min(W*.150,H*.205),1);
 }
 function drawMiniGkView(c,W,H,animR,extra){
   var now=performance.now()/1000;
@@ -12508,7 +12668,7 @@ function drawMiniGkView(c,W,H,animR,extra){
   var tgt=gkZonePoint(W,H,targetCell>=0?targetCell:4);
   var ballPos=null,ballR=H*.017,ballAlpha=1;
   if(phase==="windup"||phase==="oppWindup"||phase==="aim"||phase==="ready"){
-    ballPos=shooter._pocket||rel;ballR=H*.0155;
+    ballPos=shooter._pocket||rel;ballR=H*.0132;
   }else if(phase==="flight"||phase==="anim"){
     var t=clamp(animR/(mini.animDur||1),0,1),e=Math.pow(t,1.55);
     ballPos={x:rel.x+(tgt.x-rel.x)*e,y:rel.y+(tgt.y-rel.y)*e};
@@ -12553,8 +12713,8 @@ function drawMiniGkView(c,W,H,animR,extra){
   function drawBall(){
     if(!ballPos||ballAlpha<=0)return;
     c.save();c.globalAlpha=ballAlpha;
-    c.fillStyle="rgba(255,213,79,.16)";
-    c.beginPath();c.arc(ballPos.x,ballPos.y,ballR*1.32,0,7);c.fill();
+    c.fillStyle="rgba(255,213,79,.10)";
+    c.beginPath();c.arc(ballPos.x,ballPos.y,ballR*1.22,0,7);c.fill();
     var bg=c.createRadialGradient(ballPos.x-ballR*.35,ballPos.y-ballR*.4,
       Math.max(1,ballR*.1),ballPos.x,ballPos.y,ballR);
     bg.addColorStop(0,"#ffffff");bg.addColorStop(.65,"#fff6d8");
@@ -12678,7 +12838,7 @@ function drawMini(){
       coil=clamp(animR/(mini.animDur||1),0,1)*.85;
     else if(mini.phase==="anim"||mini.phase==="flight"||
       mini.phase==="wait"||mini.phase==="result")coil=mini.power||.62;
-    var headW2=Math.min(W*.175,H*.190),headH2=headW2*1.72;
+    var headW2=Math.min(W*.175,H*.190),headH2=headW2*1.98;
     var baseX=W*((W<H?.62:.695)+(aimFx2-.5)*.055);
     var baseY=H*(.745+(aimFy2-.5)*.035)+
       (mini.phase==="aim"&&mini.needleT<0?
@@ -12695,8 +12855,8 @@ function drawMini(){
       hx=relX-W*.105+settle*W*.045;hy=relY-H*.175+settle*H*.20;
       ht=relTilt-1.05+settle*.75;
     }
-    function pocketAt(px,py,pt){return{x:px+Math.sin(pt)*headH2*.10,
-      y:py-Math.cos(pt)*headH2*.10}}
+    function pocketAt(px,py,pt){return{x:px-Math.sin(pt)*headH2*.055,
+      y:py+Math.cos(pt)*headH2*.055}}
     fp={x:hx,y:hy,tilt:ht,headW:headW2,
       pocket:pocketAt(hx,hy,ht),release:pocketAt(relX,relY,relTilt),
       kit:TEAM_COLOR[clamp(shooter.team,0,1)],
@@ -12760,7 +12920,7 @@ function drawMini(){
       mini._rel={x:shooter._pocket.x,y:shooter._pocket.y};
   }
   /* ball with trail + turf shadow */
-  var ballPos=null,ballR=fpShoot?H*.027:Math.max(6,H*.016),
+  var ballPos=null,ballR=fpShoot?H*.024:Math.max(6,H*.015),
     shadowY=rect.y+rect.h;
   var from=fpShoot?fp.release:(mini._rel||shooter._pocket||
     {x:shX+shEff*.48,y:shGround-shEff*1.22});
