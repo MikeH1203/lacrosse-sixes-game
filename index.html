@@ -2254,6 +2254,93 @@ body.forceLand .sheetHead h3{font-size:20px}
 #shotGaugeCv.on{opacity:1}
 body.noSubs #commentary{display:none!important}
 body.noSubs #banner small{display:none}
+
+/* ===== QC pass: result banner / gauge crop / GK hint / touch margins =====
+   Result sheet scrolls instead of cropping its buttons on short landscape
+   phones; the winner banner gets room to wrap instead of ellipsising. */
+#resultOverlay .sheet{overflow-y:auto;overscroll-behavior:contain;
+  touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#banner{overflow-wrap:anywhere}
+#banner.final{max-width:min(620px,86%)}
+#banner.final small{white-space:normal;overflow:visible;text-overflow:clip}
+body.forceLand #banner.final{max-width:calc(var(--vvh)*.86)}
+/* GK control instruction is permanent chrome, never a one-line ellipsis */
+#miniHint{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35;
+  max-width:min(56vw,520px);padding:8px 14px;font-size:13px;
+  border-color:rgba(255,201,77,.65)}
+body.forceLand #miniHint{max-width:calc(var(--vvh)*.56)}
+/* iOS focus-zoom: form text never below 16px */
+input,textarea,select{font-size:16px}
+#fbText{font-size:16px}
+/* pad buttons keep a real gap between neighbours (were edge-to-edge) */
+.pbtn{width:58px;height:58px}
+@media(max-height:560px){
+  #resultOverlay{padding:8px}
+  #resultOverlay .sheet{padding:12px 18px;max-height:calc(100dvh - 16px)}
+  #resultOverlay .lobbyDiv{padding:3px 12px;font-size:11.5px}
+  #resultTitle{margin:6px 0 0!important;font-size:23px!important}
+  #resultScore{font-size:38px!important}
+  #resultStats{margin:7px auto 2px!important}
+  #resultStats>div{font-size:13.5px!important;gap:3px 12px!important}
+  #resultDecision{margin:7px auto 2px!important;padding:8px 12px;
+    font-size:12.5px;line-height:1.5}
+  #resultOverlay .lobbyBtns{margin-top:10px;gap:8px;flex-wrap:nowrap}
+  #resultOverlay .bigBtn,#resultOverlay .ghostBtn{min-height:44px;
+    padding:0 18px;font-size:15px;white-space:nowrap}
+  /* charge gauge: smaller + slight overlap so its dome never crops
+     off the top of a short landscape stage; cluster unscaled so
+     buttons stay full-size touch targets */
+  #padbtns{transform:none;right:max(14px,env(safe-area-inset-right));
+    bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #shotGaugeCv{width:140px;height:103px;bottom:calc(100% - 6px)}
+  .pbtn{width:52px;height:52px}
+  #btnShoot{left:58px;top:0}#btnPass{left:0;top:58px}
+  #btnCheck{left:116px;top:58px}#btnSwitch{left:58px;top:116px}
+  #stickbase{left:max(16px,env(safe-area-inset-left));
+    bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  /* sprint/dodge clear the button cluster even when the notch inset
+     pushes the cluster inward */
+  #btnSprint,#btnDodge{right:calc(182px + max(14px,env(safe-area-inset-right)))}
+  body[data-padside="swap"] #padbtns{right:auto;left:max(14px,env(safe-area-inset-left))}
+  body[data-padside="swap"] #stickbase{left:auto;right:max(16px,env(safe-area-inset-right))}
+  body[data-padside="swap"] #btnSprint,body[data-padside="swap"] #btnDodge{
+    right:auto;left:calc(182px + max(14px,env(safe-area-inset-left)))}
+  #miniHud{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right))}
+  #miniHint{left:max(12px,env(safe-area-inset-left))}
+  #miniBtns{right:max(12px,env(safe-area-inset-right))}
+  .hudbtn{min-height:36px}
+}
+@media(max-height:420px){
+  #shotGaugeCv{width:124px;height:92px;bottom:calc(100% - 10px)}
+}
+body.forceLand #resultOverlay{padding:8px}
+body.forceLand #resultOverlay .sheet{padding:12px 18px;
+  max-height:calc(var(--vvw) - 16px)}
+body.forceLand #resultOverlay .lobbyDiv{padding:3px 12px;font-size:11.5px}
+body.forceLand #resultTitle{margin:6px 0 0!important;font-size:23px!important}
+body.forceLand #resultScore{font-size:38px!important}
+body.forceLand #resultStats{margin:7px auto 2px!important}
+body.forceLand #resultStats>div{font-size:13.5px!important;gap:3px 12px!important}
+body.forceLand #resultDecision{margin:7px auto 2px!important;padding:8px 12px;
+  font-size:12.5px;line-height:1.5}
+body.forceLand #resultOverlay .lobbyBtns{margin-top:10px;gap:8px;flex-wrap:nowrap}
+body.forceLand #resultOverlay .bigBtn,body.forceLand #resultOverlay .ghostBtn{
+  min-height:44px;padding:0 18px;font-size:15px;white-space:nowrap}
+body.forceLand #padbtns{transform:none;right:14px;bottom:12px}
+body.forceLand #shotGaugeCv{width:140px;height:103px;bottom:calc(100% - 6px)}
+body.forceLand .pbtn{width:52px;height:52px}
+body.forceLand #btnShoot{left:58px;top:0}body.forceLand #btnPass{left:0;top:58px}
+body.forceLand #btnCheck{left:116px;top:58px}body.forceLand #btnSwitch{left:58px;top:116px}
+body.forceLand #stickbase{left:16px;bottom:14px}
+body.forceLand #btnSprint,body.forceLand #btnDodge{right:196px}
+body.forceLand[data-padside="swap"] #padbtns{right:auto;left:14px}
+body.forceLand[data-padside="swap"] #stickbase{left:auto;right:16px}
+body.forceLand[data-padside="swap"] #btnSprint,
+body.forceLand[data-padside="swap"] #btnDodge{right:auto;left:196px}
+body.forceLand #miniHud{left:12px;right:12px}
+body.forceLand #miniHint{left:12px}
+body.forceLand #miniBtns{right:12px}
+body.forceLand .hudbtn{min-height:36px}
 </style>
 </head>
 <body>
@@ -3674,6 +3761,7 @@ function updateEndgame(g,dt){
 }
 function showResult(g){
   if(g.resultShown)return;g.resultShown=true;g.endT=0;
+  g.bannerT=0;g.banner="";g.bannerSub="";var bn0=$("banner");if(bn0)bn0.classList.remove("show");
   g.players.forEach(function(pl){pl.pose=null});
   $("resultDiv").textContent=divLabel()+" · 終場結算";
   $("resultTitle").textContent=g.winner>=0?("P"+(g.winner+1)+" "+TEAM_NAME[g.winner]+"獲勝"):"比賽結束";
@@ -5570,7 +5658,7 @@ function draw(g){
   ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.setLineDash([]);
   ctx.shadowBlur=0;ctx.fillStyle="#050f1a";ctx.fillRect(0,0,W,H);
   var now=performance.now();
-  var dtF=lastDrawNow?Math.min(.05,(now-lastDrawNow)/1000):.016;lastDrawNow=now;
+  var dtF=lastDrawNow?Math.min(.1,Math.max(0,(now-lastDrawNow)/1000)):.016;lastDrawNow=now;
   closeup.t=Math.max(0,closeup.t-dtF);closeup.cool=Math.max(0,closeup.cool-dtF);
   var pad=Math.min(W,H)*.026;
   var scale=Math.min((W-pad*2)/FIELD_L,(H-pad*2)/FIELD_W);
@@ -6295,6 +6383,7 @@ function draw(g){
   var bnKey=g.bannerT>0&&g.banner?g.banner+"|"+(settings.subs?(g.bannerSub||""):""):"";
   if(bnKey!==draw._bnKey){draw._bnKey=bnKey;
     bn.classList.toggle("goal",/進球|GOAL/.test(g.banner||""));
+    bn.classList.toggle("final",/獲勝|比賽結束/.test(g.banner||""));
     if(bnKey){bn.innerHTML="";bn.appendChild(document.createTextNode(g.banner));
       if(settings.subs&&g.bannerSub){var s2=document.createElement("small");s2.textContent=g.bannerSub;bn.appendChild(s2)}
       bn.classList.add("show")}else bn.classList.remove("show")}
@@ -9826,8 +9915,22 @@ function recenterViewport(){try{
   document.addEventListener(ev,function(e){e.preventDefault()},
     {passive:false})});                       // iOS 雙指縮放
 document.addEventListener("touchstart",function(e){
-  if(document.body.classList.contains("ingame")&&e.touches&&e.touches.length>1)
-    e.preventDefault();                        // pinch starts here: block before it zooms
+  if(e.touches&&e.touches.length>1)
+    e.preventDefault();                        // pinch starts here: block before it zooms (every screen)
+},{passive:false});
+/* iPhone Safari ignores user-scalable=no and dblclick fires after the
+   zoom: a rapid second tap in-game is swallowed at touchend, before
+   the page can zoom/shift. Game buttons run on pointerdown, so play
+   input is unaffected; form fields keep normal tap behaviour. */
+var lastTapEnd=0,lastTapX=0,lastTapY=0;
+document.addEventListener("touchend",function(e){
+  if(!document.body.classList.contains("ingame"))return;
+  if(e.target.closest&&e.target.closest("input,textarea,select"))return;
+  var t=e.changedTouches&&e.changedTouches[0];if(!t)return;
+  var now=performance.now();
+  if(now-lastTapEnd<350&&Math.abs(t.clientX-lastTapX)<48&&
+     Math.abs(t.clientY-lastTapY)<48)e.preventDefault();
+  lastTapEnd=now;lastTapX=t.clientX;lastTapY=t.clientY;
 },{passive:false});
 document.addEventListener("touchmove",function(e){
   if(e.touches&&e.touches.length>1){e.preventDefault();return} // 雙指
@@ -10981,11 +11084,19 @@ function syncMiniHud(){
     Math.max(0,Math.ceil(mini.time));
   var best=miniBest[mini.daily?"daily":mini.kind];
   $("mbBest").textContent=best&&best.score?best.score:"—";
-  $("miniHint").textContent=mini.feedback||
+  var hintFb=mini.feedback||
     (mini.kind==="shoot"?"拖曳瞄準 · 綠區放開 · 換邊騙守門":
      mini.kind==="gk"?"壓住拖曳移站位 · 放開撲救":
      mini.pk&&mini.pk.spectate?"觀戰中 · 可切換視角":
      pkMyTurnRole()==="shoot"?"你射門：點格＋指針":"你守門：壓住拖曳移站位 · 放開撲救");
+  /* GK controls have no button to find: the gesture instruction stays
+     on screen permanently, appended after any outcome feedback */
+  var gkCtlTxt=(!mini.over&&(mini.kind==="gk"||
+    (mini.kind==="pk"&&mini.pk&&!mini.pk.spectate&&pkMyTurnRole()==="gk")))
+    ?"操作：壓住拖曳移站位 · 球出手後放開撲救":"";
+  $("miniHint").textContent=gkCtlTxt&&!(hintFb.indexOf("拖曳")>=0&&
+    (hintFb.indexOf("撲救")>=0||hintFb.indexOf("放開")>=0))
+    ?hintFb+"　｜　"+gkCtlTxt:(hintFb||gkCtlTxt);
 }
 function miniLevelUp(){
   var nl=mini.tier+Math.floor(mini.streak/3)+Math.floor(mini.hits/6);
@@ -12552,7 +12663,9 @@ function drawMini(){
     c.beginPath();c.arc(mini.shotFx.x,mini.shotFx.y,
       mini.shotFx.R*(1.05+mfk*.55),Math.PI,0);c.stroke();
     c.shadowBlur=0;
-    pill(c,mini.shotFx.x,mini.shotFx.y-mini.shotFx.R*1.28-mfk*14,
+    pill(c,clamp(mini.shotFx.x,mini.shotFx.R*1.25,
+      Math.max(mini.shotFx.R*1.25,W-mini.shotFx.R*1.25)),
+      Math.max(30,mini.shotFx.y-mini.shotFx.R*1.28-mfk*14),
       mini.shotFx.label||(mini.shotFx.perfect?"完美節奏！":mini.shotFx.sweet?"甜蜜區命中":"放開射門"),
       "rgba(5,13,24,.92)",mini.shotFx.perfect?"#ffe066":"#7dffb0",
       Math.max(14,mini.shotFx.R*.30));
@@ -13250,16 +13363,19 @@ function frame(now){
 }
 function frameInner(now){
   var rawDt=(now-lastT)/1000;lastT=now;
-  var dt=Math.min(.05,rawDt);
+  /* cap at 100ms (not 50): at 15-20fps a 50ms cap ran the match/mini
+     clocks at 75-100% of real time. Fixed 60Hz substeps below keep
+     physics stable; a tab-switch gap still advances at most 0.1s. */
+  var dt=Math.min(.1,Math.max(0,rawDt));
   updateFrameStats(rawDt);
   if(gateBlocking())return;
   if(mode==="mini"||mode==="miniplay"){
     miniAccum+=dt;var mGuard=0;
-    while(miniAccum>=SIM_STEP&&mGuard<3){
+    while(miniAccum>=SIM_STEP&&mGuard<7){
       miniAccum-=SIM_STEP;mGuard++;
       if(typeof miniFrame==="function")miniFrame(SIM_STEP,false);
     }
-    if(mGuard>=3)miniAccum=0;
+    if(mGuard>=7)miniAccum=miniAccum%SIM_STEP;
     window.__miniRenderExtra=miniAccum;
     if(mode==="miniplay"&&typeof drawMini==="function")drawMini();
     return;
@@ -13274,7 +13390,7 @@ function frameInner(now){
       if(G.hitStopT>0){G.hitStopT-=dt;hitStop=1} // 射門出手微頓幀（傳球無）
       accum+=dt*(hitStop?.10:(charging?.92:(G.slowmoT>0?.45:1)))*(coachSlow?.35:1);
       var guard=0;
-      while(accum>=SIM_STEP&&guard<4){
+      while(accum>=SIM_STEP&&guard<7){
         capturePrev(G);
         try{mergeInputs();update(G,SIM_STEP);frameInner._simErr=0}
         catch(err){window.__lastSimError=String(err&&err.message||err);
@@ -13285,7 +13401,7 @@ function frameInner(now){
         accum-=SIM_STEP;guard++;
       }
       stepsLastFrame=guard;
-      if(guard>=4&&accum>=SIM_STEP){droppedSteps++;accum=accum%SIM_STEP}
+      if(guard>=7&&accum>=SIM_STEP){droppedSteps++;accum=accum%SIM_STEP}
       renderAlpha=clamp(accum/SIM_STEP,0,1);
       replayRecT-=dt;
       if(G.introT<=0&&replayRecT<=0){replayRecT=1/20;recordReplay(G)}
