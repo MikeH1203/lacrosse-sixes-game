@@ -373,6 +373,12 @@ body.bigscreen #hint{font-size:clamp(17px,2vw,24px)}
 /* ===== touch gamepad ===== */
 #pad{position:absolute;inset:0;z-index:6;pointer-events:none;display:none}
 #pad.on{display:block}
+/* floating stick zone: whole stick-side half (below the score bar)
+   is pressable — press anywhere, that point becomes the centre */
+#stickzone{position:absolute;left:0;top:54px;bottom:0;width:54%;
+  pointer-events:auto;touch-action:none}
+body[data-padside="swap"] #stickzone{left:auto;right:0}
+#stickbase.float{opacity:.92}
 body.ingame .pbtn,body.ingame #stickbase,body.ingame #btnSprint,body.ingame .hudbtn,body.ingame .pill{backdrop-filter:none}
 #stickbase{position:absolute;left:max(20px,env(safe-area-inset-left));
   bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
@@ -7200,7 +7206,9 @@ function draw(g){
         ctx.lineTo(bx-svx*eff*1.35+sox,by-svy*eff*1.35+soy);ctx.stroke()}
     }
   }
-  var br=eff*.070*(1+flightH*.22)*(b.state==="shot"?1.14:holder?1.42:1.12);
+  /* held ball nestles INSIDE the pocket (diameter < head width);
+     the old 1.42x made it exactly head-width = white lollipop */
+  var br=eff*.070*(1+flightH*.22)*(b.state==="shot"?1.14:holder?1.04:1.12);
   if(b.state==="loose"&&!g.drawPending){
     for(var ri=0;ri<2;ri++){
       var rp=((tNow*1.4+ri*.5)%1);
@@ -8225,11 +8233,13 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   }
   var legNear=kneeFor(hipNear,footNear),legFar=kneeFor(hipFar,footFar);
   /* ---- stick pose (relative to shoulder frame) ---- */
-  var shaftLen=gk?.86:(womenField?.68:.74);
-  /* head reads at match distance: narrow long triangle, clearly
-     wider than the shaft (the old .30/.105 head was a glowing
-     capsule barely wider than the shaft = baton/fork) */
-  var headLen=gk?.56:.50,headHalfW=p._miniDetail?(gk?.170:.098):(gk?.148:.088);
+  var shaftLen=gk?.94:(womenField?.72:.78);
+  /* Real proportions (MIKE: 白色棒棒糖): total stick ~1.14 field /
+     1.36 GK, head .36 long x .18 wide — a narrow triangle clearly
+     wider than the shaft but never a paddle. The old .50 head with
+     a ball as wide as the head + white frame + bright mesh merged
+     into one solid white oval; length now lives in the shaft. */
+  var headLen=gk?.42:.36,headHalfW=p._miniDetail?(gk?.160:.095):(gk?.140:.090);
   var cradle=Math.sin(ph)*(.05+.07*runW)*(holding?1:0);
   var th,sv; /* throat offset from sho, shaft direction (unit, y up) */
   function pose(tx,ty,dx,dy){th={x:sho.x+tx,y:sho.y+ty};
@@ -8329,8 +8339,8 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   var tip={x:th.x+sv.x*headLen,y:th.y+sv.y*headLen};
   var _ppx=-sv.y,_ppy=sv.x;
   if(_ppx*(th.x-sho.x)+_ppy*(th.y-sho.y)<0){_ppx=-_ppx;_ppy=-_ppy}
-  p._pocket=P(th.x+sv.x*headLen*.46+_ppx*.016,
-              th.y+sv.y*headLen*.46+_ppy*.016);
+  p._pocket=P(th.x+sv.x*headLen*.44+_ppx*.014,
+              th.y+sv.y*headLen*.44+_ppy*.014);
   /* ---- draw ---- */
   ctx.save();
   if((p.subIn||0)>0)ctx.globalAlpha=clamp(1-p.subIn/1.2,.3,1);
@@ -8439,18 +8449,21 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   }
   function drawGlove(grip){
     var Gp=P(grip.x,grip.y);
-    var gl=u*(gk?.175:(womenField?.120:.140)),gw=u*(gk?.115:(womenField?.078:.092));
+    var gl=u*(gk?.152:(womenField?.108:.118)),gw=u*(gk?.100:(womenField?.070:.078));
     ctx.save();ctx.translate(Gp.x,Gp.y);
     ctx.rotate(Math.atan2(-sv.y,sv.x));
-    ctx.fillStyle=womenField?"#e8ecf0":kitDeep;
+    /* glove reads as a hand on the shaft: white padded glove,
+       team-colour cuff (kit-coloured gloves merged with jersey
+       and shaft into dark blobs at match scale) */
+    ctx.fillStyle=kit;
     roundRect(-gl*.64,-gw*.54,gl*.32,gw*1.08,gw*.3);ctx.fill();
     var gg=ctx.createLinearGradient(-gl/2,-gw/2,gl/2,gw/2);
-    if(womenField){gg.addColorStop(0,"#f2f5f8");gg.addColorStop(1,"#b9c4d0")}
-    else{gg.addColorStop(0,kitLite);gg.addColorStop(.55,kit);gg.addColorStop(1,kitDeep)}
+    gg.addColorStop(0,"#ffffff");gg.addColorStop(.6,"#e6edf5");
+    gg.addColorStop(1,"#b7c6d8");
     ctx.fillStyle=gg;
     roundRect(-gl/2,-gw/2,gl,gw,gw*.44);ctx.fill();
-    ctx.strokeStyle="rgba(8,14,28,.55)";ctx.lineWidth=1.1;ctx.stroke();
-    ctx.strokeStyle=womenField?"rgba(30,45,65,.5)":"rgba(255,255,255,.5)";
+    ctx.strokeStyle="rgba(8,14,28,.65)";ctx.lineWidth=1.1;ctx.stroke();
+    ctx.strokeStyle="rgba(30,45,65,.55)";
     ctx.lineWidth=Math.max(1,u*.015);ctx.lineCap="round";
     [-.26,-.02,.22].forEach(function(f2){
       ctx.beginPath();ctx.moveTo(f2*gl,-gw*.44);
@@ -8471,15 +8484,25 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   function drawStick(){
     var B=P(gr.butt.x,gr.butt.y),T=P(th.x,th.y),Tp=P(tip.x,tip.y);
     ctx.lineCap="round";
-    ctx.strokeStyle="rgba(8,14,28,.70)";
-    ctx.lineWidth=Math.max(2,u*(p._miniDetail?.031:.023));
+    /* shaft: dark steel, thick enough to read on turf at match
+       distance (the old 1.2px pale line vanished = floating head).
+       Drawn butt->throat in one run; gloves land on it after, so
+       the shaft visibly enters/exits both fists. */
+    ctx.strokeStyle="rgba(6,10,20,.85)";
+    ctx.lineWidth=Math.max(2.4,u*(p._miniDetail?.036:.030));
     ctx.beginPath();ctx.moveTo(B.x,B.y);ctx.lineTo(T.x,T.y);ctx.stroke();
     var sg=ctx.createLinearGradient(B.x,B.y,T.x,T.y);
-    sg.addColorStop(0,"#54657a");sg.addColorStop(.5,"#e6eef7");sg.addColorStop(1,"#8fa5bd");
-    ctx.strokeStyle=sg;ctx.lineWidth=Math.max(1.2,u*(p._miniDetail?.019:.0135));
+    sg.addColorStop(0,"#26313f");sg.addColorStop(.45,"#6d8299");
+    sg.addColorStop(.62,"#9db2c7");sg.addColorStop(1,"#3a4a5c");
+    ctx.strokeStyle=sg;ctx.lineWidth=Math.max(1.6,u*(p._miniDetail?.024:.019));
     ctx.beginPath();ctx.moveTo(B.x,B.y);ctx.lineTo(T.x,T.y);ctx.stroke();
-    /* butt cap */
-    ctx.fillStyle=kitDeep;ctx.beginPath();ctx.arc(B.x,B.y,Math.max(1.4,u*.015),0,7);ctx.fill();
+    /* tape wrap above the top hand + butt cap in team colour */
+    var tw1=P(gr.top.x+sv.x*.10,gr.top.y+sv.y*.10),
+        tw2=P(gr.top.x+sv.x*.16,gr.top.y+sv.y*.16);
+    ctx.strokeStyle=kit;ctx.lineWidth=Math.max(1.6,u*.020);
+    ctx.beginPath();ctx.moveTo(tw1.x,tw1.y);ctx.lineTo(tw2.x,tw2.y);ctx.stroke();
+    ctx.fillStyle=kitDeep;ctx.beginPath();ctx.arc(B.x,B.y,Math.max(1.6,u*.014),0,7);ctx.fill();
+    ctx.strokeStyle="rgba(6,10,20,.8)";ctx.lineWidth=1;ctx.stroke();
     /* HEAD — narrow lacrosse triangle, straight edges (root fix):
        throat is a point on the shaft axis, sides run straight out
        to the widest third near the scoop, then a short taper to a
@@ -8500,7 +8523,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
       ctx.closePath();
     }
     headPath();
-    ctx.fillStyle=p._miniDetail?"rgba(13,26,46,.66)":"rgba(10,22,40,.58)";
+    ctx.fillStyle=p._miniDetail?"rgba(13,26,46,.66)":"rgba(8,18,34,.80)";
     ctx.fill();
     ctx.save();ctx.clip();
     /* pocket shading low-centre where the ball rests */
@@ -8525,18 +8548,22 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
         ctx.moveTo(d3.x,d3.y);ctx.lineTo(d4.x,d4.y);ctx.stroke();
       }
     }
-    ctx.strokeStyle="rgba(240,247,255,.62)";
+    /* lengthwise runners: 5 at mini scale, only 3 dimmer ones at
+       match scale — five bright lines in a .18m head merged into
+       solid white (the lollipop). Pocket must stay dark netting. */
+    ctx.strokeStyle=p._miniDetail?"rgba(240,247,255,.62)":"rgba(226,238,250,.58)";
     ctx.lineWidth=Math.max(.8,u*.009);ctx.lineCap="round";
-    [-.72,-.36,0,.36,.72].forEach(function(f2){
+    (p._miniDetail?[-.72,-.36,0,.36,.72]:[-.55,0,.55]).forEach(function(f2){
       var a1=hp(headLen*.04,headHalfW*f2*.18),
           a2=hp(headLen*.97,headHalfW*f2*.62);
       ctx.beginPath();ctx.moveTo(a1.x,a1.y);ctx.lineTo(a2.x,a2.y);ctx.stroke()});
-    /* two faint diagonal crosses, never a horizontal bar */
-    ctx.strokeStyle="rgba(240,247,255,.26)";
-    [[.14,-.5,.86,.72],[.14,.5,.86,-.72],[.34,-.8,.97,.3],[.34,.8,.97,-.3]]
-    .forEach(function(q){
-      var a1=hp(headLen*q[0],headHalfW*q[1]),a2=hp(headLen*q[2],headHalfW*q[3]);
-      ctx.beginPath();ctx.moveTo(a1.x,a1.y);ctx.lineTo(a2.x,a2.y);ctx.stroke()});
+    if(p._miniDetail){ /* faint diagonal crosses, mini scale only */
+      ctx.strokeStyle="rgba(240,247,255,.26)";
+      [[.14,-.5,.86,.72],[.14,.5,.86,-.72],[.34,-.8,.97,.3],[.34,.8,.97,-.3]]
+      .forEach(function(q){
+        var a1=hp(headLen*q[0],headHalfW*q[1]),a2=hp(headLen*q[2],headHalfW*q[3]);
+        ctx.beginPath();ctx.moveTo(a1.x,a1.y);ctx.lineTo(a2.x,a2.y);ctx.stroke()});
+    }
     /* shooting strings run LENGTHWISE in kit colour */
     ctx.strokeStyle=p._miniDetail?"rgba(245,249,255,.60)":kit;
     ctx.lineWidth=Math.max(.8,u*.008);
@@ -8544,14 +8571,18 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
       var a1=hp(headLen*.30,headHalfW*f2),a2=hp(headLen*.94,headHalfW*f2*.8);
       ctx.beginPath();ctx.moveTo(a1.x,a1.y);ctx.lineTo(a2.x,a2.y);ctx.stroke()});
     ctx.restore();
-    /* frame: dark edge + white sidewall, thinner than the head so
-       the triangle silhouette — not a white bar — is what reads */
+    /* frame: dark edge + TEAM-COLOUR sidewall at every scale (the
+       white sidewall was half the lollipop). Triangle silhouette
+       in kit colour reads as equipment, not a spoon. */
     headPath();
-    ctx.strokeStyle="rgba(8,14,28,.80)";
-    ctx.lineWidth=Math.max(1.9,u*(gk?.030:.026));ctx.lineJoin="round";ctx.stroke();
+    ctx.strokeStyle="rgba(6,10,20,.88)";
+    ctx.lineWidth=Math.max(2.2,u*(gk?.036:.032));ctx.lineJoin="round";ctx.stroke();
     headPath();
-    ctx.strokeStyle=p._miniDetail?kit:"#f7fafd";
-    ctx.lineWidth=Math.max(1.4,u*(gk?.024:.020));ctx.stroke();
+    ctx.strokeStyle=kit;
+    ctx.lineWidth=Math.max(1.6,u*(gk?.027:.023));ctx.stroke();
+    headPath(); /* thin light lip on the scoop edge only */
+    ctx.strokeStyle="rgba(255,255,255,.55)";
+    ctx.lineWidth=Math.max(.8,u*.008);ctx.stroke();
     if(p._miniDetail){ /* glossy inner lip, like the foreground head */
       ctx.save();ctx.translate(0,0);
       headPath();
@@ -8561,7 +8592,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     /* throat collar: head and shaft meet on the one axis */
     var tc=hp(headLen*.03,0);
     ctx.fillStyle="#141a24";
-    ctx.beginPath();ctx.arc(tc.x,tc.y,Math.max(1.6,u*.020),0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(tc.x,tc.y,Math.max(1.4,u*.015),0,7);ctx.fill();
   }
   /* far side first, then torso, then near side: body stays layered whole */
   drawLeg(hipFar,legFar,footFar,true);
@@ -8685,7 +8716,10 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   /* ---- head on its neck ---- */
   var neckA={x:sho.x,y:sho.y+.03},neckB={x:headC.x-dir*.02,y:headC.y-.085};
   seg(neckA,neckB,.085,.080,skin);
-  var H=P(headC.x,headC.y),hr=u*.118;
+  /* match-scale head is bigger than life (chibi readability): at
+     hr=.118u every helmet feature was 2-4px and merged into a
+     black egg; .140u gives brim/cage/strap room to read */
+  var H=P(headC.x,headC.y),hr=u*(p._miniDetail?.118:.140);
   if(womenField&&(p.hairStyle||0)!==3){ /* ponytail behind helmet-less head */
     ctx.strokeStyle=hair;ctx.lineCap="round";ctx.lineWidth=u*.075;
     ctx.beginPath();ctx.moveTo(H.x-dir*hr*.72,H.y-hr*.55);
@@ -8714,14 +8748,22 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
        the cage, panel seams, vent slots, angular ear cover with hole
        and rivets, bowed facemask grid, chin cup on a two-point strap.
        Face opening stays open so the eye reads behind the bars. */
-    var hg=ctx.createLinearGradient(H.x-hr,H.y-hr*1.2,H.x+hr,H.y+hr);
-    hg.addColorStop(0,shade(kit,1.42));hg.addColorStop(.5,shade(kit,1.18));hg.addColorStop(1,shade(kit,.92));
-    function HP(fx,fy){return{x:H.x+dir*hr*fx,y:H.y+hr*fy}}
+    /* shell: solid gloss white like the mini-GK helmet that PASSed
+       (white shell, team-colour ridge/ear/trim), never a dark egg.
+       Solid fill, not a gradient: at match scale the gradient
+       collapsed to its dark end and read as a black circle. */
+    var hg="#eef3f9";
+    /* running at the camera collapses dir, which squeezed the
+       profile shell into a narrow cap over a dark cage-blob face
+       (the black egg). Frontal runners get the symmetric frontal
+       helmet (mini-GK grade); profile keeps a width floor. */
+    var hDir=(dir>=0?1:-1)*Math.max(Math.abs(dir),.62);
+    function HP(fx,fy){return{x:H.x+hDir*hr*fx,y:H.y+hr*fy}}
     function hPath(pts){ctx.beginPath();
       pts.forEach(function(q,i){var v=HP(q[0],q[1]);
         if(i===0)ctx.moveTo(v.x,v.y);else ctx.lineTo(v.x,v.y)});
       ctx.closePath()}
-    if(p._miniDetail&&p._miniGk){
+    if((p._miniDetail&&p._miniGk)||front>.58){
       /* square to the shooter: symmetric faceted shell + peak band +
          ear covers, then the frontal cage below */
       ctx.fillStyle=hg;
@@ -8738,8 +8780,8 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
       ctx.quadraticCurveTo(H.x,H.y-hr*.30,H.x-hr*.66,H.y+hr*.44);
       ctx.closePath();ctx.fill();
       ctx.strokeStyle="rgba(8,14,28,.6)";ctx.lineWidth=1.2;ctx.stroke();
-      /* centre ridge stripe */
-      ctx.fillStyle="rgba(255,255,255,.92)";
+      /* centre ridge stripe, team colour on the white shell */
+      ctx.fillStyle=kit;
       ctx.beginPath();
       ctx.moveTo(H.x-hr*.15,H.y-hr*1.19);ctx.lineTo(H.x+hr*.15,H.y-hr*1.19);
       ctx.lineTo(H.x+hr*.20,H.y-hr*.52);ctx.lineTo(H.x-hr*.20,H.y-hr*.52);
@@ -8798,16 +8840,17 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
       ctx.lineWidth=Math.max(1.2,u*.016);ctx.lineCap="round";
       ctx.beginPath();ctx.moveTo(H.x-hr*.62,H.y-hr*.98);
       ctx.lineTo(H.x-hr*.30,H.y-hr*1.13);ctx.stroke();
-      /* frontal cage + chin cup + throat guard */
-      ctx.strokeStyle="rgba(24,16,12,.28)";
+      /* frontal cage + chin cup + throat guard: face stays lit
+         behind the bars (heavy dark cage = black blob at match
+         scale), bars are light metal with a thin dark edge */
       ctx.beginPath();ctx.ellipse(H.x,H.y+hr*.16,hr*.70,hr*.76,0,0,7);
-      ctx.fillStyle="rgba(24,16,12,.28)";ctx.fill();
+      ctx.fillStyle="rgba(24,16,12,.10)";ctx.fill();
       function cageBar(draw){
-        ctx.strokeStyle="rgba(10,18,30,.75)";
-        ctx.lineWidth=Math.max(2.2,u*.030);ctx.lineCap="round";
+        ctx.strokeStyle="rgba(10,18,30,.55)";
+        ctx.lineWidth=Math.max(1.6,u*.022);ctx.lineCap="round";
         ctx.beginPath();draw();ctx.stroke();
-        ctx.strokeStyle="rgba(232,238,244,.95)";
-        ctx.lineWidth=Math.max(1.4,u*.018);
+        ctx.strokeStyle="rgba(240,246,252,.98)";
+        ctx.lineWidth=Math.max(1.1,u*.014);
         ctx.beginPath();draw();ctx.stroke();
       }
       [-.44,-.15,.15,.44].forEach(function(f2){
@@ -8850,6 +8893,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
       ctx.strokeStyle="rgba(20,40,70,.35)";ctx.lineWidth=1;
       ctx.beginPath();ctx.moveTo(H.x-hr*.34,H.y+hr*.94);
       ctx.quadraticCurveTo(H.x,H.y+hr*1.06,H.x+hr*.34,H.y+hr*.94);ctx.stroke();
+      if(gk){ /* throat guard: keepers only, not every frontal runner */
       ctx.fillStyle="rgba(244,248,252,.98)";
       ctx.beginPath();
       ctx.moveTo(H.x-hr*.58,H.y+hr*1.0);ctx.lineTo(H.x+hr*.58,H.y+hr*1.0);
@@ -8859,6 +8903,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
       ctx.strokeStyle="rgba(20,40,70,.35)";
       ctx.beginPath();ctx.moveTo(H.x,H.y+hr*1.06);
       ctx.lineTo(H.x,H.y+hr*1.94);ctx.stroke();
+      }
     }else{
     /* --- profile shell: faceted outline --- */
     ctx.fillStyle=hg;
@@ -8872,8 +8917,8 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     hPath([[.60,.40],[.22,.72],[-.58,.68],[-1.06,.40],[-.92,.06],
            [-.30,.16],[.34,.10]]);
     ctx.fill();
-    /* centre ridge stripe over the crown */
-    ctx.fillStyle="rgba(255,255,255,.88)";
+    /* centre ridge stripe over the crown, team colour on white */
+    ctx.fillStyle=kit;
     hPath([[-.72,-.94],[-.28,-1.18],[.36,-1.13],[.72,-.70],
            [.56,-.62],[.20,-.98],[-.30,-1.02],[-.54,-.78]]);
     ctx.fill();
@@ -8905,20 +8950,20 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     ctx.beginPath();ctx.moveTo(hl1.x,hl1.y);ctx.lineTo(hl2.x,hl2.y);ctx.stroke();
     /* peak: long hard brim jutting far past shell and cage, thick
        wedge with a lit top edge and a deep shadow beneath it */
-    ctx.fillStyle="#eef3f8";
-    hPath([[.52,-.70],[1.56,-.44],[1.62,-.24],[.84,-.06],[.56,-.30]]);
+    ctx.fillStyle="#ffffff";
+    hPath([[.48,-.74],[1.82,-.46],[1.90,-.20],[.84,-.02],[.54,-.32]]);
     ctx.fill();
-    ctx.strokeStyle="rgba(8,14,28,.78)";
-    ctx.lineWidth=Math.max(1.8,u*.030);ctx.stroke();
-    ctx.fillStyle="rgba(6,12,24,.40)";
-    hPath([[.84,-.06],[1.62,-.24],[1.40,-.01],[.76,.07]]);
+    ctx.strokeStyle="rgba(8,14,28,.85)";
+    ctx.lineWidth=Math.max(2.2,u*.036);ctx.stroke();
+    ctx.fillStyle="rgba(6,12,24,.45)";
+    hPath([[.84,-.02],[1.90,-.20],[1.62,.04],[.74,.10]]);
     ctx.fill();
     ctx.strokeStyle=kit;ctx.lineCap="round";
-    ctx.lineWidth=Math.max(2.2,u*.036);
-    var pk1=HP(.66,-.64),pk2=HP(1.48,-.42);
+    ctx.lineWidth=Math.max(2.6,u*.042);
+    var pk1=HP(.62,-.68),pk2=HP(1.74,-.42);
     ctx.beginPath();ctx.moveTo(pk1.x,pk1.y);ctx.lineTo(pk2.x,pk2.y);ctx.stroke();
-    /* angular ear cover: plate, hole, rivets */
-    ctx.fillStyle=shade(kit,1.02);
+    /* angular ear cover: team-colour plate facets off white shell */
+    ctx.fillStyle=kit;
     hPath([[.06,-.06],[.34,.04],[.30,.52],[-.02,.66],[-.34,.50],[-.36,.02]]);
     ctx.fill();
     ctx.strokeStyle="rgba(8,14,28,.55)";ctx.lineWidth=1;ctx.stroke();
@@ -8942,11 +8987,11 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     ctx.beginPath();ctx.moveTo(br1.x,br1.y);ctx.lineTo(br2.x,br2.y);ctx.stroke();
     /* facemask cage: bowed grid hung from the peak */
     function pBar(draw){
-      ctx.strokeStyle="rgba(10,18,30,.70)";
-      ctx.lineWidth=Math.max(1.3,u*.020);ctx.lineCap="round";
+      ctx.strokeStyle="rgba(10,18,30,.85)";
+      ctx.lineWidth=Math.max(2.0,u*.028);ctx.lineCap="round";
       ctx.beginPath();draw();ctx.stroke();
-      ctx.strokeStyle="#e8eef4";
-      ctx.lineWidth=Math.max(.8,u*.012);
+      ctx.strokeStyle="#f4f8fc";
+      ctx.lineWidth=Math.max(1.2,u*.017);
       ctx.beginPath();draw();ctx.stroke();
     }
     [.72,.94,1.14].forEach(function(fx){
@@ -8982,7 +9027,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     });
     /* chin cup over the strap ends */
     ctx.fillStyle="#ffffff";
-    ctx.beginPath();ctx.ellipse(chin.x,chin.y,hr*.58,hr*.32,0,0,7);ctx.fill();
+    ctx.beginPath();ctx.ellipse(chin.x,chin.y,hr*.68,hr*.38,0,0,7);ctx.fill();
     ctx.strokeStyle="rgba(8,14,28,.80)";
     ctx.lineWidth=Math.max(2.0,u*.034);ctx.stroke();
     ctx.strokeStyle="rgba(20,40,70,.35)";ctx.lineWidth=1;
@@ -9355,7 +9400,7 @@ var tiltOn=false,tiltVec={x:0,y:0},tiltBase=null;
    only a real pointerup (or grace expiry with no resume) zeroes it.
    Buttons track pointerIds individually, so one finger lifting can
    never clear another finger's button. */
-var padStick={id:null,suspendUntil:0,base:null,nub:null};
+var padStick={id:null,suspendUntil:0,base:null,nub:null,cx:0,cy:0,tx:0,ty:0,_smT:0,lastMove:0};
 var padBtnIds={pass:{},shoot:{},check:{},sw:{},sprint:{},dodge:{}};
 var padBtnEls={},padBtnSuspend={};
 function padPointerActive(){
@@ -9379,8 +9424,7 @@ function padExpireSuspended(){
   var now=performance.now();
   if(padStick.id!==null&&padStick.suspendUntil&&now>padStick.suspendUntil){
     padStick.id=null;padStick.suspendUntil=0;padState.x=padState.y=0;
-    if(padStick.nub&&padStick.nub.isConnected)
-      padStick.nub.style.transform="translate(-50%,-50%)";
+    if(padStick.home)padStick.home();
     if(typeof sendInputNow==="function")sendInputNow(true);
     if(typeof flushPendingPadMove==="function")flushPendingPadMove();
   }
@@ -9395,6 +9439,7 @@ function buildPad(container){
   currentPadEl=container;
   var ic=function(paths){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>'};
   container.innerHTML=
+   '<div id="stickzone"></div>'+
    '<div id="stickbase"><div id="sticknub"></div></div>'+
    '<div id="padbtns"><canvas id="shotGaugeCv" width="336" height="248" aria-hidden="true"></canvas>' +
    '<button class="pbtn" id="btnShoot">'+ic('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>')+'<span>射門</span></button>'+
@@ -9404,27 +9449,82 @@ function buildPad(container){
    '<button id="btnSprint">衝刺</button><button id="btnDodge">閃切過人</button><div id="padwho"></div>';
   var base=container.querySelector("#stickbase"),nub=container.querySelector("#sticknub");
   padStick.base=base;padStick.nub=nub;
+  /* FLOATING stick (MIKE: 方向鍵容錯大一點、常常斷掉): press
+     anywhere on the stick-side half and that point becomes the
+     centre; drag radius 62px (was ~42), deadzone .055 (was .12),
+     pointer capture + window tracking so sliding far outside the
+     ring never drops the input. Vector is a smoothed target —
+     readPad damps toward it, so direction never jumps. */
+  var zone=container.querySelector("#stickzone");
+  var STICK_MAX=62;
   function setStick(e){
     if(!base.isConnected)return;
-    var r=base.getBoundingClientRect();
-    if(r.width<10||r.height<10)return; /* mid-reparent: keep last vector */
-    var cx=r.left+r.width/2,cy=r.top+r.height/2;
-    var dx=e.clientX-cx,dy=e.clientY-cy;
+    if(!isFinite(e.clientX+e.clientY))return; /* never zero on a bad sample */
+    var dx=e.clientX-padStick.cx,dy=e.clientY-padStick.cy;
     if(document.body.classList.contains("forceLand")){
       var t=dx;if(document.body.classList.contains("flip")){dx=-dy;dy=t}else{dx=dy;dy=-t}}
-    var max=Math.max(12,Math.min(r.width,r.height)/2-8),m=len(dx,dy);
-    if(!isFinite(dx+dy))return; /* never zero a held stick on a bad sample */
-    if(m>max&&m>0){dx*=max/m;dy*=max/m}
-    nub.style.transform="translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px))";
-    var rx=dx/max,ry=dy/max,rm=len(rx,ry);
-    if(rm<.12){padState.x=0;padState.y=0}
-    else{var scaled=Math.min(1,(rm-.12)/.88)/rm;padState.x=rx*scaled;padState.y=ry*scaled}
+    var m=len(dx,dy),vx=dx,vy=dy;
+    if(m>STICK_MAX&&m>0){vx*=STICK_MAX/m;vy*=STICK_MAX/m}
+    nub.style.transform="translate(calc(-50% + "+vx+"px),calc(-50% + "+vy+"px))";
+    var rx=dx/STICK_MAX,ry=dy/STICK_MAX,rm=len(rx,ry);
+    if(rm<.055){padStick.tx=0;padStick.ty=0}
+    else{var scaled=Math.min(1,(rm-.055)/.945)/rm;
+      padStick.tx=rx*scaled;padStick.ty=ry*scaled}
   }
   padStick.set=setStick;
-  base.addEventListener("pointerdown",function(e){
-    padStick.id=e.pointerId;padStick.suspendUntil=0;
-    try{base.setPointerCapture(e.pointerId)}catch(err){}
-    setStick(e);e.preventDefault()});
+  padStick.home=function(){
+    padStick.tx=0;padStick.ty=0;
+    if(base.isConnected){
+      base.classList.remove("float");
+      base.style.left="";base.style.top="";base.style.bottom="";
+      base.style.width="";base.style.height="";base.style.transform="";
+    }
+    if(nub.isConnected)nub.style.transform="translate(-50%,-50%)";
+  };
+  function stickDown(e){
+    var nowD=performance.now();
+    if(padStick.id!==null&&e.pointerId!==padStick.id){
+      /* A held stick is NEVER refused a new finger: after an iOS
+         pointercancel (possession change / overlay / toolbar) the
+         same thumb often returns with a NEW pointerId while the old
+         id is still suspended — refusing it was the 攻守切換斷掉
+         bug. Adopt the new id, keep the old centre when the press
+         lands near the held thumb so the vector continues smoothly;
+         only a genuinely fresh press far away re-centres. */
+      var heldX=padStick.cx+padStick.tx*STICK_MAX,
+          heldY=padStick.cy+padStick.ty*STICK_MAX;
+      var near=len(e.clientX-heldX,e.clientY-heldY)<150;
+      /* only a cancelled (suspended) thumb may be adopted over —
+         a stationary held thumb is still a held thumb */
+      var stale=padStick.suspendUntil>nowD;
+      if(!stale)return; /* live thumb owns it; second finger ignored */
+      padStick.id=e.pointerId;padStick.suspendUntil=0;
+      padStick.lastMove=nowD;
+      try{(zone||base).setPointerCapture(e.pointerId)}catch(err){}
+      if(near){setStick(e);e.preventDefault();return}
+      /* far press: fall through and re-centre under the new thumb */
+    }else{
+      padStick.id=e.pointerId;padStick.suspendUntil=0;
+      padStick.lastMove=nowD;
+    }
+    padStick.cx=clamp(e.clientX,66,window.innerWidth-66);
+    padStick.cy=clamp(e.clientY,66,window.innerHeight-66);
+    padState.x=0;padState.y=0;padStick.tx=0;padStick.ty=0;
+    try{(zone||base).setPointerCapture(e.pointerId)}catch(err){}
+    if(!document.body.classList.contains("forceLand")){
+      /* move the ring under the thumb, grown to the drag radius */
+      var pr=container.getBoundingClientRect();
+      base.classList.add("float");
+      base.style.width="140px";base.style.height="140px";
+      base.style.left=(padStick.cx-pr.left)+"px";
+      base.style.top=(padStick.cy-pr.top)+"px";
+      base.style.bottom="auto";
+      base.style.transform="translate(-50%,-50%)";
+    }
+    setStick(e);e.preventDefault();
+  }
+  if(zone)zone.addEventListener("pointerdown",stickDown);
+  base.addEventListener("pointerdown",stickDown);
   [["#btnShoot","shoot"],["#btnPass","pass"],["#btnCheck","check"],
    ["#btnSwitch","sw"],["#btnSprint","sprint"],["#btnDodge","dodge"]].forEach(function(pair){
     var el=container.querySelector(pair[0]),key=pair[1];
@@ -9445,8 +9545,24 @@ function buildPad(container){
     window.addEventListener("pointermove",function(e){
       if(padStick.id!==null&&e.pointerId===padStick.id){
         padStick.suspendUntil=0; /* resumed after a spurious cancel */
+        padStick.lastMove=performance.now();
         if(padStick.set)padStick.set(e);
         if(typeof sendInputNow==="function")sendInputNow();
+      }else if(padStick.id!==null&&padStick.suspendUntil>performance.now()&&
+               e.buttons>0&&e.target&&e.target.closest&&
+               !e.target.closest(".pbtn,#btnSprint,#btnDodge,button")){
+        /* iOS returned the same thumb under a new pointerId with no
+           fresh pointerdown on the zone: adopt it mid-drag so the
+           held direction never drops across a state change */
+        var swap=document.body.dataset.padside==="swap";
+        var onStickHalf=swap?e.clientX>window.innerWidth*.46
+                            :e.clientX<window.innerWidth*.54;
+        if(onStickHalf){
+          padStick.id=e.pointerId;padStick.suspendUntil=0;
+          padStick.lastMove=performance.now();
+          if(padStick.set)padStick.set(e);
+          if(typeof sendInputNow==="function")sendInputNow();
+        }
       }
     },{passive:true});
     window.addEventListener("pointerup",function(e){
@@ -9454,8 +9570,7 @@ function buildPad(container){
       if(padStick.id!==null&&e.pointerId===padStick.id){
         padStick.id=null;padStick.suspendUntil=0;
         padState.x=padState.y=0;changed=true;
-        if(padStick.nub&&padStick.nub.isConnected)
-          padStick.nub.style.transform="translate(-50%,-50%)";
+        if(padStick.home)padStick.home();
       }
       for(var k in padBtnIds){
         if(padBtnIds[k][e.pointerId]){
@@ -9472,20 +9587,49 @@ function buildPad(container){
          is usually still holding, and re-pressing mid-transition is
          exactly the reported bug. Grace expiry in readPad cleans up
          a genuinely abandoned pointer. */
+      /* grace spans goal freeze + quarter break + penalty restart:
+         expiring mid-hold was a斷掉 path, so it is long; a truly
+         abandoned pointer is adopted-over by the next press */
       if(padStick.id!==null&&e.pointerId===padStick.id)
-        padStick.suspendUntil=performance.now()+1600;
+        padStick.suspendUntil=performance.now()+12000;
       for(var k in padBtnIds){
         if(padBtnIds[k][e.pointerId]){
           delete padBtnIds[k][e.pointerId];
-          padBtnSuspend[k]=performance.now()+1200;padSyncBtn(k);
+          padBtnSuspend[k]=performance.now()+6000;padSyncBtn(k);
         }
       }
     },{passive:true});
   }
   return container.querySelector("#padwho");
 }
+window.__padQC=function(){return{id:padStick.id,
+  suspended:padStick.suspendUntil>performance.now(),
+  tx:+padStick.tx.toFixed(3),ty:+padStick.ty.toFixed(3),
+  x:+padState.x.toFixed(3),y:+padState.y.toFixed(3),
+  cx:Math.round(padStick.cx),cy:Math.round(padStick.cy),
+  btns:Object.keys(padBtnIds).filter(function(k){
+    return Object.keys(padBtnIds[k]).length>0})}};
 function readPad(){
   padExpireSuspended();
+  /* smooth toward the floating-stick target: fast enough to feel
+     direct (rate 24/s), never a one-frame direction jump */
+  if(padStick.id!==null){
+    var nowS=performance.now();
+    /* cancelled and never resumed: hold the vector through any
+       freeze/transition (4s), then ease out instead of running
+       away for the full adoption grace */
+    if(padStick.suspendUntil>nowS&&nowS>padStick.suspendUntil-8000){
+      padStick.tx*=0.92;padStick.ty*=0.92;
+      if(Math.abs(padStick.tx)<.02)padStick.tx=0;
+      if(Math.abs(padStick.ty)<.02)padStick.ty=0;
+    }
+    var dtS=padStick._smT?clamp((nowS-padStick._smT)/1000,0,.05):.016;
+    padStick._smT=nowS;
+    padState.x=damp(padState.x,padStick.tx,24,dtS);
+    padState.y=damp(padState.y,padStick.ty,24,dtS);
+    if(Math.abs(padState.x-padStick.tx)<.004)padState.x=padStick.tx;
+    if(Math.abs(padState.y-padStick.ty)<.004)padState.y=padStick.ty;
+  }else padStick._smT=0;
   var x=fin(padState.x),y=fin(padState.y);
   if(tiltOn&&len(x,y)<.1){x=fin(tiltVec.x);y=fin(tiltVec.y)}
   x=clamp(x,-1,1);y=clamp(y,-1,1);
@@ -11841,8 +11985,7 @@ function setPad(on,label,force){
      hide it. Only an explicit player toggle (force) or leaving the
      match (started=false) turns it off. */
   if(!on&&!force&&started&&padVisible&&mySlot>=0&&
-     (mode==="phone1"||mode==="phone2"||mode==="guest-field"||mode==="guest-pad")&&
-     typeof isTouchPhone==="function"&&isTouchPhone()){
+     (mode==="phone1"||mode==="phone2"||mode==="guest-field"||mode==="guest-pad")){
     if(padWhoEl&&label)padWhoEl.textContent=label;
     return;
   }
