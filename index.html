@@ -8700,23 +8700,28 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     ctx.beginPath();ctx.moveTo(tw1.x,tw1.y);ctx.lineTo(tw2.x,tw2.y);ctx.stroke();
     ctx.fillStyle="#22303f";ctx.beginPath();
     ctx.arc(B.x,B.y,Math.max(1.2*Math.min(1,u/26),u*.012),0,7);ctx.fill();
-    /* HEAD — narrow lacrosse triangle, straight edges (root fix):
-       throat is a point on the shaft axis, sides run straight out
-       to the widest third near the scoop, then a short taper to a
-       flat scoop. No quadratic rounding (that made the paddle/T),
-       no horizontal strings (that made the crossbar), mesh runs
-       lengthwise like real pocket stringing. Reads as a lacrosse
-       head at any size/angle; GK head wider but same triangle. */
+    /* HEAD — real lacrosse teardrop (MIKE: 棍頭太方像矩形鏟子):
+       narrow throat on the shaft axis, sidewalls flare out in one
+       continuous convex curve to the widest point in the scoop
+       third, then a rounded arc scoop — no straight segments, no
+       flat top edge, no corners anywhere. Mesh runs lengthwise
+       like real pocket stringing; pocket stays hollow. GK head
+       is the same teardrop, wider. */
     var perp={x:-sv.y,y:sv.x};
     function hp(along,side){return P(th.x+sv.x*along+perp.x*side,
                                      th.y+sv.y*along+perp.y*side)}
-    var outline=[[0,0],[.16,.52],[.46,.86],[.78,1],[1,.36],
-                 [1,-.36],[.78,-1],[.46,-.86],[.16,-.52]];
+    function bez(a1,s1,a2,s2,a3,s3){
+      var c1=hp(headLen*a1,headHalfW*s1),c2=hp(headLen*a2,headHalfW*s2),
+          e=hp(headLen*a3,headHalfW*s3);
+      ctx.bezierCurveTo(c1.x,c1.y,c2.x,c2.y,e.x,e.y);
+    }
     function headPath(){
-      ctx.beginPath();
-      outline.forEach(function(q,i){
-        var pt=hp(headLen*q[0],headHalfW*q[1]);
-        if(i===0)ctx.moveTo(pt.x,pt.y);else ctx.lineTo(pt.x,pt.y)});
+      var t0=hp(0,0);
+      ctx.beginPath();ctx.moveTo(t0.x,t0.y);
+      bez(.16,.30,.46,.76,.72,.97);      /* sidewall flare, convex */
+      bez(.90,1.02,1.05,.55,1.03,0);     /* rounded scoop arc */
+      bez(1.05,-.55,.90,-1.02,.72,-.97); /* scoop arc, other half */
+      bez(.46,-.76,.16,-.30,0,0);        /* sidewall back to throat */
       ctx.closePath();
     }
     /* pocket is fully hollow: NO fill, NO shading bed — turf
@@ -8766,17 +8771,19 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
        in kit colour reads as equipment, not a spoon. */
     headPath();
     ctx.strokeStyle="rgba(6,10,20,.90)";
-    ctx.lineWidth=Math.max(2.2*Math.min(1,u/26),u*(gk?.034:.030));ctx.lineJoin="round";ctx.stroke();
+    ctx.lineWidth=Math.max(2.0*Math.min(1,u/26),u*(gk?.032:.027));ctx.lineJoin="round";ctx.stroke();
     headPath();
     ctx.strokeStyle=kit; /* team-colour frame, never solid white */
-    ctx.lineWidth=Math.max(1.8*Math.min(1,u/26),u*(gk?.024:.020));ctx.stroke();
-    /* kit-colour scoop lip across the top edge */
-    ctx.strokeStyle=kit;ctx.lineCap="round";
-    ctx.lineWidth=Math.max(1.6*Math.min(1,u/26),u*.020);ctx.beginPath();
-    var sc1=hp(headLen*.80,headHalfW),sc2=hp(headLen,headHalfW*.36),
-        sc3=hp(headLen,-headHalfW*.36),sc4=hp(headLen*.80,-headHalfW);
-    ctx.moveTo(sc1.x,sc1.y);ctx.lineTo(sc2.x,sc2.y);
-    ctx.lineTo(sc3.x,sc3.y);ctx.lineTo(sc4.x,sc4.y);ctx.stroke();
+    ctx.lineWidth=Math.max(1.6*Math.min(1,u/26),u*(gk?.022:.018));ctx.stroke();
+    /* scoop lip highlight following the rounded arc (never a
+       straight bar across the top — that was the shovel edge) */
+    ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineCap="round";
+    ctx.lineWidth=Math.max(1.1*Math.min(1,u/26),u*.011);ctx.beginPath();
+    var sc1=hp(headLen*.74,headHalfW*.94);
+    ctx.moveTo(sc1.x,sc1.y);
+    bez(.91,.99,1.04,.52,1.02,0);
+    bez(1.04,-.52,.91,-.99,.74,-.94);
+    ctx.stroke();
     if(p._miniDetail){ /* glossy inner lip, like the foreground head */
       ctx.save();ctx.translate(0,0);
       headPath();
@@ -9064,21 +9071,13 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     ctx.moveTo(mX-hr*.16,mY);
     ctx.quadraticCurveTo(mX,mY+hr*.09,mX+hr*.17,mY-hr*.03);ctx.stroke();
   }
-  if(backW>.04){ /* running away from camera: back of the head,
-     no face staring through the skull */
-    ctx.save();ctx.globalAlpha=Math.min(1,backW*1.15);
-    ctx.fillStyle=hair;ctx.beginPath();
-    ctx.ellipse(H.x,H.y+hr*.06,hr*.95,hr*1.0,0,0,7);ctx.fill();
-    ctx.strokeStyle=shade(hair,1.7);ctx.lineCap="round";
-    ctx.lineWidth=Math.max(1*Math.min(1,u/26),hr*.06);
-    [-.5,-.18,.18,.5].forEach(function(hx2){
-      ctx.beginPath();
-      ctx.moveTo(H.x+hr*hx2,H.y-hr*.82);
-      ctx.quadraticCurveTo(H.x+hr*hx2*1.15,H.y-hr*.1,H.x+hr*hx2*.9,H.y+hr*.78);
-      ctx.stroke();
-    });
-    ctx.restore();
-  }
+  /* Face stays fully visible in EVERY orientation/state (MIKE:
+     偶爾黑臉). The old back-of-head hair overlay painted a dark
+     oval over the whole face when running away from camera —
+     semi-transparent at intermediate angles (black veil over the
+     eyes), solid near-black at full back view. Chibi match view
+     keeps the 3/4 face, skin and eyes normal at all times;
+     travel direction reads from body/stick/faceShift instead. */
   if(womenField){
     /* hair cap with fringe, then goggles over the eyes (lens clear) */
     ctx.fillStyle=hair;ctx.beginPath();
@@ -9100,7 +9099,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
         H.x+hr*fx2*1.05,H.y-hr*.50);
       ctx.stroke();
     });
-    if(backW<.6){ /* goggle strap + clear lens frame (front only) */
+    { /* goggle strap + clear lens frame, every orientation */
     ctx.strokeStyle=kitDeep;ctx.lineWidth=Math.max(1.6*Math.min(1,u/26),hr*.09);
     ctx.beginPath();ctx.ellipse(H.x,H.y-hr*.06,hr*.97,hr*.90,0,
       Math.PI*.96,Math.PI*2.04);ctx.stroke();
@@ -9186,7 +9185,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     ctx.lineWidth=Math.max(1.2*Math.min(1,u/26),hr*.07);ctx.beginPath();
     ctx.ellipse(H.x,H.y-hr*.06,hr*.88,hr*.90,0,Math.PI*1.14,Math.PI*1.52);
     ctx.stroke();
-    if(backW<.6){ /* peak + cage + chin gear are front-only */
+    { /* peak + cage + chin gear, every orientation */
     /* peak brim jutting over the brow toward facing */
     var pkY=H.y-hr*.42,pkX=H.x+faceShift;
     ctx.fillStyle=kitD;ctx.beginPath();
@@ -9241,7 +9240,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
       ctx.closePath();ctx.fill();
       ctx.strokeStyle=kitD;ctx.lineWidth=Math.max(1*Math.min(1,u/26),hr*.045);ctx.stroke();
     }
-    } /* end front-only helmet gear */
+    } /* end helmet gear */
   }
   ctx.restore();
 }
@@ -15045,21 +15044,22 @@ function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
   c.lineTo(shaftBotW*.52,buttY+headW*.035);
   c.quadraticCurveTo(0,buttY+headW*.085,-shaftBotW*.52,buttY+headW*.035);
   c.closePath();c.fill();
-  /* head: teardrop frame on the SAME axis. Straight tapering sides,
-     widest near the scoop third, small rounded scoop — a lacrosse
-     head at true proportion (never a racket oval). */
+  /* head: true lacrosse teardrop on the SAME axis (MIKE: 太方) —
+     narrow throat, sidewalls flare in one convex curve to the
+     widest point in the scoop third, rounded arc scoop on top.
+     No straight segments, no flat edge, no corners. */
   function headPath(scale,ox,oy){
     var w=hw*scale,h=headH*scale;ox=ox||0;oy=oy||0;
     c.beginPath();
-    c.moveTo(ox,oy+h*.50);
-    c.lineTo(ox-w*.26,oy+h*.30);
-    c.lineTo(ox-w*.60,oy+h*.02);
-    c.lineTo(ox-w*.95,oy-h*.24);
-    c.quadraticCurveTo(ox-w*.92,oy-h*.43,ox-w*.38,oy-h*.515);
-    c.quadraticCurveTo(ox,oy-h*.565,ox+w*.38,oy-h*.515);
-    c.quadraticCurveTo(ox+w*.92,oy-h*.43,ox+w*.95,oy-h*.24);
-    c.lineTo(ox+w*.60,oy+h*.02);
-    c.lineTo(ox+w*.26,oy+h*.30);
+    c.moveTo(ox,oy+h*.50);                                   /* throat */
+    c.bezierCurveTo(ox+w*.20,oy+h*.36,ox+w*.60,oy+h*.10,
+      ox+w*.94,oy-h*.20);                                    /* flare */
+    c.bezierCurveTo(ox+w*1.02,oy-h*.40,ox+w*.60,oy-h*.545,
+      ox,oy-h*.565);                                         /* scoop arc */
+    c.bezierCurveTo(ox-w*.60,oy-h*.545,ox-w*1.02,oy-h*.40,
+      ox-w*.94,oy-h*.20);                                    /* scoop arc */
+    c.bezierCurveTo(ox-w*.60,oy+h*.10,ox-w*.20,oy+h*.36,
+      ox,oy+h*.50);                                          /* flare back */
     c.closePath();
   }
   /* sidewall depth: offset dark shell behind the frame */
@@ -15118,7 +15118,7 @@ function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
   c.fillStyle="rgba(240,247,255,.85)";
   for(var ki=0;ki<6;ki++){
     var kf=ki/5,ky=headH*(.34-kf*.72);
-    var kx=hw*(.30+kf*.58);
+    var kx=hw*(.20+.70*Math.pow(kf,1.2));
     c.beginPath();c.arc(-kx,ky,Math.max(1.4,headW*.014),0,7);c.fill();
     c.beginPath();c.arc(kx,ky,Math.max(1.4,headW*.014),0,7);c.fill();
   }
@@ -15136,8 +15136,9 @@ function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
   /* scoop highlight */
   c.strokeStyle="rgba(255,255,255,.9)";c.lineWidth=Math.max(1.6,headW*.018);
   c.beginPath();
-  c.moveTo(-hw*.62,-headH*.455);
-  c.quadraticCurveTo(0,-headH*.575,hw*.62,-headH*.455);c.stroke();
+  c.moveTo(-hw*.72,-headH*.42);
+  c.bezierCurveTo(-hw*.42,-headH*.545,hw*.42,-headH*.545,
+    hw*.72,-headH*.42);c.stroke();
   /* throat collar + screw: slim, on the one axis (the old fat black
      ellipse read as a blunt knob between head and shaft) */
   var thg=c.createLinearGradient(-headW*.075,0,headW*.075,0);
@@ -15384,7 +15385,7 @@ function drawMiniChibi(c,p,x,ground,eff,role,holding){
     if(joy){HC={x:dir*.40,y:-1.14};a=dir*.42}
     if(frust){HC={x:dir*.46,y:-.70};a=dir*.26;gripF=[.38,.90]}
   }
-  var shaftLen=gk?.72:.58,headLen=gk?.44:.29,headHalfW=gk?.150:.066;
+  var shaftLen=gk?.72:.58,headLen=gk?.44:.29,headHalfW=gk?.155:.074;
   var axis={x:Math.sin(a),y:-Math.cos(a)}; /* butt -> head */
   var throat={x:HC.x-axis.x*headLen*.42,y:HC.y-axis.y*headLen*.42};
   var butt={x:throat.x-axis.x*shaftLen,y:throat.y-axis.y*shaftLen};
@@ -15675,18 +15676,27 @@ function drawMiniChibi(c,p,x,ground,eff,role,holding){
   /* butt cap */
   ell(pButt,.022,.022,kit,0);
   ell(pButt,.010,.010,"rgba(255,255,255,.85)",0);
-  /* head frame */
-  var scoopL=headPt(headLen*.52,-headHalfW),scoopR=headPt(headLen*.52,headHalfW),
-      midL=headPt(headLen*.10,-headHalfW*.88),
-      midR=headPt(headLen*.10,headHalfW*.88),
-      thrL=headPt(-headLen*.46,-headHalfW*.30),
-      thrR=headPt(-headLen*.46,headHalfW*.30);
-  c.fillStyle="rgba(226,240,252,0)";c.beginPath(); /* hollow pocket: no fill */
-  c.moveTo(scoopL.x,scoopL.y);
-  c.quadraticCurveTo(headPt(headLen*.60,0).x,headPt(headLen*.60,0).y,
-    scoopR.x,scoopR.y);
-  c.lineTo(midR.x,midR.y);c.lineTo(thrR.x,thrR.y);
-  c.lineTo(thrL.x,thrL.y);c.lineTo(midL.x,midL.y);c.closePath();c.fill();
+  /* head frame — same teardrop as main match / foreground stick
+     (MIKE: 太方): narrow throat, convex sidewall flare to the
+     widest point in the scoop third, rounded arc scoop. The old
+     near-parallel sides (.88 width at mid-head) were the rectangle. */
+  function headOutline(){
+    function bz(a1,s1,a2,s2,a3,s3){
+      var c1=headPt(headLen*a1,headHalfW*s1),
+          c2=headPt(headLen*a2,headHalfW*s2),
+          e=headPt(headLen*a3,headHalfW*s3);
+      c.bezierCurveTo(c1.x,c1.y,c2.x,c2.y,e.x,e.y);
+    }
+    var t0=headPt(-headLen*.50,0);
+    c.beginPath();c.moveTo(t0.x,t0.y);
+    bz(-.34,.28,-.02,.74,.28,.97);       /* sidewall flare */
+    bz(.47,1.02,.60,.52,.58,0);          /* rounded scoop arc */
+    bz(.60,-.52,.47,-1.02,.28,-.97);     /* scoop arc, other half */
+    bz(-.02,-.74,-.34,-.28,-.50,0);      /* flare back to throat */
+    c.closePath();
+  }
+  c.fillStyle="rgba(226,240,252,0)"; /* hollow pocket: no fill */
+  headOutline();c.fill();
   /* woven pocket: diamond mesh clipped to the head */
   c.save();c.clip();
   c.strokeStyle="rgba(245,250,255,.38)";
@@ -15704,25 +15714,25 @@ function drawMiniChibi(c,p,x,ground,eff,role,holding){
   ell(pkS,headHalfW*.50,headLen*.15,"rgba(10,20,34,.12)",a);
   c.restore();
   c.strokeStyle="rgba(8,14,24,.85)";c.lineCap="round";c.lineJoin="round";
-  c.lineWidth=Math.max(2.6,Ht*(gk?.041:.029));c.beginPath();
-  c.moveTo(scoopL.x,scoopL.y);
-  c.quadraticCurveTo(headPt(headLen*.60,0).x,headPt(headLen*.60,0).y,
-    scoopR.x,scoopR.y);
-  c.lineTo(midR.x,midR.y);c.lineTo(thrR.x,thrR.y);
-  c.lineTo(thrL.x,thrL.y);c.lineTo(midL.x,midL.y);c.closePath();c.stroke();
+  c.lineWidth=Math.max(2.6,Ht*(gk?.041:.029));
+  headOutline();c.stroke();
   c.strokeStyle=kit;c.lineCap="round";c.lineJoin="round";
-  c.lineWidth=Math.max(2,Ht*(gk?.026:.018));c.beginPath();
-  c.moveTo(scoopL.x,scoopL.y);
-  c.quadraticCurveTo(headPt(headLen*.60,0).x,headPt(headLen*.60,0).y,
-    scoopR.x,scoopR.y);
-  c.lineTo(midR.x,midR.y);c.lineTo(thrR.x,thrR.y);
+  c.lineWidth=Math.max(2,Ht*(gk?.026:.018));
+  headOutline();c.stroke();
+  /* scoop lip highlight along the rounded arc */
+  c.strokeStyle="rgba(255,255,255,.55)";
+  c.lineWidth=Math.max(1.2,Ht*.009);c.beginPath();
+  var _sl=headPt(headLen*.30,headHalfW*.94);
+  c.moveTo(_sl.x,_sl.y);
+  var _s1=headPt(headLen*.48,headHalfW*.99),
+      _s2=headPt(headLen*.59,headHalfW*.50),
+      _st=headPt(headLen*.57,0),
+      _s3=headPt(headLen*.59,-headHalfW*.50),
+      _s4=headPt(headLen*.48,-headHalfW*.99),
+      _sr=headPt(headLen*.30,-headHalfW*.94);
+  c.bezierCurveTo(_s1.x,_s1.y,_s2.x,_s2.y,_st.x,_st.y);
+  c.bezierCurveTo(_s3.x,_s3.y,_s4.x,_s4.y,_sr.x,_sr.y);
   c.stroke();
-  c.beginPath();c.moveTo(scoopL.x,scoopL.y);
-  c.lineTo(midL.x,midL.y);c.lineTo(thrL.x,thrL.y);c.stroke();
-  c.strokeStyle=kit;c.lineWidth=Math.max(1.4,Ht*.011);c.beginPath();
-  c.moveTo(scoopL.x,scoopL.y);
-  c.quadraticCurveTo(headPt(headLen*.60,0).x,headPt(headLen*.60,0).y,
-    scoopR.x,scoopR.y);c.stroke();
   /* --- gloves over the shaft: compact mitts aligned to the shaft
      axis (the old near-spherical gloves read as loose balls and
      swallowed the shaft and the shoes behind them) --- */
