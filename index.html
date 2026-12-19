@@ -18,8 +18,10 @@
 <link rel="preload" as="image" href="assets/fcada899c469.webp">
 <link rel="preload" as="image" href="assets/acb42b07bf8f.webp">
 <link rel="preload" as="image" href="assets/3e33643d326a.webp">
-<link rel="preload" as="image" href="assets/0cc897d7b3b4.webp">
-<link rel="preload" as="image" href="assets/7fcb26e434b5.webp">
+<!-- full-size heroes deliberately NOT preloaded: decoding both
+     1152px photos up front is exactly the memory spike that gets
+     the tab killed/reloaded on iPhone 8 Plus; placeholders paint
+     first and full art swaps in async -->
 <title>袋棍球六人制遊戲</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@600;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -111,9 +113,9 @@ button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
 
 /* ===== mode select : game lobby ===== */
 #menu{background:#050b14}
-.menuBg{position:absolute;inset:0;background:url(assets/0cc897d7b3b4.webp) center 22%/cover no-repeat;
+.menuBg{position:absolute;inset:0;background:url(assets/09df82d35cf9.webp) center 22%/cover no-repeat;
   filter:saturate(1.05)}
-body[data-division="women"] .menuBg{background-image:url(assets/7fcb26e434b5.webp)}
+body[data-division="women"] .menuBg{background-image:url(assets/5fbb29a043df.webp)}
 .menuBg::after{content:"";position:absolute;inset:0;
   background:linear-gradient(180deg,rgba(4,10,20,.72),rgba(4,10,20,.42) 42%,rgba(3,10,8,.9)),
              radial-gradient(90% 60% at 50% 0%,transparent,rgba(0,0,0,.35))}
@@ -371,6 +373,7 @@ body.bigscreen #hint{font-size:clamp(17px,2vw,24px)}
 /* ===== touch gamepad ===== */
 #pad{position:absolute;inset:0;z-index:6;pointer-events:none;display:none}
 #pad.on{display:block}
+body.ingame .pbtn,body.ingame #stickbase,body.ingame #btnSprint,body.ingame .hudbtn,body.ingame .pill{backdrop-filter:none}
 #stickbase{position:absolute;left:max(20px,env(safe-area-inset-left));
   bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   width:110px;height:110px;border-radius:50%;pointer-events:auto;touch-action:none;opacity:.80;
@@ -437,8 +440,8 @@ body[data-padside="swap"] #btnDodge{right:auto;left:212px}
 /* controller-only */
 #padonly{background:#050b14}
 #padonly::before{content:"";position:absolute;inset:0;
-  background:url(assets/0cc897d7b3b4.webp) center 24%/cover no-repeat;opacity:.5}
-body[data-division="women"] #padonly::before{background-image:url(assets/7fcb26e434b5.webp)}
+  background:url(assets/09df82d35cf9.webp) center 24%/cover no-repeat;opacity:.5}
+body[data-division="women"] #padonly::before{background-image:url(assets/5fbb29a043df.webp)}
 #padonly::after{content:"";position:absolute;inset:0;
   background:linear-gradient(180deg,rgba(4,10,20,.78),rgba(4,10,20,.45) 45%,rgba(3,10,8,.88))}
 #padonly .top{position:relative;z-index:3;padding:14px 18px;display:flex;gap:12px;
@@ -498,8 +501,8 @@ body.bigscreen #commentary{font-size:clamp(16px,1.9vw,23px);max-width:60vw}
 @media(orientation:portrait) and (max-width:640px){
   .modeHero{display:block;flex:0 0 16dvh;border-radius:22px;position:relative;overflow:hidden;
     border:1px solid var(--line);box-shadow:var(--shadow);
-    background:url(assets/0cc897d7b3b4.webp) center 18%/cover no-repeat}
-  body[data-division="women"] .modeHero{background-image:url(assets/7fcb26e434b5.webp)}
+    background:url(assets/09df82d35cf9.webp) center 18%/cover no-repeat}
+  body[data-division="women"] .modeHero{background-image:url(assets/5fbb29a043df.webp)}
   .modeHero::after{content:"男子賽";position:absolute;left:16px;bottom:12px;
     padding:7px 14px;border-radius:999px;background:rgba(5,13,24,.72);
     border:1px solid rgba(255,201,77,.6);color:#ffe1a1;font-weight:900;font-size:13px}
@@ -607,17 +610,17 @@ body.forceLand .divChip{display:block}
 body.forceLand #commentary{display:none}
 body.forceLand #hint{max-width:94dvh}
 body.bigscreen #clearbox{top:calc(max(10px,env(safe-area-inset-top)) + 96px)}
-.miniCard{background-color:#132a44;background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/0cc897d7b3b4.webp),url(assets/5e1e369c9885.webp);
+.miniCard{background-color:#132a44;background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/09df82d35cf9.webp),url(assets/5e1e369c9885.webp);
   background-size:cover;background-position:center 18%}
-body[data-division="women"] .miniCard{background-color:#2a1620;background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/7fcb26e434b5.webp),url(assets/72f985609503.webp)}
-.miniCard:nth-child(1){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/aa2f3a16613b.webp),url(assets/81f8309e63cd.webp)}
-.miniCard:nth-child(2){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/1bfdac7dcf4c.webp),url(assets/24b899d069e5.webp)}
-.miniCard:nth-child(3){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/fc1996aa5c94.webp),url(assets/fe8b7627ac40.webp)}
-.miniCard:nth-child(4){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/15cb44a9e7f7.webp),url(assets/a5b8331af8e6.webp)}
-body[data-division="women"] .miniCard:nth-child(1){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/682db11c80db.webp),url(assets/fcada899c469.webp)}
-body[data-division="women"] .miniCard:nth-child(2){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/3e40c114f93a.webp),url(assets/f2fbe2430d97.webp)}
-body[data-division="women"] .miniCard:nth-child(3){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/1be806068438.webp),url(assets/acb42b07bf8f.webp)}
-body[data-division="women"] .miniCard:nth-child(4){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/24febd129c70.webp),url(assets/3e33643d326a.webp)}
+body[data-division="women"] .miniCard{background-color:#2a1620;background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/5fbb29a043df.webp),url(assets/72f985609503.webp)}
+.miniCard:nth-child(1){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/2d12d45dbe3f.webp),url(assets/81f8309e63cd.webp)}
+.miniCard:nth-child(2){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/316c200fa9ae.webp),url(assets/24b899d069e5.webp)}
+.miniCard:nth-child(3){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/2611ccab1a46.webp),url(assets/fe8b7627ac40.webp)}
+.miniCard:nth-child(4){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/f26092fe0c53.webp),url(assets/a5b8331af8e6.webp)}
+body[data-division="women"] .miniCard:nth-child(1){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/8dc66110898f.webp),url(assets/fcada899c469.webp)}
+body[data-division="women"] .miniCard:nth-child(2){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/e2bab16befeb.webp),url(assets/f2fbe2430d97.webp)}
+body[data-division="women"] .miniCard:nth-child(3){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/6d50325e940f.webp),url(assets/acb42b07bf8f.webp)}
+body[data-division="women"] .miniCard:nth-child(4){background-image:linear-gradient(180deg,rgba(10,22,40,.66),rgba(7,16,30,.28) 55%,rgba(5,12,22,.88)),url(assets/347bd9709b83.webp),url(assets/3e33643d326a.webp)}
 @media(max-height:500px){
   #commentary{display:none}
   .sbTeam .sc{font-size:24px}.sbClock .t,.sbShot .t{font-size:21px}
@@ -700,8 +703,8 @@ body[data-division="women"] .miniCard:nth-child(4){background-image:linear-gradi
 .decisionBox b{color:#ffe1a1}
 /* mini games */
 #mini{background:#050b14}
-.miniBg{position:absolute;inset:0;background:url(assets/0cc897d7b3b4.webp) center 20%/cover no-repeat;opacity:.55}
-body[data-division="women"] .miniBg{background-image:url(assets/7fcb26e434b5.webp)}
+.miniBg{position:absolute;inset:0;background:url(assets/09df82d35cf9.webp) center 20%/cover no-repeat;opacity:.55}
+body[data-division="women"] .miniBg{background-image:url(assets/5fbb29a043df.webp)}
 .miniBg::after{content:"";position:absolute;inset:0;
   background:linear-gradient(180deg,rgba(4,10,20,.82),rgba(4,10,20,.5) 45%,rgba(3,10,8,.92))}
 .miniInner{position:relative;z-index:2;flex:1;min-height:0;display:flex;flex-direction:column;
@@ -1046,10 +1049,10 @@ body[data-division="women"] .modeHero,body[data-division="men"] .modeHero{backgr
     background:radial-gradient(62% 95% at 84% 26%,rgba(255,59,78,.26),transparent 62%),
     linear-gradient(100deg,#0d0812 32%,#1c1020 64%,#07130c)}
   .menuBg::before{content:"";position:absolute;inset:0;
-    background:url(assets/0cc897d7b3b4.webp) right top/auto 104% no-repeat;
+    background:url(assets/09df82d35cf9.webp) right top/auto 104% no-repeat;
     -webkit-mask-image:linear-gradient(90deg,transparent 50%,#000 70%);
     mask-image:linear-gradient(90deg,transparent 50%,#000 70%)}
-  body[data-division="women"] .menuBg::before{background-image:url(assets/7fcb26e434b5.webp)}
+  body[data-division="women"] .menuBg::before{background-image:url(assets/5fbb29a043df.webp)}
   .menuBg::after{background:linear-gradient(90deg,rgba(4,10,20,.5),transparent 46%),
     linear-gradient(180deg,rgba(4,10,20,.34),transparent 30%,transparent 64%,rgba(3,10,8,.7))}
   .menuInner{align-items:flex-start;gap:10px}
@@ -1093,10 +1096,10 @@ body.forceLand[data-division="women"] .menuBg{
   background:radial-gradient(62% 95% at 84% 26%,rgba(255,59,78,.26),transparent 62%),
   linear-gradient(100deg,#0d0812 32%,#1c1020 64%,#07130c)}
 body.forceLand .menuBg::before{content:"";display:block;position:absolute;inset:0;
-  background:url(assets/0cc897d7b3b4.webp) right top/auto 100% no-repeat;
+  background:url(assets/09df82d35cf9.webp) right top/auto 100% no-repeat;
   -webkit-mask-image:linear-gradient(90deg,transparent 60%,#000 82%);
   mask-image:linear-gradient(90deg,transparent 60%,#000 82%)}
-body.forceLand[data-division="women"] .menuBg::before{background-image:url(assets/7fcb26e434b5.webp)}
+body.forceLand[data-division="women"] .menuBg::before{background-image:url(assets/5fbb29a043df.webp)}
 body.forceLand .menuBg::after{background:linear-gradient(90deg,rgba(4,10,20,.5),transparent 46%),
   linear-gradient(180deg,rgba(4,10,20,.34),transparent 30%,transparent 64%,rgba(3,10,8,.7))}
 body.forceLand .menuInner{align-items:flex-start;padding:10px 18px;gap:7px}
@@ -1230,9 +1233,9 @@ body.forceLand .modeHero::before{content:"SIXES";position:absolute;left:-4px;bot
 .vsSide.sel{border-color:var(--kit);transform:translateY(-3px);
   box-shadow:0 0 0 2px var(--kit),0 24px 60px rgba(0,0,0,.55),
     0 0 46px color-mix(in srgb,var(--kit) 48%,transparent)}
-.vsImg{position:absolute;inset:0;background:url(assets/0cc897d7b3b4.webp) 46% 0/auto 104% no-repeat;
+.vsImg{position:absolute;inset:0;background:url(assets/09df82d35cf9.webp) 46% 0/auto 104% no-repeat;
   transition:transform .55s cubic-bezier(.2,.9,.25,1)}
-body[data-division="women"] .vsImg{background-image:url(assets/7fcb26e434b5.webp);background-position:50% 0}
+body[data-division="women"] .vsImg{background-image:url(assets/5fbb29a043df.webp);background-position:50% 0}
 .vsSide.sel .vsImg{transform:scale(1.045)}
 .vsShade{position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(4,10,20,.30),transparent 32%,transparent 50%,rgba(3,8,16,.90) 95%)}
@@ -1404,14 +1407,14 @@ body.forceLand #hint{top:auto;bottom:10px;max-width:44dvh}
 body.bigscreen #hint{top:auto;bottom:26px}
 /* eight full-player kit images: men/women x blue/red/emerald/gold.
    Same composition per division; face + stick head always in frame. */
-body:not([data-division="women"]) .vsSide[data-kit="0"] .vsImg{background-image:url(assets/1bfdac7dcf4c.webp)}
-body:not([data-division="women"]) .vsSide[data-kit="1"] .vsImg{background-image:url(assets/aa2f3a16613b.webp)}
-body:not([data-division="women"]) .vsSide[data-kit="2"] .vsImg{background-image:url(assets/15cb44a9e7f7.webp)}
-body:not([data-division="women"]) .vsSide[data-kit="3"] .vsImg{background-image:url(assets/fc1996aa5c94.webp)}
-body[data-division="women"] .vsSide[data-kit="0"] .vsImg{background-image:url(assets/3e40c114f93a.webp)}
-body[data-division="women"] .vsSide[data-kit="1"] .vsImg{background-image:url(assets/682db11c80db.webp)}
-body[data-division="women"] .vsSide[data-kit="2"] .vsImg{background-image:url(assets/24febd129c70.webp)}
-body[data-division="women"] .vsSide[data-kit="3"] .vsImg{background-image:url(assets/1be806068438.webp)}
+body:not([data-division="women"]) .vsSide[data-kit="0"] .vsImg{background-image:url(assets/316c200fa9ae.webp)}
+body:not([data-division="women"]) .vsSide[data-kit="1"] .vsImg{background-image:url(assets/2d12d45dbe3f.webp)}
+body:not([data-division="women"]) .vsSide[data-kit="2"] .vsImg{background-image:url(assets/f26092fe0c53.webp)}
+body:not([data-division="women"]) .vsSide[data-kit="3"] .vsImg{background-image:url(assets/2611ccab1a46.webp)}
+body[data-division="women"] .vsSide[data-kit="0"] .vsImg{background-image:url(assets/e2bab16befeb.webp)}
+body[data-division="women"] .vsSide[data-kit="1"] .vsImg{background-image:url(assets/8dc66110898f.webp)}
+body[data-division="women"] .vsSide[data-kit="2"] .vsImg{background-image:url(assets/347bd9709b83.webp)}
+body[data-division="women"] .vsSide[data-kit="3"] .vsImg{background-image:url(assets/6d50325e940f.webp)}
 @media(orientation:portrait){
   .joinFab{left:12px;right:auto}
   .heroTitle{left:14px;transform:translateY(-50%);text-align:left;width:auto}
@@ -1764,9 +1767,9 @@ body[data-perf-tier="2"] .scorebug,body[data-perf-tier="2"] #banner{box-shadow:n
 #roomOverlay{padding:0;background:#03070e;backdrop-filter:none}
 .bc{position:relative;width:100%;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
   overflow:hidden;background:#050b14;color:var(--ink)}
-.bc::before{content:"";position:absolute;inset:0;background:url(assets/0cc897d7b3b4.webp) center 16%/cover no-repeat;
+.bc::before{content:"";position:absolute;inset:0;background:url(assets/09df82d35cf9.webp) center 16%/cover no-repeat;
   opacity:.34;filter:saturate(1.1)}
-body[data-division="women"] .bc::before{background-image:url(assets/7fcb26e434b5.webp)}
+body[data-division="women"] .bc::before{background-image:url(assets/5fbb29a043df.webp)}
 .bc::after{content:"";position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(3,8,16,.82),rgba(3,8,16,.45) 34%,rgba(3,8,16,.55) 62%,rgba(2,6,12,.94)),
              repeating-linear-gradient(115deg,transparent 0 118px,rgba(255,255,255,.025) 118px 119px)}
@@ -2372,14 +2375,14 @@ body.forceLand .hudbtn{min-height:36px}
 .vsImg{background-repeat:no-repeat,no-repeat;background-size:auto 104%,auto 104%;
   background-position:46% 0,46% 0}
 body[data-division="women"] .vsImg{background-position:50% 0,50% 0}
-body:not([data-division="women"]) .vsSide[data-kit="0"] .vsImg{background-image:url(assets/1bfdac7dcf4c.webp),url(assets/24b899d069e5.webp)}
-body:not([data-division="women"]) .vsSide[data-kit="1"] .vsImg{background-image:url(assets/aa2f3a16613b.webp),url(assets/81f8309e63cd.webp)}
-body:not([data-division="women"]) .vsSide[data-kit="2"] .vsImg{background-image:url(assets/15cb44a9e7f7.webp),url(assets/a5b8331af8e6.webp)}
-body:not([data-division="women"]) .vsSide[data-kit="3"] .vsImg{background-image:url(assets/fc1996aa5c94.webp),url(assets/fe8b7627ac40.webp)}
-body[data-division="women"] .vsSide[data-kit="0"] .vsImg{background-image:url(assets/3e40c114f93a.webp),url(assets/f2fbe2430d97.webp)}
-body[data-division="women"] .vsSide[data-kit="1"] .vsImg{background-image:url(assets/682db11c80db.webp),url(assets/fcada899c469.webp)}
-body[data-division="women"] .vsSide[data-kit="2"] .vsImg{background-image:url(assets/24febd129c70.webp),url(assets/3e33643d326a.webp)}
-body[data-division="women"] .vsSide[data-kit="3"] .vsImg{background-image:url(assets/1be806068438.webp),url(assets/acb42b07bf8f.webp)}
+body:not([data-division="women"]) .vsSide[data-kit="0"] .vsImg{background-image:url(assets/316c200fa9ae.webp),url(assets/24b899d069e5.webp)}
+body:not([data-division="women"]) .vsSide[data-kit="1"] .vsImg{background-image:url(assets/2d12d45dbe3f.webp),url(assets/81f8309e63cd.webp)}
+body:not([data-division="women"]) .vsSide[data-kit="2"] .vsImg{background-image:url(assets/f26092fe0c53.webp),url(assets/a5b8331af8e6.webp)}
+body:not([data-division="women"]) .vsSide[data-kit="3"] .vsImg{background-image:url(assets/2611ccab1a46.webp),url(assets/fe8b7627ac40.webp)}
+body[data-division="women"] .vsSide[data-kit="0"] .vsImg{background-image:url(assets/e2bab16befeb.webp),url(assets/f2fbe2430d97.webp)}
+body[data-division="women"] .vsSide[data-kit="1"] .vsImg{background-image:url(assets/8dc66110898f.webp),url(assets/fcada899c469.webp)}
+body[data-division="women"] .vsSide[data-kit="2"] .vsImg{background-image:url(assets/347bd9709b83.webp),url(assets/3e33643d326a.webp)}
+body[data-division="women"] .vsSide[data-kit="3"] .vsImg{background-image:url(assets/6d50325e940f.webp),url(assets/acb42b07bf8f.webp)}
 /* HUD: smaller, translucent, tight to the edges — players are never
    cut by scorebug/minimap/banner/buttons/hint. */
 #hud{top:6px;left:8px;right:8px;gap:6px;pointer-events:none}
@@ -2671,7 +2674,7 @@ html,body{height:var(--vvh,100dvh)}
   <section id="divisionScreen" class="screen active">
     <div class="divSplit">
       <button class="divCard men" data-div="men" aria-label="選擇男子賽">
-        <img class="ph" src="assets/5e1e369c9885.webp" data-full="assets/0cc897d7b3b4.webp" fetchpriority="high" decoding="async" alt="男子賽球員：頭盔面罩與保護手套">
+        <img class="ph" src="assets/5e1e369c9885.webp" data-full="assets/09df82d35cf9.webp" fetchpriority="high" decoding="async" alt="男子賽球員：頭盔面罩與保護手套">
         <div class="divInfo">
           <span class="divKicker">MEN'S SIXES</span>
           <h2>男子賽</h2>
@@ -2679,7 +2682,7 @@ html,body{height:var(--vvh,100dvh)}
         </div>
       </button>
       <button class="divCard women" data-div="women" aria-label="選擇女子賽">
-        <img class="ph" src="assets/72f985609503.webp" data-full="assets/7fcb26e434b5.webp" fetchpriority="high" decoding="async" alt="女子賽球員：護目鏡與貼身手套">
+        <img class="ph" src="assets/72f985609503.webp" data-full="assets/5fbb29a043df.webp" fetchpriority="high" decoding="async" alt="女子賽球員：護目鏡與貼身手套">
         <div class="divInfo">
           <span class="divKicker">WOMEN'S SIXES</span>
           <h2>女子賽</h2>
@@ -4166,6 +4169,7 @@ function updateEndgame(g,dt){
 }
 function showResult(g){
   if(g.resultShown)return;g.resultShown=true;g.endT=0;
+  if(typeof clearSavedMatch==="function")clearSavedMatch();
   g.bannerT=0;g.banner="";g.bannerSub="";var bn0=$("banner");if(bn0)bn0.classList.remove("show");
   g.players.forEach(function(pl){pl.pose=null});
   $("resultDiv").textContent=divLabel()+" · 終場結算";
@@ -5986,14 +5990,14 @@ function receiveBall(g,p){
 var cv=$("cv"),ctx=cv.getContext("2d");
 var cvDpr=1;
 function fitCanvas(){
-  var dpr=Math.min(window.devicePixelRatio||1,perfTier>=2?.8:perfTier===1?1.05:1.35);
+  var dpr=Math.min(window.devicePixelRatio||1,perfTier>=2?.75:perfTier===1?1:1.35);
   /* clientWidth/Height are the stage-local size even when the stage is
      CSS-rotated (forceLand); bounding rect would report swapped axes. */
   var w=cv.clientWidth,h=cv.clientHeight;
   if(!w||!h||w<50||h<50)return;
   /* cap backing-store pixels: huge canvases on old laptop GPUs can
      composite as a black rectangle while DOM HUD still paints */
-  var pxCap=perfTier>=2?950000:perfTier===1?1400000:1900000;
+  var pxCap=perfTier>=2?720000:perfTier===1?1100000:1900000;
   while(w*h*dpr*dpr>pxCap&&dpr>.55)dpr-=.05;
   cvDpr=dpr;
   var W=Math.round(w*dpr),H=Math.round(h*dpr);
@@ -8705,57 +8709,112 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     ctx.beginPath();ctx.ellipse(H.x+dir*hr*.48,H.y-hr*.08,hr*.42,hr*.30,0,0,7);ctx.fill();
     ctx.strokeStyle="#1c2735";ctx.lineWidth=Math.max(1.2,u*.018);ctx.stroke();
   }else{
-    /* helmet shell + facemask + chin strap (men field + every GK) */
-    var hg=ctx.createLinearGradient(H.x-hr,H.y-hr,H.x+hr,H.y+hr);
-    hg.addColorStop(0,kitLite);hg.addColorStop(.55,kit);hg.addColorStop(1,kitDeep);
-    ctx.fillStyle=hg;
-    ctx.beginPath();
-    ctx.arc(H.x-dir*hr*.10,H.y-hr*.16,hr*1.14,Math.PI*.78,Math.PI*2.22);
-    ctx.quadraticCurveTo(H.x+dir*hr*.72,H.y+hr*.55,H.x+dir*hr*.30,H.y+hr*.78);
-    ctx.lineTo(H.x-dir*hr*.78,H.y+hr*.72);
-    ctx.quadraticCurveTo(H.x-dir*hr*1.05,H.y+hr*.1,H.x-dir*hr*1.02,H.y-hr*.35);
-    ctx.closePath();ctx.fill();
-    ctx.strokeStyle="rgba(8,14,28,.55)";ctx.lineWidth=1.1;ctx.stroke();
-    ctx.strokeStyle="rgba(255,255,255,.65)";ctx.lineWidth=Math.max(1.2,u*.018);
-    ctx.beginPath();ctx.arc(H.x-dir*hr*.10,H.y-hr*.16,hr*1.02,Math.PI*1.15,Math.PI*1.62);ctx.stroke();
-    /* ear hole */
-    ctx.fillStyle="rgba(8,14,28,.5)";
-    ctx.beginPath();ctx.arc(H.x-dir*hr*.30,H.y+hr*.12,hr*.17,0,7);ctx.fill();
-    if(p._miniDetail&&u>40){ /* shell ridge, vents, glossy crown */
-      ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=Math.max(1.4,u*.020);
-      ctx.lineCap="round";
-      ctx.beginPath();ctx.arc(H.x-dir*hr*.10,H.y-hr*.16,hr*.88,
-        Math.PI*1.12,Math.PI*1.78);ctx.stroke();
-      ctx.fillStyle="rgba(5,10,18,.55)";
-      [[-.62,-.72],[-.28,-.92],[.10,-.96],[.46,-.82]].forEach(function(v){
-        ctx.save();ctx.translate(H.x+dir*hr*v[0],H.y+hr*v[1]);
-        ctx.rotate(dir*.5);
-        ctx.beginPath();ctx.ellipse(0,0,hr*.16,hr*.055,0,0,7);ctx.fill();
-        ctx.restore();
-      });
-      ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=Math.max(1.2,u*.016);
-      ctx.beginPath();ctx.arc(H.x-dir*hr*.10,H.y-hr*.16,hr*1.10,
-        Math.PI*1.22,Math.PI*1.52);ctx.stroke();
-    }
+    /* ===== field lacrosse helmet: faceted shell, not an egg =====
+       Flat crown facet + centre ridge stripe, angled brow peak over
+       the cage, panel seams, vent slots, angular ear cover with hole
+       and rivets, bowed facemask grid, chin cup on a two-point strap.
+       Face opening stays open so the eye reads behind the bars. */
+    var hg=ctx.createLinearGradient(H.x-hr,H.y-hr*1.2,H.x+hr,H.y+hr);
+    hg.addColorStop(0,shade(kit,1.14));hg.addColorStop(.5,kit);hg.addColorStop(1,kitDeep);
+    function HP(fx,fy){return{x:H.x+dir*hr*fx,y:H.y+hr*fy}}
+    function hPath(pts){ctx.beginPath();
+      pts.forEach(function(q,i){var v=HP(q[0],q[1]);
+        if(i===0)ctx.moveTo(v.x,v.y);else ctx.lineTo(v.x,v.y)});
+      ctx.closePath()}
     if(p._miniDetail&&p._miniGk){
-      /* square to the shooter: symmetric shell + frontal cage +
-         centred throat guard (profile mask read as a turned head) */
-      ctx.fillStyle="rgba(24,16,12,.30)";
-      ctx.beginPath();ctx.ellipse(H.x,H.y+hr*.18,hr*.72,hr*.78,0,0,7);ctx.fill();
-      ctx.strokeStyle="rgba(232,238,244,.92)";
-      ctx.lineWidth=Math.max(1.4,u*.018);
-      ctx.lineCap="round";
-      [-.42,0,.42].forEach(function(f2){
-        ctx.beginPath();ctx.moveTo(H.x+hr*f2,H.y-hr*.62);
-        ctx.quadraticCurveTo(H.x+hr*f2*1.12,H.y+hr*.15,
-          H.x+hr*f2*.82,H.y+hr*.78);ctx.stroke()});
-      [-.20,.24].forEach(function(f2){
-        ctx.beginPath();ctx.moveTo(H.x-hr*.78,H.y+hr*f2);
-        ctx.quadraticCurveTo(H.x,H.y+hr*(f2+.14),H.x+hr*.82,H.y+hr*f2);
-        ctx.stroke()});
+      /* square to the shooter: symmetric faceted shell + peak band +
+         ear covers, then the frontal cage below */
+      ctx.fillStyle=hg;
+      ctx.beginPath();
+      ctx.moveTo(H.x-hr*1.02,H.y+hr*.30);
+      ctx.lineTo(H.x-hr*1.08,H.y-hr*.42);
+      ctx.lineTo(H.x-hr*.72,H.y-hr*1.02);
+      ctx.lineTo(H.x-hr*.26,H.y-hr*1.20);
+      ctx.lineTo(H.x+hr*.26,H.y-hr*1.20);
+      ctx.lineTo(H.x+hr*.72,H.y-hr*1.02);
+      ctx.lineTo(H.x+hr*1.08,H.y-hr*.42);
+      ctx.lineTo(H.x+hr*1.02,H.y+hr*.30);
+      ctx.lineTo(H.x+hr*.66,H.y+hr*.44);
+      ctx.quadraticCurveTo(H.x,H.y-hr*.30,H.x-hr*.66,H.y+hr*.44);
+      ctx.closePath();ctx.fill();
+      ctx.strokeStyle="rgba(8,14,28,.6)";ctx.lineWidth=1.2;ctx.stroke();
+      /* centre ridge stripe */
+      ctx.fillStyle="rgba(255,255,255,.92)";
+      ctx.beginPath();
+      ctx.moveTo(H.x-hr*.15,H.y-hr*1.19);ctx.lineTo(H.x+hr*.15,H.y-hr*1.19);
+      ctx.lineTo(H.x+hr*.20,H.y-hr*.52);ctx.lineTo(H.x-hr*.20,H.y-hr*.52);
+      ctx.closePath();ctx.fill();
+      /* panel seams + vents */
+      ctx.strokeStyle="rgba(8,14,28,.35)";ctx.lineWidth=Math.max(1,u*.014);
+      [-1,1].forEach(function(sd){
+        ctx.beginPath();
+        ctx.moveTo(H.x+sd*hr*.34,H.y-hr*1.12);
+        ctx.quadraticCurveTo(H.x+sd*hr*.78,H.y-hr*.86,
+          H.x+sd*hr*.94,H.y-hr*.30);ctx.stroke();
+        ctx.fillStyle="rgba(5,10,18,.6)";
+        [[.46,-.98],[.66,-.86],[.84,-.66]].forEach(function(v){
+          ctx.save();ctx.translate(H.x+sd*hr*v[0],H.y+hr*v[1]);
+          ctx.rotate(sd*.6);
+          ctx.beginPath();ctx.ellipse(0,0,hr*.15,hr*.05,0,0,7);ctx.fill();
+          ctx.restore()});
+        /* ear cover plate */
+        ctx.fillStyle=shade(kit,.78);
+        ctx.beginPath();
+        ctx.moveTo(H.x+sd*hr*.86,H.y-hr*.18);
+        ctx.lineTo(H.x+sd*hr*1.06,H.y-hr*.06);
+        ctx.lineTo(H.x+sd*hr*1.02,H.y+hr*.48);
+        ctx.lineTo(H.x+sd*hr*.78,H.y+hr*.56);
+        ctx.lineTo(H.x+sd*hr*.72,H.y+hr*.10);
+        ctx.closePath();ctx.fill();
+        ctx.strokeStyle="rgba(8,14,28,.55)";ctx.lineWidth=1;ctx.stroke();
+        ctx.fillStyle="rgba(8,14,28,.65)";
+        ctx.beginPath();ctx.ellipse(H.x+sd*hr*.90,H.y+hr*.18,
+          hr*.10,hr*.14,0,0,7);ctx.fill();
+      });
+      /* peak band over the cage, underside in shadow */
+      ctx.fillStyle=shade(kit,.88);
+      ctx.beginPath();
+      ctx.moveTo(H.x-hr*.92,H.y-hr*.50);
+      ctx.quadraticCurveTo(H.x,H.y-hr*.68,H.x+hr*.92,H.y-hr*.50);
+      ctx.lineTo(H.x+hr*1.0,H.y-hr*.30);
+      ctx.quadraticCurveTo(H.x,H.y-hr*.44,H.x-hr*1.0,H.y-hr*.30);
+      ctx.closePath();ctx.fill();
+      ctx.strokeStyle="rgba(8,14,28,.6)";ctx.lineWidth=1.1;ctx.stroke();
+      ctx.strokeStyle="rgba(255,255,255,.75)";
+      ctx.lineWidth=Math.max(1.2,u*.016);ctx.lineCap="round";
+      ctx.beginPath();ctx.moveTo(H.x-hr*.62,H.y-hr*.98);
+      ctx.lineTo(H.x-hr*.30,H.y-hr*1.13);ctx.stroke();
+      /* frontal cage + chin cup + throat guard */
+      ctx.strokeStyle="rgba(24,16,12,.28)";
+      ctx.beginPath();ctx.ellipse(H.x,H.y+hr*.16,hr*.70,hr*.76,0,0,7);
+      ctx.fillStyle="rgba(24,16,12,.28)";ctx.fill();
+      function cageBar(draw){
+        ctx.strokeStyle="rgba(10,18,30,.75)";
+        ctx.lineWidth=Math.max(2.2,u*.030);ctx.lineCap="round";
+        ctx.beginPath();draw();ctx.stroke();
+        ctx.strokeStyle="rgba(232,238,244,.95)";
+        ctx.lineWidth=Math.max(1.4,u*.018);
+        ctx.beginPath();draw();ctx.stroke();
+      }
+      [-.44,-.15,.15,.44].forEach(function(f2){
+        cageBar(function(){
+          ctx.moveTo(H.x+hr*f2,H.y-hr*.44);
+          ctx.quadraticCurveTo(H.x+hr*f2*1.16,H.y+hr*.16,
+            H.x+hr*f2*.80,H.y+hr*.80)})});
+      [-.16,.24,.58].forEach(function(f2){
+        cageBar(function(){
+          ctx.moveTo(H.x-hr*.80,H.y+hr*f2);
+          ctx.quadraticCurveTo(H.x,H.y+hr*(f2+.15),H.x+hr*.84,H.y+hr*f2)})});
       ctx.fillStyle="#dbe4ee";
       ctx.beginPath();ctx.ellipse(H.x,H.y+hr*.86,hr*.44,hr*.22,0,0,7);ctx.fill();
       ctx.strokeStyle="rgba(8,14,28,.4)";ctx.lineWidth=1;ctx.stroke();
+      /* chin straps from ear covers to the cup */
+      ctx.strokeStyle="rgba(240,244,248,.95)";
+      ctx.lineWidth=Math.max(1.4,u*.020);ctx.lineCap="round";
+      [-1,1].forEach(function(sd){
+        ctx.beginPath();ctx.moveTo(H.x+sd*hr*.88,H.y+hr*.42);
+        ctx.quadraticCurveTo(H.x+sd*hr*.62,H.y+hr*.80,
+          H.x+sd*hr*.30,H.y+hr*.86);ctx.stroke()});
       ctx.fillStyle="rgba(244,248,252,.98)";
       ctx.beginPath();
       ctx.moveTo(H.x-hr*.58,H.y+hr*1.0);ctx.lineTo(H.x+hr*.58,H.y+hr*1.0);
@@ -8766,26 +8825,111 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
       ctx.beginPath();ctx.moveTo(H.x,H.y+hr*1.06);
       ctx.lineTo(H.x,H.y+hr*1.94);ctx.stroke();
     }else{
-    /* facemask cage in front of the face */
-    ctx.strokeStyle="#e8eef4";ctx.lineWidth=Math.max(1.4,u*.022);ctx.lineCap="round";
-    var mx=H.x+dir*hr*.86;
-    [-.42,-.08,.28].forEach(function(f2){
-      ctx.beginPath();ctx.moveTo(H.x+dir*hr*.30,H.y+hr*f2);
-      ctx.quadraticCurveTo(mx,H.y+hr*(f2+.06),mx-dir*hr*.06,H.y+hr*(f2+.30));
-      ctx.stroke()});
-    [.62,.92].forEach(function(f2){
-      ctx.beginPath();ctx.moveTo(H.x+dir*hr*f2,H.y-hr*.48);
-      ctx.quadraticCurveTo(H.x+dir*hr*(f2+.14),H.y+hr*.1,
-                           H.x+dir*hr*(f2-.10),H.y+hr*.66);
-      ctx.stroke()});
-    /* chin cup + strap */
+    /* --- profile shell: faceted outline --- */
+    ctx.fillStyle=hg;
+    hPath([[.80,-.64],[1.20,-.40],[.90,-.20],[.74,-.02],[.60,.40],
+           [.22,.72],[-.58,.68],[-1.06,.40],[-1.16,-.22],[-.86,-.86],
+           [-.28,-1.18],[.36,-1.13]]);
+    ctx.fill();
+    ctx.strokeStyle="rgba(8,14,28,.6)";ctx.lineWidth=1.2;ctx.stroke();
+    /* side panel shading (lower facet darker) */
+    ctx.fillStyle="rgba(6,12,24,.20)";
+    hPath([[.60,.40],[.22,.72],[-.58,.68],[-1.06,.40],[-.92,.06],
+           [-.30,.16],[.34,.10]]);
+    ctx.fill();
+    /* centre ridge stripe over the crown */
+    ctx.fillStyle="rgba(255,255,255,.88)";
+    hPath([[-.72,-.94],[-.28,-1.18],[.36,-1.13],[.72,-.70],
+           [.56,-.62],[.20,-.98],[-.30,-1.02],[-.54,-.78]]);
+    ctx.fill();
+    /* panel seams */
+    ctx.strokeStyle="rgba(8,14,28,.38)";ctx.lineWidth=Math.max(1,u*.014);
+    ctx.lineCap="round";
+    var s1=HP(.62,-.56),s2=HP(.30,-.10),s3=HP(.34,.34);
+    ctx.beginPath();ctx.moveTo(s1.x,s1.y);
+    ctx.quadraticCurveTo(s2.x,s2.y,s3.x,s3.y);ctx.stroke();
+    var s4=HP(-.78,-.78),s5=HP(-.88,-.10),s6=HP(-.80,.44);
+    ctx.beginPath();ctx.moveTo(s4.x,s4.y);
+    ctx.quadraticCurveTo(s5.x,s5.y,s6.x,s6.y);ctx.stroke();
+    /* lower trim band */
+    ctx.strokeStyle=kitDeep;ctx.lineWidth=Math.max(1.6,u*.026);
+    var t1=HP(.52,.48),t2=HP(-.10,.66),t3=HP(-.94,.42);
+    ctx.beginPath();ctx.moveTo(t1.x,t1.y);
+    ctx.quadraticCurveTo(t2.x,t2.y,t3.x,t3.y);ctx.stroke();
+    /* vent slots along the crown facet */
+    ctx.fillStyle="rgba(5,10,18,.62)";
+    [[-.52,-.86],[-.16,-1.0],[.20,-.98],[.52,-.80]].forEach(function(v){
+      var c=HP(v[0],v[1]);
+      ctx.save();ctx.translate(c.x,c.y);ctx.rotate(dir*.45);
+      ctx.beginPath();ctx.ellipse(0,0,hr*.17,hr*.055,0,0,7);ctx.fill();
+      ctx.restore()});
+    /* crown highlight on the lit facet */
+    ctx.strokeStyle="rgba(255,255,255,.8)";
+    ctx.lineWidth=Math.max(1.2,u*.018);
+    var hl1=HP(-.58,-.94),hl2=HP(-.05,-1.10);
+    ctx.beginPath();ctx.moveTo(hl1.x,hl1.y);ctx.lineTo(hl2.x,hl2.y);ctx.stroke();
+    /* peak: hard brim over the cage + shadow beneath */
+    ctx.fillStyle=shade(kit,.9);
+    hPath([[.66,-.58],[1.24,-.38],[1.26,-.26],[.82,-.14],[.62,-.30]]);
+    ctx.fill();
+    ctx.strokeStyle="rgba(8,14,28,.6)";ctx.lineWidth=1.1;ctx.stroke();
+    ctx.fillStyle="rgba(6,12,24,.30)";
+    hPath([[.82,-.14],[1.26,-.26],[1.10,-.08],[.74,.02]]);
+    ctx.fill();
+    /* angular ear cover: plate, hole, rivets */
+    ctx.fillStyle=shade(kit,.76);
+    hPath([[.06,-.06],[.34,.04],[.30,.52],[-.02,.66],[-.34,.50],[-.36,.02]]);
+    ctx.fill();
+    ctx.strokeStyle="rgba(8,14,28,.55)";ctx.lineWidth=1;ctx.stroke();
+    var ear=HP(-.02,.28);
+    ctx.fillStyle="rgba(8,14,28,.68)";
+    ctx.beginPath();ctx.ellipse(ear.x,ear.y,hr*.13,hr*.17,0,0,7);ctx.fill();
+    ctx.fillStyle="rgba(230,238,246,.9)";
+    [[.22,.12],[-.24,.12],[.16,.52]].forEach(function(v){
+      var c=HP(v[0],v[1]);
+      ctx.beginPath();ctx.arc(c.x,c.y,Math.max(1,hr*.045),0,7);ctx.fill()});
+    /* eye + brow in the face opening, behind the bars */
+    var eye=HP(.50,.02);
+    ctx.fillStyle="#241812";
+    ctx.beginPath();ctx.ellipse(eye.x,eye.y,hr*.075,hr*.10,0,0,7);ctx.fill();
+    ctx.fillStyle="#fff";
+    ctx.beginPath();ctx.arc(eye.x+dir*hr*.02,eye.y-hr*.035,
+      Math.max(.8,hr*.03),0,7);ctx.fill();
+    ctx.strokeStyle="rgba(30,20,14,.85)";
+    ctx.lineWidth=Math.max(1.2,u*.020);ctx.lineCap="round";
+    var br1=HP(.36,-.16),br2=HP(.64,-.10);
+    ctx.beginPath();ctx.moveTo(br1.x,br1.y);ctx.lineTo(br2.x,br2.y);ctx.stroke();
+    /* facemask cage: bowed grid hung from the peak */
+    function pBar(draw){
+      ctx.strokeStyle="rgba(10,18,30,.75)";
+      ctx.lineWidth=Math.max(2.2,u*.032);ctx.lineCap="round";
+      ctx.beginPath();draw();ctx.stroke();
+      ctx.strokeStyle="#e8eef4";
+      ctx.lineWidth=Math.max(1.4,u*.020);
+      ctx.beginPath();draw();ctx.stroke();
+    }
+    [.72,.94,1.14].forEach(function(fx){
+      pBar(function(){
+        var a=HP(fx-.14,-.30),b=HP(fx+.08,.22),c=HP(fx-.34,.86);
+        ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(b.x,b.y,c.x,c.y)})});
+    [.02,.34,.62].forEach(function(fy){
+      pBar(function(){
+        var a=HP(.48,fy),b=HP(1.06,fy+.06),c=HP(1.16,fy+.26);
+        ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(b.x,b.y,c.x,c.y)})});
+    /* chin cup + two-point strap to the ear cover */
+    var chin=HP(.52,.88);
     ctx.fillStyle="#dbe4ee";
-    ctx.beginPath();ctx.ellipse(H.x+dir*hr*.42,H.y+hr*.82,hr*.36,hr*.20,0,0,7);ctx.fill();
+    ctx.beginPath();ctx.ellipse(chin.x,chin.y,hr*.38,hr*.21,0,0,7);ctx.fill();
     ctx.strokeStyle="rgba(8,14,28,.4)";ctx.lineWidth=1;ctx.stroke();
-    ctx.strokeStyle="rgba(240,244,248,.95)";ctx.lineWidth=Math.max(1.2,u*.018);
-    ctx.beginPath();ctx.moveTo(H.x-dir*hr*.72,H.y+hr*.30);
-    ctx.quadraticCurveTo(H.x-dir*hr*.05,H.y+hr*.92,H.x+dir*hr*.36,H.y+hr*.84);
-    ctx.stroke();
+    ctx.strokeStyle="rgba(240,244,248,.95)";
+    ctx.lineWidth=Math.max(1.4,u*.022);ctx.lineCap="round";
+    var st1=HP(-.10,.52),st2=HP(.14,.88);
+    ctx.beginPath();ctx.moveTo(st1.x,st1.y);
+    ctx.quadraticCurveTo(st2.x,st2.y,chin.x-dir*hr*.18,chin.y);ctx.stroke();
+    var st3=HP(.24,.48);
+    ctx.beginPath();ctx.moveTo(st3.x,st3.y);
+    ctx.quadraticCurveTo(HP(.38,.74).x,HP(.38,.74).y,
+      chin.x-dir*hr*.05,chin.y-hr*.08);ctx.stroke();
     if(gk){ /* throat guard hanging from the mask, per reference */
       ctx.fillStyle="rgba(244,248,252,.98)";
       ctx.beginPath();
@@ -8799,7 +8943,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
       ctx.beginPath();ctx.moveTo(H.x+dir*hr*.27,H.y+hr*.98);
       ctx.lineTo(H.x+dir*hr*.28,H.y+hr*1.66);ctx.stroke();
     }
-    } /* end profile mask */
+    } /* end profile helmet */
   }
   ctx.restore();
 }
@@ -9141,6 +9285,53 @@ function readKeyboard(){
 /* ================= local input: touch gamepad + tilt ================= */
 var padState={x:0,y:0,pass:false,shoot:false,check:false,sw:false,sprint:false,dodge:false};
 var tiltOn=false,tiltVec={x:0,y:0},tiltBase=null;
+/* ===== touch pad pointer ownership (攻守切換搖桿不消失) =====
+   Pointer state lives OUTSIDE the DOM and outside the match state
+   machine: possession changes, auto-switch, goals, penalties and
+   quarter breaks never touch it. Tracking is window-level, so losing
+   pointer capture (iOS fires pointercancel when a second finger lands,
+   the toolbar collapses, or the pad node is re-parented) does not kill
+   a held stick: a cancel only SUSPENDS it for a grace window — the
+   vector and nub stay put, a later move with the same id resumes, and
+   only a real pointerup (or grace expiry with no resume) zeroes it.
+   Buttons track pointerIds individually, so one finger lifting can
+   never clear another finger's button. */
+var padStick={id:null,suspendUntil:0,base:null,nub:null};
+var padBtnIds={pass:{},shoot:{},check:{},sw:{},sprint:{},dodge:{}};
+var padBtnEls={},padBtnSuspend={};
+function padPointerActive(){
+  if(padStick.id!==null)return true;
+  for(var k in padBtnIds)if(Object.keys(padBtnIds[k]).length)return true;
+  return false;
+}
+function padInputActive(){
+  return padPointerActive()||Math.abs(padState.x)>.04||Math.abs(padState.y)>.04||
+    padState.pass||padState.shoot||padState.check||padState.sw||
+    padState.sprint||padState.dodge;
+}
+function padSyncBtn(key){
+  var on=Object.keys(padBtnIds[key]).length>0||
+    (padBtnSuspend[key]&&performance.now()<padBtnSuspend[key]);
+  padState[key]=!!on;
+  var el=padBtnEls[key];
+  if(el&&el.isConnected)el.classList.toggle("held",!!on);
+}
+function padExpireSuspended(){
+  var now=performance.now();
+  if(padStick.id!==null&&padStick.suspendUntil&&now>padStick.suspendUntil){
+    padStick.id=null;padStick.suspendUntil=0;padState.x=padState.y=0;
+    if(padStick.nub&&padStick.nub.isConnected)
+      padStick.nub.style.transform="translate(-50%,-50%)";
+    if(typeof sendInputNow==="function")sendInputNow(true);
+    if(typeof flushPendingPadMove==="function")flushPendingPadMove();
+  }
+  for(var k in padBtnSuspend){
+    if(padBtnSuspend[k]&&now>padBtnSuspend[k]){
+      padBtnSuspend[k]=0;padSyncBtn(k);
+      if(typeof sendInputNow==="function")sendInputNow(true);
+    }
+  }
+}
 function buildPad(container){
   currentPadEl=container;
   var ic=function(paths){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>'};
@@ -9153,45 +9344,89 @@ function buildPad(container){
    '<button class="pbtn" id="btnSwitch">'+ic('<path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4"/>')+'<span>切換</span></button></div>'+
    '<button id="btnSprint">衝刺</button><button id="btnDodge">閃切過人</button><div id="padwho"></div>';
   var base=container.querySelector("#stickbase"),nub=container.querySelector("#sticknub");
-  var stickId=null;
+  padStick.base=base;padStick.nub=nub;
   function setStick(e){
-    var r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    if(!base.isConnected)return;
+    var r=base.getBoundingClientRect();
+    if(r.width<10||r.height<10)return; /* mid-reparent: keep last vector */
+    var cx=r.left+r.width/2,cy=r.top+r.height/2;
     var dx=e.clientX-cx,dy=e.clientY-cy;
     if(document.body.classList.contains("forceLand")){
       var t=dx;if(document.body.classList.contains("flip")){dx=-dy;dy=t}else{dx=dy;dy=-t}}
     var max=Math.max(12,Math.min(r.width,r.height)/2-8),m=len(dx,dy);
-    if(!isFinite(dx+dy)){padState.x=padState.y=0;return}
+    if(!isFinite(dx+dy))return; /* never zero a held stick on a bad sample */
     if(m>max&&m>0){dx*=max/m;dy*=max/m}
     nub.style.transform="translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px))";
     var rx=dx/max,ry=dy/max,rm=len(rx,ry);
     if(rm<.12){padState.x=0;padState.y=0}
     else{var scaled=Math.min(1,(rm-.12)/.88)/rm;padState.x=rx*scaled;padState.y=ry*scaled}
   }
-  base.addEventListener("pointerdown",function(e){stickId=e.pointerId;
-    base.setPointerCapture(e.pointerId);setStick(e);e.preventDefault()});
-  base.addEventListener("pointermove",function(e){if(e.pointerId===stickId){setStick(e);
-    if(typeof sendInputNow==="function")sendInputNow()}});
-  function endStick(e){if(e.pointerId!==stickId)return;stickId=null;
-    padState.x=padState.y=0;nub.style.transform="translate(-50%,-50%)";
-    if(typeof sendInputNow==="function")sendInputNow(true)}
-  base.addEventListener("pointerup",endStick);
-  base.addEventListener("pointercancel",endStick);
+  padStick.set=setStick;
+  base.addEventListener("pointerdown",function(e){
+    padStick.id=e.pointerId;padStick.suspendUntil=0;
+    try{base.setPointerCapture(e.pointerId)}catch(err){}
+    setStick(e);e.preventDefault()});
   [["#btnShoot","shoot"],["#btnPass","pass"],["#btnCheck","check"],
    ["#btnSwitch","sw"],["#btnSprint","sprint"],["#btnDodge","dodge"]].forEach(function(pair){
     var el=container.querySelector(pair[0]),key=pair[1];
+    padBtnEls[key]=el;
     el.addEventListener("pointerdown",function(e){e.preventDefault();
-      el.setPointerCapture(e.pointerId);padState[key]=true;el.classList.add("held");
-      bufferEdge("pad",key);
+      try{el.setPointerCapture(e.pointerId)}catch(err){}
+      var was=padState[key];
+      padBtnIds[key][e.pointerId]=1;padBtnSuspend[key]=0;padSyncBtn(key);
+      if(!was)bufferEdge("pad",key);
       /* 按壓手感先區隔：射門按下是蓄力起手（重），傳球是輕點 */
       if(navigator.vibrate)navigator.vibrate(key==="shoot"?20:key==="pass"?6:12)});
-    function off(e){padState[key]=false;el.classList.remove("held");
-      if(typeof sendInputNow==="function")sendInputNow(true)}
-    el.addEventListener("pointerup",off);el.addEventListener("pointercancel",off);
     el.addEventListener("contextmenu",function(e){e.preventDefault()});
   });
+  /* window-level tracking, bound once: capture loss, re-parenting or a
+     state-machine screen change cannot strand a held finger */
+  if(!window.__padWinBound){
+    window.__padWinBound=true;
+    window.addEventListener("pointermove",function(e){
+      if(padStick.id!==null&&e.pointerId===padStick.id){
+        padStick.suspendUntil=0; /* resumed after a spurious cancel */
+        if(padStick.set)padStick.set(e);
+        if(typeof sendInputNow==="function")sendInputNow();
+      }
+    },{passive:true});
+    window.addEventListener("pointerup",function(e){
+      var changed=false;
+      if(padStick.id!==null&&e.pointerId===padStick.id){
+        padStick.id=null;padStick.suspendUntil=0;
+        padState.x=padState.y=0;changed=true;
+        if(padStick.nub&&padStick.nub.isConnected)
+          padStick.nub.style.transform="translate(-50%,-50%)";
+      }
+      for(var k in padBtnIds){
+        if(padBtnIds[k][e.pointerId]){
+          delete padBtnIds[k][e.pointerId];padBtnSuspend[k]=0;
+          padSyncBtn(k);changed=true;
+        }
+      }
+      if(changed&&typeof sendInputNow==="function")sendInputNow(true);
+      if(changed&&typeof flushPendingPadMove==="function")flushPendingPadMove();
+    },{passive:true});
+    window.addEventListener("pointercancel",function(e){
+      /* iOS cancels pointers for system gestures / second-finger
+         landing / toolbar collapse. Suspend, don't zero: the player
+         is usually still holding, and re-pressing mid-transition is
+         exactly the reported bug. Grace expiry in readPad cleans up
+         a genuinely abandoned pointer. */
+      if(padStick.id!==null&&e.pointerId===padStick.id)
+        padStick.suspendUntil=performance.now()+1600;
+      for(var k in padBtnIds){
+        if(padBtnIds[k][e.pointerId]){
+          delete padBtnIds[k][e.pointerId];
+          padBtnSuspend[k]=performance.now()+1200;padSyncBtn(k);
+        }
+      }
+    },{passive:true});
+  }
   return container.querySelector("#padwho");
 }
 function readPad(){
+  padExpireSuspended();
   var x=fin(padState.x),y=fin(padState.y);
   if(tiltOn&&len(x,y)<.1){x=fin(tiltVec.x);y=fin(tiltVec.y)}
   x=clamp(x,-1,1);y=clamp(y,-1,1);
@@ -10678,6 +10913,7 @@ function kickSpectator(idx){
   toast("已踢出觀眾");
 }
 function resetRoomLocal(showMenu){
+  if(typeof clearSavedMatch==="function")clearSavedMatch();
   /* 離房狀態重置：連線、席位、輸入、比賽、HUD、鏡頭快取全部歸零，
      回選單後再創房／加入不會帶著上一房的殘影。 */
   clearTimeout(net.retryT);clearTimeout(net.attemptT);
@@ -11448,12 +11684,13 @@ function preloadDivisionArt(d){
   if(_preloadedDiv[d])return;_preloadedDiv[d]=1;
   /* blue/red first (the P1/CPU cards shown immediately), decode()
      so the bitmap is paint-ready, not just downloaded */
-  ["blue","red","gold","green"].forEach(function(c){
+  /* only the two kits the versus screen shows first; gold/green and
+     the hero load on demand via CSS. Decoding all five full photos
+     (~35MB bitmaps) up front pressures 3GB phones into tab reloads. */
+  ["blue","red"].forEach(function(c){
     var im=new Image();im.decoding="async";
     im.src="assets/"+d+"-"+c+".webp";
     if(im.decode)im.decode().catch(function(){})});
-  var hero=new Image();hero.src="assets/"+d+".webp";
-  if(hero.decode)hero.decode().catch(function(){});
 }
 function setDivision(d){
   settings.division=d;document.body.dataset.division=d;
@@ -11520,14 +11757,36 @@ function updateHints(){
     var b=currentPadEl.querySelector("#"+id);
     if(b)b.classList.toggle("glow",(h.glow||[]).indexOf(id)>=0)});
 }
+var pendingPadParent=null;
+function flushPendingPadMove(){
+  if(pendingPadParent&&!padPointerActive()){
+    var p=pendingPadParent;pendingPadParent=null;ensurePadIn(p);
+  }
+}
 function ensurePadIn(parent){
   var pad=$("pad");if(!pad||!parent)return;
+  /* moving the pad node mid-touch kills pointer capture on iOS and
+     the held stick dies with it: defer until every finger lifts */
+  if(pad.parentElement!==parent&&padPointerActive()){
+    pendingPadParent=parent;currentPadEl=pad;return;
+  }
   if(pad.parentElement!==parent)parent.appendChild(pad);
-  if(currentPadEl!==pad||!pad.querySelector("#stickbase"))padWhoEl=buildPad(pad);
+  if((currentPadEl!==pad||!pad.querySelector("#stickbase"))&&!padPointerActive())
+    padWhoEl=buildPad(pad);
   else padWhoEl=pad.querySelector("#padwho");
   currentPadEl=pad;
 }
-function setPad(on,label){
+function setPad(on,label,force){
+  /* mid-match on a touch phone the pad is the player's hands: no
+     possession switch, substitution, goal restart or room packet may
+     hide it. Only an explicit player toggle (force) or leaving the
+     match (started=false) turns it off. */
+  if(!on&&!force&&started&&padVisible&&mySlot>=0&&
+     (mode==="phone1"||mode==="phone2"||mode==="guest-field"||mode==="guest-pad")&&
+     typeof isTouchPhone==="function"&&isTouchPhone()){
+    if(padWhoEl&&label)padWhoEl.textContent=label;
+    return;
+  }
   padVisible=on;var pad=$("pad");
   if(pad)pad.classList.toggle("on",on);
   if(padWhoEl&&label)padWhoEl.textContent=label;
@@ -11572,6 +11831,7 @@ function recenterViewport(){try{
   document.addEventListener(ev,function(e){e.preventDefault()},
     {passive:false})});                       // iOS 雙指縮放
 document.addEventListener("touchstart",function(e){
+  if(e.target.closest&&e.target.closest("#pad"))return; // pad owns its touches (touch-action:none); preventDefault here cancels the held stick pointer on iOS
   if(e.touches&&e.touches.length>1)
     e.preventDefault();                        // pinch starts here: block before it zooms (every screen)
 },{passive:false});
@@ -11582,7 +11842,7 @@ document.addEventListener("touchstart",function(e){
 var lastTapEnd=0,lastTapX=0,lastTapY=0;
 document.addEventListener("touchend",function(e){
   if(!document.body.classList.contains("ingame"))return;
-  if(e.target.closest&&e.target.closest("input,textarea,select"))return;
+  if(e.target.closest&&e.target.closest("input,textarea,select,#pad"))return;
   var t=e.changedTouches&&e.changedTouches[0];if(!t)return;
   var now=performance.now();
   if(now-lastTapEnd<350&&Math.abs(t.clientX-lastTapX)<48&&
@@ -11590,6 +11850,7 @@ document.addEventListener("touchend",function(e){
   lastTapEnd=now;lastTapX=t.clientX;lastTapY=t.clientY;
 },{passive:false});
 document.addEventListener("touchmove",function(e){
+  if(e.target.closest&&e.target.closest("#pad"))return; // stick/buttons: touch-action:none already blocks scroll/zoom
   if(e.touches&&e.touches.length>1){e.preventDefault();return} // 雙指
   if(!e.target.closest||!e.target.closest(SCROLL_OK))
     e.preventDefault();                        // 拖曳捲動／下拉重新整理
@@ -11700,11 +11961,20 @@ function setForceLand(on,flip){
     if(mode==="miniplay"&&typeof fitMiniCanvas==="function")fitMiniCanvas();
   },ms)});
 }
+var gatePortraitSince=0;
 function refreshOrientation(){
   recenterViewport();               // 視窗被拖偏立刻拉回原點
   var sizeChanged=syncViewportSize();
   var land=viewportLandscape();
   var ingame=document.body.classList.contains("ingame");
+  /* a held stick outranks layout churn: Safari toolbar collapse can
+     flip the viewport signal for a beat mid-play; rotating the stage
+     or raising the gate then moves the pad out from under the thumb */
+  if(ingame&&typeof padPointerActive==="function"&&padPointerActive()&&
+     document.body.classList.contains("ingame")){
+    if(sizeChanged){fieldKey="";fitCanvas()}
+    return;
+  }
   if(land){
     /* true landscape viewport fills naturally; drop every forced state */
     orientDismissed=false;manualForce=false;manualFlip=false;
@@ -11720,8 +11990,14 @@ function refreshOrientation(){
   if(!ingame&&manualForce&&!deviceLandscape()){
     manualForce=false;manualFlip=false;setForceLand(false);
   }
-  var gate=!land&&!forceLand&&!orientDismissed&&isTouchPhone()&&ingame;
-  document.body.classList.toggle("gateOn",gate);
+  var wantGate=!land&&!forceLand&&!orientDismissed&&isTouchPhone()&&ingame;
+  /* gate hysteresis: portrait must persist ~1.2s before the gate
+     covers the pad mid-match (toolbar flicker must not eat a play) */
+  if(wantGate&&started){
+    if(!gatePortraitSince)gatePortraitSince=performance.now();
+    if(performance.now()-gatePortraitSince<1200)wantGate=false;
+  }else gatePortraitSince=0;
+  document.body.classList.toggle("gateOn",wantGate);
   if(sizeChanged){
     fieldKey="";fitCanvas();
     if(mode==="miniplay"&&typeof fitMiniCanvas==="function")fitMiniCanvas();
@@ -11778,6 +12054,7 @@ $("landFlip").addEventListener("click",function(){
   toast("已翻轉橫向方向")});
 function startMode(m){
   if(!settings.division){showScreen("division");return}
+  if(typeof clearSavedMatch==="function")clearSavedMatch();
   closeOverlays();
   ensurePadIn($("stage"));
   mode=m;if(window.__qc){window.__qc.startAt=Date.now();window.__qc.matches++;
@@ -11859,6 +12136,100 @@ function doBegin(){
   startQuarter(G,1);renderConn();syncHud(G);
   try{draw(G)}catch(e){camInit=false;fitCanvas()}
 }
+/* ===== match snapshot: survive a Safari tab reload =====
+   iPhone Safari kills/reloads heavy tabs under memory pressure with
+   no JS warning and no location.reload() anywhere in this file — the
+   player just lands back on the entry screen (with its 加入房間
+   button, or the QR auto-join overlay if the URL carried ?room=).
+   So the live match is snapshotted to sessionStorage every second
+   and on pagehide; on load a fresh snapshot restores straight into
+   the match (score/clock/quarter/possession/positions) and suppresses
+   QR auto-join. Single-player therefore never shows join-room after
+   a reload. Intentional exits (quit / leave / result / new match)
+   clear the snapshot. */
+var MATCH_SNAP_KEY="lacrosseMatchSnap.v1";
+function clearSavedMatch(){
+  try{sessionStorage.removeItem(MATCH_SNAP_KEY)}catch(e){}
+}
+function saveMatchSnapshot(){
+  try{
+    var g=isHost?G:S;
+    if(!started||!g||g.over||!mode||mode==="mini"||mode==="miniplay")return;
+    var b=g.ball,holder=b.state==="held"?b.holder:null;
+    var snap={v:1,at:Date.now(),mode:mode,mySlot:mySlot,
+      division:settings.division,diff:settings.diff,
+      quarterLen:settings.quarterLen,camera:settings.camera,
+      score:g.score.slice(),quarter:g.quarter,clock:g.clock,
+      shotClock:g.shotClock,possTeam:g.possTeam,ot:!!g.ot,
+      activeIdx:g.activeIdx.slice(),stats:g.stats,
+      ball:{x:b.x,y:b.y,state:holder?"held":"loose",
+        holderTeam:holder?holder.team:-1,holderIdx:holder?holder.idx:-1},
+      players:g.players.map(function(pl){return{
+        team:pl.team,idx:pl.idx,x:pl.x,y:pl.y,face:pl.face,
+        stamina:pl.stamina}}) };
+    sessionStorage.setItem(MATCH_SNAP_KEY,JSON.stringify(snap));
+  }catch(e){}
+}
+setInterval(saveMatchSnapshot,1000);
+window.addEventListener("pagehide",saveMatchSnapshot);
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden)saveMatchSnapshot()});
+function restoreSavedMatch(){
+  var snap=null;
+  try{snap=JSON.parse(sessionStorage.getItem(MATCH_SNAP_KEY)||"null")}
+  catch(e){}
+  if(!snap||snap.v!==1||!snap.division)return false;
+  if(Date.now()-snap.at>30*60*1000){clearSavedMatch();return false}
+  if(!snap.players||snap.players.length!==12)return false;
+  try{
+    settings.quarterLen=snap.quarterLen||settings.quarterLen;
+    setDivision(snap.division);
+    setDiff(snap.diff==null?settings.diff:snap.diff);
+    setCamera(snap.camera==null?settings.camera:snap.camera,true);
+    mode="phone1";isHost=true;
+    mySlot=(snap.mySlot===1)?1:0;
+    control=["ai","ai"];control[mySlot]="local";refreshHumanSlots();
+    G=newGame();S=null;
+    G.score=[snap.score[0]|0,snap.score[1]|0];
+    G.quarter=clamp(snap.quarter|0,1,4);G.clock=Math.max(1,snap.clock||60);
+    G.shotClock=clamp(snap.shotClock||SHOT_CLOCK,1,SHOT_CLOCK);
+    G.possTeam=snap.possTeam;G.ot=!!snap.ot;G.introDone=true;
+    G.activeIdx=[clamp(snap.activeIdx[0]|0,1,5),clamp(snap.activeIdx[1]|0,1,5)];
+    if(snap.stats)G.stats=snap.stats;
+    snap.players.forEach(function(sp){
+      var pl=teamPlayers(G,sp.team)[sp.idx];if(!pl)return;
+      pl.x=clamp(sp.x,-FIELD_L/2,FIELD_L/2);
+      pl.y=clamp(sp.y,-FIELD_W/2,FIELD_W/2);
+      pl.face=sp.face||pl.face;pl.vx=pl.vy=0;
+      if(sp.stamina!=null)pl.stamina=clamp(sp.stamina,0,1);
+      pl._px=pl.x;pl._py=pl.y;
+    });
+    G.ball.x=clamp(snap.ball.x,-FIELD_L/2,FIELD_L/2);
+    G.ball.y=clamp(snap.ball.y,-FIELD_W/2,FIELD_W/2);
+    G.ball.vx=G.ball.vy=0;
+    var holder=snap.ball.holderTeam>=0?
+      teamPlayers(G,snap.ball.holderTeam)[snap.ball.holderIdx]:null;
+    if(holder&&snap.ball.state==="held"){
+      G.ball.state="held";G.ball.holder=holder;
+      G.ball.x=holder.x;G.ball.y=holder.y;G.lastTouch=holder.team;
+    }else{G.ball.state="loose";G.ball.holder=null}
+    G.crossed=true;G.clearTimer=-1;G.freeze=.9;G.drawPending=false;
+    document.body.classList.remove("bigscreen");
+    closeOverlays();ensurePadIn($("stage"));
+    showScreen("game");$("lobby").style.display="none";
+    $("btnPause").style.display="";$("btnPause").textContent="暫停";
+    setPad(!isDesktopKeyboard(),
+      "P"+(mySlot+1)+" "+TEAM_NAME[mySlot]+" · 左搖桿移動、右按鈕傳球／射門");
+    tutorialSeen=true;started=true;paused=false;camInit=false;
+    repairSimState(G);syncHud(G);renderConn();fitCanvas();
+    showBanner(G,"比賽已恢復",
+      "藍 "+G.score[0]+" : "+G.score[1]+" 紅 · 第 "+G.quarter+" 節 "+
+      fmtClock(G.clock)+"，繼續打",2.2);
+    toast("頁面被系統重載，已自動恢復到比賽中");
+    window.__matchRestored=true;
+    return true;
+  }catch(e){clearSavedMatch();return false}
+}
 function padLabel(){
   return "P"+(mySlot+1)+" "+TEAM_NAME[mySlot]+" · "+divLabel()+
     " · 左搖桿移動、右按鈕傳球／射門";
@@ -11910,6 +12281,7 @@ function enterGuestField(){
   tryFullscreen();
 }
 function quitToMenu(){
+  if(typeof clearSavedMatch==="function")clearSavedMatch();
   if(typeof closeTacticQuick==="function")closeTacticQuick(false);
   if(roomState.active){
     // Leaving a match is not leaving the room: connection + seats stay.
@@ -12497,7 +12869,7 @@ $("btnResume").addEventListener("click",resumeGame);
 $("btnPauseQuit").addEventListener("click",function(){
   $("pauseOverlay").classList.remove("open");paused=false;quitToMenu()});
 $("btnPad").addEventListener("click",function(){
-  setPad(!padVisible,"P"+(mySlot+1)+" "+TEAM_NAME[Math.max(0,mySlot)]+" 手柄");
+  setPad(!padVisible,"P"+(mySlot+1)+" "+TEAM_NAME[Math.max(0,mySlot)]+" 手柄",true);
 });
 var tacQuickTimer=null,tacQuickPadWas=false,tacQuickPaused=false;
 function closeTacticQuick(resume){
@@ -12578,7 +12950,7 @@ $("pauseTilt").addEventListener("click",function(){toggleTilt($("pauseTilt"))});
 $("pauseSound").addEventListener("click",function(){setSound(!soundOn);
   toast(soundOn?"音效已開":"已靜音")});
 $("pausePad").addEventListener("click",function(){
-  setPad(!padVisible,"P"+(mySlot+1)+" "+TEAM_NAME[Math.max(0,mySlot)]+" 手柄");
+  setPad(!padVisible,"P"+(mySlot+1)+" "+TEAM_NAME[Math.max(0,mySlot)]+" 手柄",true);
   toast(padVisible?"觸控手柄已開":"觸控手柄已關（鍵盤操作）")});
 $("btnTilt2").addEventListener("click",function(){toggleTilt($("btnTilt2"))});
 $("btnCoach").addEventListener("click",function(){
@@ -12643,8 +13015,8 @@ function openMiniHub(){
   if(!settings.division)setDivision("men");
   /* warm the four card photos; placeholders already show underneath,
      so first entry is a soft colour image, never a black frame */
-  ["red","blue","gold","green"].forEach(function(c){
-    var im=new Image();im.src="assets/"+settings.division+"-"+c+".webp"});
+  /* card photos load via CSS when the hub paints; warming all four
+     full-size decodes here only adds memory pressure */
   if(typeof miniBgLoad==="function")miniBgLoad(); /* stadium art warm */
   closeOverlays();mode="mini";started=false;paused=false;
   var pkRoomBtn=$("pkRoom");
@@ -13719,7 +14091,7 @@ function miniBgLoad(){
   if(miniBgImg)return;
   miniBgImg=new Image();
   miniBgImg.onload=function(){miniBgImgReady=true;miniBgKey=""};
-  miniBgImg.src="assets/81b1439c798a.webp";
+  miniBgImg.src="assets/44147e519fff.webp";
 }
 function miniBackground(W,H){
   miniBgLoad();
@@ -15119,64 +15491,143 @@ function drawMiniChibi(c,p,x,ground,eff,role,holding){
     c.beginPath();c.moveTo(headC.x-Ht*.10,eyeY+Ht*.032);
     c.lineTo(headC.x-Ht*.045,eyeY-Ht*.042);c.stroke();
   }else{
-    /* helmet shell: dome, side flaps, ear hole, centre ridge, shine */
+    /* ===== chibi field helmet: faceted shell, not an egg =====
+       Flattened crown with centre ridge panel, panel seams, vent
+       slots, hard peak brim over the cage, angular ear covers with
+       holes/rivets; eyes stay open behind the bars. */
     var hg=c.createLinearGradient(headC.x-Ht*headR,headC.y-Ht*headR,
       headC.x+Ht*headR,headC.y+Ht*.06);
     hg.addColorStop(0,kitLite);hg.addColorStop(.5,kit);
     hg.addColorStop(1,kitDeep);
-    /* side flaps first, behind the cage, clear of the cheeks */
+    var hTop=headC.y-Ht*.012-Ht*headR*1.04;
+    /* angular ear covers first, behind the cage, clear of cheeks */
     [-1,1].forEach(function(sd){
-      ell({x:headC.x+sd*Ht*.168,y:headC.y+Ht*.035},.045,.105,hg,lean);
-      c.strokeStyle=ink;c.lineWidth=Math.max(1,Ht*.007);
-      c.beginPath();c.ellipse(headC.x+sd*Ht*.168,headC.y+Ht*.035,
-        Ht*.045,Ht*.105,lean,0,7);c.stroke()});
-    /* dome cap: bottom edge rides the forehead, eyes stay open */
+      c.fillStyle=shade(kit,.76);c.beginPath();
+      c.moveTo(headC.x+sd*Ht*.128,headC.y-Ht*.075);
+      c.lineTo(headC.x+sd*Ht*.188,headC.y-Ht*.030);
+      c.lineTo(headC.x+sd*Ht*.180,headC.y+Ht*.105);
+      c.lineTo(headC.x+sd*Ht*.128,headC.y+Ht*.135);
+      c.lineTo(headC.x+sd*Ht*.112,headC.y+Ht*.010);
+      c.closePath();c.fill();
+      c.strokeStyle=ink;c.lineWidth=Math.max(1,Ht*.007);c.stroke();
+      ell({x:headC.x+sd*Ht*.150,y:headC.y+Ht*.040},.020,.028,
+        "rgba(10,16,26,.68)",lean);
+      c.fillStyle="rgba(230,238,246,.9)";
+      [[.168,-.012],[.140,.105]].forEach(function(v){
+        c.beginPath();c.arc(headC.x+sd*Ht*v[0],headC.y+Ht*v[1],
+          Math.max(1,Ht*.007),0,7);c.fill()});
+    });
+    /* faceted shell: flat crown, angled sides, stepped lower edge */
     c.fillStyle=hg;c.beginPath();
-    c.ellipse(headC.x,headC.y-Ht*.012,Ht*headR*1.06,Ht*headR*1.02,lean,
-      Math.PI*.99,Math.PI*2.01);
-    c.quadraticCurveTo(headC.x+Ht*.10,headC.y-Ht*.118,
-      headC.x,headC.y-Ht*.128);
-    c.quadraticCurveTo(headC.x-Ht*.10,headC.y-Ht*.118,
-      headC.x-Ht*headR*1.06,headC.y-Ht*.012);
+    c.moveTo(headC.x-Ht*.170,headC.y-Ht*.030);
+    c.lineTo(headC.x-Ht*.178,headC.y-Ht*.105);
+    c.lineTo(headC.x-Ht*.128,hTop+Ht*.018);
+    c.lineTo(headC.x-Ht*.048,hTop);
+    c.lineTo(headC.x+Ht*.048,hTop);
+    c.lineTo(headC.x+Ht*.128,hTop+Ht*.018);
+    c.lineTo(headC.x+Ht*.178,headC.y-Ht*.105);
+    c.lineTo(headC.x+Ht*.170,headC.y-Ht*.030);
+    c.lineTo(headC.x+Ht*.118,headC.y-Ht*.052);
+    c.quadraticCurveTo(headC.x,headC.y-Ht*.118,
+      headC.x-Ht*.118,headC.y-Ht*.052);
     c.closePath();c.fill();
     c.strokeStyle=ink;c.lineWidth=Math.max(1.1,Ht*.008);c.stroke();
-    /* forehead pad band along the cap edge */
-    c.strokeStyle=kitDeep;c.lineCap="round";
-    c.lineWidth=Math.max(2,Ht*.020);c.beginPath();
-    c.moveTo(headC.x-Ht*.155,headC.y-Ht*.055);
-    c.quadraticCurveTo(headC.x,headC.y-Ht*.140,
-      headC.x+Ht*.155,headC.y-Ht*.055);c.stroke();
-    /* white centre stripe + ridge */
-    c.strokeStyle="rgba(255,255,255,.92)";c.lineCap="round";
-    c.lineWidth=Math.max(2.4,Ht*.034);c.beginPath();
-    c.ellipse(headC.x,headC.y-Ht*.012,Ht*headR*.99,Ht*headR*.96,lean,
-      Math.PI*1.38,Math.PI*1.62);c.stroke();
-    c.strokeStyle="rgba(255,255,255,.55)";
-    c.lineWidth=Math.max(1.4,Ht*.014);c.beginPath();
-    c.ellipse(headC.x,headC.y-Ht*.012,Ht*headR*.90,Ht*headR*.86,lean,
-      Math.PI*1.14,Math.PI*1.44);c.stroke();
-    /* ear holes */
+    /* right side panel shading */
+    c.fillStyle="rgba(6,12,24,.18)";c.beginPath();
+    c.moveTo(headC.x+Ht*.070,hTop+Ht*.006);
+    c.lineTo(headC.x+Ht*.128,hTop+Ht*.018);
+    c.lineTo(headC.x+Ht*.178,headC.y-Ht*.105);
+    c.lineTo(headC.x+Ht*.170,headC.y-Ht*.030);
+    c.lineTo(headC.x+Ht*.118,headC.y-Ht*.052);
+    c.quadraticCurveTo(headC.x+Ht*.085,headC.y-Ht*.085,
+      headC.x+Ht*.070,hTop+Ht*.006);
+    c.closePath();c.fill();
+    /* centre ridge stripe panel */
+    c.fillStyle="rgba(255,255,255,.88)";c.beginPath();
+    c.moveTo(headC.x-Ht*.028,hTop+Ht*.002);
+    c.lineTo(headC.x+Ht*.034,hTop+Ht*.002);
+    c.lineTo(headC.x+Ht*.046,headC.y-Ht*.108);
+    c.lineTo(headC.x-Ht*.046,headC.y-Ht*.108);
+    c.closePath();c.fill();
+    c.strokeStyle="rgba(8,14,28,.30)";c.lineWidth=Math.max(1,Ht*.006);
+    c.stroke();
+    /* panel seams */
+    c.strokeStyle="rgba(8,14,28,.38)";c.lineCap="round";
+    c.lineWidth=Math.max(1.2,Ht*.009);
     [-1,1].forEach(function(sd){
-      ell({x:headC.x+sd*Ht*.152,y:headC.y+Ht*.045},.026,.032,
-        "rgba(10,16,26,.55)",lean)});
-    /* facemask cage: eyes stay readable behind thin bars */
-    c.strokeStyle="rgba(226,236,246,.92)";c.lineCap="round";
-    c.lineWidth=Math.max(1.6,Ht*.013);
-    [-.088,-.044,0,.044,.088].forEach(function(off){
       c.beginPath();
-      c.moveTo(headC.x+off*Ht,headC.y-Ht*.062);
-      c.quadraticCurveTo(headC.x+off*1.18*Ht,headC.y+Ht*.05,
-        headC.x+off*.82*Ht,headC.y+Ht*.148);c.stroke()});
+      c.moveTo(headC.x+sd*Ht*.062,hTop+Ht*.010);
+      c.quadraticCurveTo(headC.x+sd*Ht*.128,headC.y-Ht*.150,
+        headC.x+sd*Ht*.150,headC.y-Ht*.062);c.stroke();
+    });
+    /* vent slots on both crown facets */
+    c.fillStyle="rgba(5,10,18,.62)";
+    [-1,1].forEach(function(sd){
+      [[.082,-.168],[.112,-.140],[.140,-.104]].forEach(function(v){
+        c.save();c.translate(headC.x+sd*Ht*v[0],headC.y+Ht*v[1]);
+        c.rotate(sd*.55);
+        c.beginPath();c.ellipse(0,0,Ht*.020,Ht*.007,0,0,7);c.fill();
+        c.restore()});
+    });
+    /* crown highlight */
+    c.strokeStyle="rgba(255,255,255,.85)";c.lineCap="round";
+    c.lineWidth=Math.max(1.4,Ht*.013);
+    c.beginPath();
+    c.moveTo(headC.x-Ht*.118,hTop+Ht*.030);
+    c.lineTo(headC.x-Ht*.058,hTop+Ht*.010);c.stroke();
+    /* peak brim: hard band over the cage, shadow underneath */
+    c.fillStyle=shade(kit,.9);c.beginPath();
+    c.moveTo(headC.x-Ht*.168,headC.y-Ht*.082);
+    c.quadraticCurveTo(headC.x,headC.y-Ht*.122,
+      headC.x+Ht*.168,headC.y-Ht*.082);
+    c.lineTo(headC.x+Ht*.182,headC.y-Ht*.052);
+    c.quadraticCurveTo(headC.x,headC.y-Ht*.082,
+      headC.x-Ht*.182,headC.y-Ht*.052);
+    c.closePath();c.fill();
+    c.strokeStyle=ink;c.lineWidth=Math.max(1.1,Ht*.008);c.stroke();
+    c.fillStyle="rgba(6,12,24,.28)";c.beginPath();
+    c.moveTo(headC.x-Ht*.150,headC.y-Ht*.048);
+    c.quadraticCurveTo(headC.x,headC.y-Ht*.074,
+      headC.x+Ht*.150,headC.y-Ht*.048);
+    c.quadraticCurveTo(headC.x,headC.y-Ht*.030,
+      headC.x-Ht*.150,headC.y-Ht*.048);
+    c.closePath();c.fill();
+    /* facemask cage: bowed grid, eyes readable behind thin bars */
+    function mBar(draw){
+      c.strokeStyle="rgba(10,18,30,.72)";c.lineCap="round";
+      c.lineWidth=Math.max(2.2,Ht*.019);
+      c.beginPath();draw();c.stroke();
+      c.strokeStyle="rgba(232,240,248,.95)";
+      c.lineWidth=Math.max(1.5,Ht*.012);
+      c.beginPath();draw();c.stroke();
+    }
+    [-.096,-.048,0,.048,.096].forEach(function(off){
+      mBar(function(){
+        c.moveTo(headC.x+off*Ht,headC.y-Ht*.062);
+        c.quadraticCurveTo(headC.x+off*1.20*Ht,headC.y+Ht*.05,
+          headC.x+off*.80*Ht,headC.y+Ht*.148)})});
     [-.045,.028,.098].forEach(function(off){
-      c.beginPath();
-      c.moveTo(headC.x-Ht*.118,headC.y+off*Ht);
-      c.quadraticCurveTo(headC.x,headC.y+(off+.022)*Ht,
-        headC.x+Ht*.118,headC.y+off*Ht);c.stroke()});
+      mBar(function(){
+        c.moveTo(headC.x-Ht*.124,headC.y+off*Ht);
+        c.quadraticCurveTo(headC.x,headC.y+(off+.024)*Ht,
+          headC.x+Ht*.124,headC.y+off*Ht)})});
     /* chin cup + strap */
     c.fillStyle="#f2f5f8";c.beginPath();
     c.ellipse(headC.x,headC.y+Ht*.150,Ht*.058,Ht*.030,lean,0,Math.PI);
     c.closePath();c.fill();
     c.strokeStyle=ink;c.lineWidth=Math.max(1,Ht*.007);c.stroke();
+    /* chin straps: ear cover -> cup, with buckle dots */
+    c.strokeStyle="rgba(240,244,248,.95)";c.lineCap="round";
+    c.lineWidth=Math.max(1.6,Ht*.013);
+    [-1,1].forEach(function(sd){
+      c.beginPath();
+      c.moveTo(headC.x+sd*Ht*.148,headC.y+Ht*.092);
+      c.quadraticCurveTo(headC.x+sd*Ht*.104,headC.y+Ht*.146,
+        headC.x+sd*Ht*.040,headC.y+Ht*.154);c.stroke();
+      c.fillStyle="#2a3646";c.beginPath();
+      c.arc(headC.x+sd*Ht*.108,headC.y+Ht*.132,
+        Math.max(1.2,Ht*.009),0,7);c.fill();
+    });
     if(gk){ /* throat guard: a small smoked-clear polycarbonate
        plate strapped under the cage (the old big white trapezoid
        read as a beard) — kit trim, two strap lines, chest visible
@@ -16168,7 +16619,7 @@ function mergeInputs(){
       /* Keyboard and touch pad are one controller, not rivals: WASD +
          on-screen 閃切 and joystick + R both work. Direction prefers
          the stick when it is actually deflected; buttons are OR-ed. */
-      var padMine=slot===mySlot&&padVisible;
+      var padMine=slot===mySlot&&(padVisible||padInputActive());
       var usePadDir=padMine&&len(pad.x,pad.y)>.08;
       var dirSrc=usePadDir?pad:kb[slot];
       src={x:dirSrc.x,y:dirSrc.y,
@@ -16402,8 +16853,15 @@ function updateQrPanel(){
   syncStartGate();
 }
 prewarmPeers();
+/* reload recovery first: a live match snapshot wins over QR join */
+if(typeof restoreSavedMatch==="function")restoreSavedMatch();
 /* scan-to-join: ?room=123456&role=pad|field&slot=0|1 */
 (function autoJoinFromQr(){
+  if(window.__matchRestored){
+    /* strip ?room= so the next reload cannot bounce into join-room */
+    try{history.replaceState(null,"",location.pathname)}catch(e){}
+    return;
+  }
   var q;
   try{q=new URLSearchParams(window.location.search)}catch(e){return}
   var room=(q.get("room")||"").trim(),role=q.get("role"),
