@@ -4026,13 +4026,20 @@ function setFormation(g,draw){
   }
 }
 function showBanner(g,main,sub,secs){
+  /* ONE event banner at a time (+ the bottom hint): the banner
+     carries main+sub, so commentary must not repeat the same
+     event underneath it */
   if(/抄截成功|攔截傳球|Brush|開球反應|Quick Stick/.test(main||"")){
     setCommentary(main,sub);return}
   g.banner=main;g.bannerSub=sub||"";g.bannerT=secs||1.6;
-  setCommentary(main,sub)}
+  var cel=$("commentary");if(cel)cel.classList.remove("show");
+  if(isHost)lastHudEvent={id:lastHudEvent.id+1,main:main,sub:sub||""}}
 var lastHudEvent={id:0,main:"",sub:""};
 function applyCommentary(main,sub){
   if(!settings.subs)return; // 轉播字幕關：播報下標不顯示（事件橫幅主標保留）
+  /* banner already showing this event: never stack a second one */
+  var bg=(typeof G!=="undefined"&&G)||(typeof S!=="undefined"&&S);
+  if(bg&&bg.bannerT>0&&bg.banner)return;
   var el=$("commentary");if(!el)return;
   el.textContent=main+(sub?" · "+sub:"");
   el.classList.add("show");
@@ -7020,9 +7027,6 @@ function draw(g){
     ctx.lineTo(X(crossPt.x)-cd2*u*.25,Y(crossPt.y)-u*.92);
     ctx.lineTo(X(crossPt.x)-cd2*u*.25,Y(crossPt.y)-u*.18);
     ctx.closePath();ctx.fill();
-    clearLabel={x:X((holder.x+crossPt.x)/2),
-      y:Y((holder.y+crossPt.y)/2)-u*1.7,
-      t:"過中線 "+Math.ceil(g.clearTimer)+"s",urgent:urgentClear};
   }
   /* 射門衝擊環＋植腳塵土（傳球無） */
   for(var rfi=releaseFx.length-1;rfi>=0;rfi--){var rfx=releaseFx[rfi];
@@ -7327,6 +7331,9 @@ function draw(g){
   var MOVE_LABEL={crossover:"Crossover 換手變向",spin:"Spin 背轉護球",
     inout:"In-and-Out 假切回中",hesitation:"Hesitation 急停再啟動",
     face:"Face Dodge 正面閃切",slide:"滑步封邊"};
+  /* at most one canvas event pill at a time — several players
+     moving/beaten in the same second used to stack pills */
+  var eventPill=null;
   g.players.forEach(function(pl){
     var mk3=pl.move?pl.move.kind:(pl._moveKind||"");
     var mName=(pl._moveLabelT>0&&pl._moveLabel)?pl._moveLabel:
@@ -7336,13 +7343,21 @@ function draw(g){
         /Spin/.test(mName)?"Spin！":/In-and-Out/.test(mName)?"In-and-Out！":
         /Hesitation/.test(mName)?"Hesitation！":/Face/.test(mName)?"Face Dodge！":
         mName.split(" · ").pop();
-      labelPill(X(pl.x),Y(pl.y)-u*3.22,shortMove,
-        "rgba(255,201,77,.98)","#241a02",10.5);
+      var pri=pl===holder?3:2;
+      if(!eventPill||pri>eventPill.pri)
+        eventPill={pri:pri,x:X(pl.x),y:Y(pl.y)-u*3.22,t:shortMove,
+          bg:"rgba(255,201,77,.98)",fg:"#241a02",fs:10.5};
     }else if((pl.beatT||0)>.32&&onScr(pl)){
-      labelPill(X(pl.x),Y(pl.y)-u*3.26,"被晃開！",
-        "rgba(127,29,29,.94)","#fecaca",10);
+      if(!eventPill)
+        eventPill={pri:1,x:X(pl.x),y:Y(pl.y)-u*3.26,t:"被晃開！",
+          bg:"rgba(127,29,29,.94)",fg:"#fecaca",fs:10};
     }
   });
+  var willCallout=mode!=="host2"&&mySlot>=0&&
+    (tacticArrowT[mySlot]>0||coachFreeze)&&g.callout&&holder;
+  if(eventPill&&!willCallout)
+    labelPill(eventPill.x,eventPill.y,eventPill.t,eventPill.bg,
+      eventPill.fg,eventPill.fs);
   humanSlots.forEach(function(slot){
     var ap=teamPlayers(g,slot)[g.activeIdx[slot]];if(!ap||ap.role==="gk"||!onScr(ap))return;
     var grow=1+switchFx[slot]*.35;
@@ -7991,22 +8006,25 @@ function ikJoint(ax,ay,bx,by,l1,l2,poleX,poleY){
   return{x:ax+ux*a+px*h,y:ay+uy*a+py*h};
 }
 function gripTargets(p,holding,g,gk){
-  var top=.60,bot=.24;                       // idle / defence ready
+  /* fractions from the butt: top hand up near the throat, bottom
+     hand on the butt cap — the old .58/.26 pair stacked both
+     fists mid-shaft with a bare tail below (the dumbbell) */
+  var top=.66,bot=.08;                       // idle / defence ready
   var incoming=g&&g.ball&&g.ball.state==="pass"&&g.ball.target===p;
-  if(holding){top=.58;bot=.20}               // cradle: clear shaft above top hand
-  if(p.pose==="drawWomen"){top=.76;bot=.36}   // top hand below throat, bottom lower
-  if(p.pose==="drawMen"){top=.70;bot=.30}     // both gloved hands on the ground
-  if(incoming||(p.recvT||0)>.28){top=.65;bot=.30} // catch: brief rise, never at throat
+  if(holding){top=.70;bot=.05}               // cradle: top near head, bottom on butt
+  if(p.pose==="drawWomen"){top=.74;bot=.34}   // top hand below throat, bottom lower
+  if(p.pose==="drawMen"){top=.70;bot=.28}     // both gloved hands on the ground
+  if(incoming||(p.recvT||0)>.28){top=.72;bot=.14} // catch: brief rise, never at throat
   if(p.swing>0.02){
     var q=1-clamp(p.swing,0,1),qe=q*q*(3-2*q);
-    if(p.swingKind==="shot"){top=.44+.14*qe;bot=.05+.13*qe} // release grips = charge grips
-    else if(p.swingKind==="pass"){top=.58-.06*qe;bot=.20-.05*qe}
+    if(p.swingKind==="shot"){top=.52+.08*qe;bot=.04+.04*qe} // release: bottom stays on butt
+    else if(p.swingKind==="pass"){top=.68-.08*qe;bot=.10-.04*qe}
     else if(p.swingKind==="check"){var ext=q<.35?q/.35:1-(q-.35)/.65;
-      top=.60+.04*ext;bot=.24+.07*ext} // poke: hands come together, then back
+      top=.66-.18*ext;bot=.12-.02*ext} // poke: top hand slides down for reach
   }
   if((p.chargeT||-1)>=0){var c=clamp(p.chargeT/.6,0,1);c=c*c*(3-2*c);
-    top=.58-.14*c;bot=.20-.15*c}             // wind-up: hands slide down, wide leverage
-  if(gk&&!holding&&p.swing<=0.02){top=.60;bot=.22}
+    top=.70-.18*c;bot=.07-.03*c}             // wind-up: top slides down, wide leverage
+  if(gk&&!holding&&p.swing<=0.02){top=.68;bot=.20}
   return{top:top,bot:bot};
 }
 /* ===== athlete renderer v3: one constrained skeleton, no disassembly =====
@@ -8307,20 +8325,20 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   else if(drawMen)pose(dir*.44,-(sho.y-.25),dir*.88,-.40);
   else if(drawWomen)pose(dir*.50,.30,dir*.92,.38);
   else if(sad)pose(dir*.38,-.42,dir*.82,.50);
-  else if(coil>0)pose(dir*(.52-.10*coil),.14+.42*coil,dir*(.30-.46*coil),.97-.06*coil);
-  else if(shotQ>=0){var sx0=.52-.10*coilAmt,sy0=.14+.42*coilAmt;
-    pose(dir*(sx0+(.62-sx0)*shotE),sy0+(-.38-sy0)*shotE,
-         dir*((.30-.46*coilAmt)+(.95-(.30-.46*coilAmt))*shotE),
-         (.97-.06*coilAmt)+(-.30-(.97-.06*coilAmt))*shotE)}
+  else if(coil>0)pose(dir*(.56-.08*coil),.22+.34*coil,dir*(.42-.52*coil),.91-.02*coil);
+  else if(shotQ>=0){var sx0=.56-.08*coilAmt,sy0=.22+.34*coilAmt;
+    pose(dir*(sx0+(.64-sx0)*shotE),sy0+(-.34-sy0)*shotE,
+         dir*((.42-.52*coilAmt)+(.95-(.42-.52*coilAmt))*shotE),
+         (.91-.02*coilAmt)+(-.30-(.91-.02*coilAmt))*shotE)}
   else if(p.swing>0.02&&p.swingKind==="pass"){
     var q2=smooth01(1-clamp(p.swing,0,1));
-    pose(dir*(.30+.18*q2),.16-.22*q2,dir*(.34+.34*q2),.94-.30*q2)}
+    pose(dir*(.46+.16*q2),.24-.30*q2,dir*(.46+.28*q2),.89-.28*q2)}
   else if(p.swing>0.02&&p.swingKind==="check"){
     var q3=1-clamp(p.swing,0,1);
     var ext=q3<.35?smooth01(q3/.35):1-smooth01((q3-.35)/.65);
-    pose(dir*(.38+.34*ext),-.02-.10*ext,dir*(.44+.46*ext),.90-.48*ext)}
+    pose(dir*(.46+.30*ext),.10-.16*ext,dir*(.48+.42*ext),.88-.46*ext)}
   else if(scoop>.25)pose(dir*.52,-(sho.y-.27),dir*.86,-.40);
-  else if(fakeS>.03)pose(dir*(.30+.34*fakeS),.14+.30*fakeS,dir*.50,.87);
+  else if(fakeS>.03)pose(dir*(.48+.18*fakeS),.24+.22*fakeS,dir*.52,.85);
   else if(gk&&gkKind==="dive"){
     var gs=p._miniGk?(gkSide||1):dir;
     pose(gs*(.34+.24*gkW),.30+.22*gkW,gs*.52,.85)}
@@ -8345,18 +8363,24 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
          movePh<.38?dir*.88:dir*.60,movePh<.38?.48:.80);
   else if(moveKind==="inout")
     pose(dir*.48,-.14,dir*.76,.66);
-  else if(gk)pose(dir*.44,.08,dir*.34,.94);
-  else if(holding)pose(dir*.31+cradle,.20+Math.cos(ph)*.03*runW,
-                       dir*(.27+cradle*1.4),.96);
+  else if(gk)pose(dir*.52,.30,dir*.42,.91);
+  else if(holding)pose(dir*.54+cradle,.32+Math.cos(ph)*.03*runW,
+                       dir*(.48+cradle*1.2),.88);
   else if(beat>.18)pose(dir*.60,-.44,dir*.94,.34); /* 被晃開：桿子甩低失衡 */
-  else pose(dir*.35,.05,dir*.31,.95);
+  else pose(dir*.50,.28,dir*.45,.89);
   th.x+=sideS*dir*.045*(holding?1:.5);
   /* grips along shaft; pull stick in until both within arm reach */
-  var topF=gk?.72:.58,botF=gk?.36:.26;
-  if(coil>0){topF=.58-.15*coil;botF=.20-.14*coil}
-  if(shotQ>=0){topF=.43+.15*shotE;botF=.06+.14*shotE}
-  if(drawMen){topF=.70;botF=.32}
-  if(drawWomen){topF=.74;botF=.38}
+  var topF=gk?.68:(holding?.70:.66),botF=gk?.16:(holding?.05:.08);
+  if(p.swing>0.02&&p.swingKind==="pass"){
+    var pq=smooth01(1-clamp(p.swing,0,1));topF=.68-.08*pq;botF=.10-.04*pq}
+  if(p.swing>0.02&&p.swingKind==="check"){
+    var cq=1-clamp(p.swing,0,1);
+    var cext=cq<.35?smooth01(cq/.35):1-smooth01((cq-.35)/.65);
+    topF=.66-.18*cext;botF=.12-.02*cext}
+  if(coil>0){topF=.70-.18*coil;botF=.07-.03*coil}
+  if(shotQ>=0){topF=.52+.08*shotE;botF=.04+.04*shotE}
+  if(drawMen){topF=.70;botF=.28}
+  if(drawWomen){topF=.74;botF=.34}
   function grips(){
     var butt={x:th.x-sv.x*shaftLen,y:th.y-sv.y*shaftLen};
     return{butt:butt,
@@ -8393,8 +8417,8 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
      dive/coil poses — floating gloves, shaft through the torso.
      The forearm segment simply draws to the true grip point. */
   var gripTop=gr.top,gripBot=gr.bot;
-  var elbNear=ikJoint(shoNear.x,shoNear.y,gripTop.x,gripTop.y,.29,.29,-dir*.5,-1);
-  var elbFar =ikJoint(shoFar.x,shoFar.y,gripBot.x,gripBot.y,.29,.29,-dir*.35,-1);
+  var elbNear=ikJoint(shoNear.x,shoNear.y,gripTop.x,gripTop.y,.29,.29,-dir*.72,-.72);
+  var elbFar =ikJoint(shoFar.x,shoFar.y,gripBot.x,gripBot.y,.29,.29,-dir*.22,-1);
   var tip={x:th.x+sv.x*headLen,y:th.y+sv.y*headLen};
   var _ppx=-sv.y,_ppy=sv.x;
   if(_ppx*(th.x-sho.x)+_ppy*(th.y-sho.y)<0){_ppx=-_ppx;_ppy=-_ppy}
@@ -8508,39 +8532,49 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
         (chibi?.168:.142)*bulk*(p._miniDetail?.92:1),far?shade(kit,.82):kit);
     }
   }
-  function drawGlove(grip){
+  function drawGlove(grip,farSide){
     var Gp=P(grip.x,grip.y);
-    var gl=u*(gk?.165:(womenField?.126:.144)),gw=u*(gk?.110:(womenField?.084:.100));
+    /* compact fist wrapped ON the shaft: white padded glove with
+       team-colour finger bands and cuff, clearly smaller than the
+       old dark mitt — the shaft enters and exits the fist, finger
+       seams arc across it, thumb tucked on the upper side */
+    var gl=u*(gk?.132:(womenField?.102:.116)),
+        gw=u*(gk?.094:(womenField?.070:.082));
     ctx.save();ctx.translate(Gp.x,Gp.y);
     ctx.rotate(Math.atan2(-sv.y,sv.x));
-    /* glove reads as a hand on the shaft: white padded glove,
-       team-colour cuff (kit-coloured gloves merged with jersey
-       and shaft into dark blobs at match scale) */
-    ctx.fillStyle=kit;
-    roundRect(-gl*.64,-gw*.54,gl*.32,gw*1.08,gw*.3);ctx.fill();
-    ctx.fillStyle="#f7fafd"; /* solid bright glove: reads as a hand on the shaft */
-    roundRect(-gl/2,-gw/2,gl,gw,gw*.44);ctx.fill();
-    ctx.fillStyle=kit;
-    roundRect(-gl*.10,-gw/2,gl*.34,gw,gw*.30);ctx.fill();
-    ctx.fillStyle="rgba(255,255,255,.85)";
-    roundRect(-gl/2,-gw/2,gl*.30,gw,gw*.30);ctx.fill();
-    ctx.strokeStyle="rgba(8,14,28,.65)";ctx.lineWidth=1.1;ctx.stroke();
-    ctx.strokeStyle="rgba(20,32,50,.52)";
-    ctx.lineWidth=Math.max(1*Math.min(1,u/26),u*.0105);ctx.lineCap="round";
-    [-.26,-.02,.22].forEach(function(f2){
-      ctx.beginPath();ctx.moveTo(f2*gl,-gw*.44);
-      ctx.quadraticCurveTo(f2*gl+gl*.06,0,f2*gl,gw*.44);ctx.stroke()});
-    if(p._miniDetail&&u>40){ /* padded finger rolls + thumb + cuff logo */
-      ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=Math.max(1*Math.min(1,u/26),u*.013);
-      [-.38,-.14,.10,.34].forEach(function(f2){
-        ctx.beginPath();ctx.moveTo(f2*gl,-gw*.40);
-        ctx.quadraticCurveTo(f2*gl+gl*.05,0,f2*gl,gw*.40);ctx.stroke()});
-      ctx.fillStyle=womenField?"#d5dde6":kitLite;
-      ctx.beginPath();ctx.ellipse(gl*.26,gw*.44,gl*.16,gw*.20,.5,0,7);ctx.fill();
-      ctx.strokeStyle="rgba(8,14,28,.45)";ctx.lineWidth=1;ctx.stroke();
-      ctx.fillStyle="rgba(255,255,255,.9)";
-      ctx.beginPath();ctx.arc(-gl*.48,0,Math.max(1.4*Math.min(1,u/26),u*.020),0,7);ctx.fill();
-    }
+    var base=farSide?"#f4f8fc":"#ffffff";
+    /* cuff at the wrist (butt-side) end of the fist */
+    ctx.fillStyle=base;
+    ctx.beginPath();ctx.ellipse(-gl*.48,0,gl*.17,gw*.48,0,0,7);ctx.fill();
+    ctx.fillStyle=farSide?shade(kit,.90):kit;
+    ctx.beginPath();ctx.ellipse(-gl*.38,0,gl*.045,gw*.48,0,0,7);ctx.fill();
+    /* fist body: tapered ellipse, never a ball */
+    ctx.fillStyle=base;
+    ctx.beginPath();
+    ctx.ellipse(gl*.06,0,gl*.46,gw*.50,0,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(8,14,28,.55)";
+    ctx.lineWidth=Math.max(.9*Math.min(1,u/26),u*.009);ctx.stroke();
+    /* finger bands across the shaft, gaps show the wrap */
+    ctx.save();
+    ctx.beginPath();ctx.ellipse(gl*.06,0,gl*.46,gw*.50,0,0,7);ctx.clip();
+    [-.20,.04,.28].forEach(function(f2,i){
+      ctx.fillStyle=i===1?(farSide?shade(kit,.90):kit):base;
+      ctx.beginPath();
+      ctx.ellipse(gl*f2,0,gl*.095,gw*.54,0,0,7);ctx.fill();
+      ctx.strokeStyle="rgba(20,32,50,.45)";
+      ctx.lineWidth=Math.max(.8*Math.min(1,u/26),u*.008);
+      ctx.beginPath();
+      ctx.moveTo(gl*f2-gl*.085,-gw*.50);
+      ctx.quadraticCurveTo(gl*f2-gl*.03,0,gl*f2-gl*.085,gw*.50);
+      ctx.stroke();
+    });
+    ctx.restore();
+    /* thumb tucked along the top side of the shaft */
+    ctx.fillStyle=base;
+    ctx.beginPath();
+    ctx.ellipse(gl*.30,-gw*.46,gl*.17,gw*.20,-.45,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(8,14,28,.5)";
+    ctx.lineWidth=Math.max(.8*Math.min(1,u/26),u*.008);ctx.stroke();
     ctx.restore();
   }
   function drawStick(){
@@ -8559,12 +8593,13 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     ctx.strokeStyle=sg;ctx.lineWidth=Math.max(1.5*Math.min(1,u/26),u*(gk?.024:.019));
     ctx.beginPath();ctx.moveTo(B.x,B.y);ctx.lineTo(T.x,T.y);ctx.stroke();
     /* tape wrap above the top hand + butt cap in team colour */
-    var tw1=P(gr.top.x+sv.x*.10,gr.top.y+sv.y*.10),
-        tw2=P(gr.top.x+sv.x*.16,gr.top.y+sv.y*.16);
+    var tw1=P(gr.top.x+sv.x*.075,gr.top.y+sv.y*.075),
+        tw2=P(gr.top.x+sv.x*.115,gr.top.y+sv.y*.115);
     ctx.strokeStyle=kit;ctx.lineWidth=Math.max(1.4*Math.min(1,u/26),u*.016);
     ctx.beginPath();ctx.moveTo(tw1.x,tw1.y);ctx.lineTo(tw2.x,tw2.y);ctx.stroke();
-    ctx.fillStyle=kit;ctx.beginPath();ctx.arc(B.x,B.y,Math.max(1.4*Math.min(1,u/26),u*.012),0,7);ctx.fill();
-    ctx.strokeStyle="rgba(6,10,20,.8)";ctx.lineWidth=1;ctx.stroke();
+    ctx.fillStyle="#ffffff";ctx.beginPath();
+    ctx.arc(B.x,B.y,Math.max(1.6*Math.min(1,u/26),u*.017),0,7);ctx.fill();
+    ctx.strokeStyle=kit;ctx.lineWidth=Math.max(1.2*Math.min(1,u/26),u*.010);ctx.stroke();
     /* HEAD — narrow lacrosse triangle, straight edges (root fix):
        throat is a point on the shaft axis, sides run straight out
        to the widest third near the scoop, then a short taper to a
@@ -8584,22 +8619,15 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
         if(i===0)ctx.moveTo(pt.x,pt.y);else ctx.lineTo(pt.x,pt.y)});
       ctx.closePath();
     }
-    headPath();
-    ctx.fillStyle="rgba(230,244,255,.07)"; /* hollow: turf shows through */
-    ctx.fill();
-    ctx.save();ctx.clip();
-    /* pocket shading low-centre where the ball rests */
-    var pkC=hp(headLen*.46,0);
-    var pkG=ctx.createRadialGradient(pkC.x,pkC.y,1,pkC.x,pkC.y,headLen*u*.42);
-    pkG.addColorStop(0,"rgba(10,20,34,.13)");pkG.addColorStop(1,"rgba(10,20,34,0)");
-    ctx.fillStyle=pkG;
-    var bb0=hp(0,headHalfW*1.3),bb1=hp(headLen,-headHalfW*1.3);
-    ctx.fillRect(Math.min(bb0.x,bb1.x)-u*.1,Math.min(bb0.y,bb1.y)-u*.1,
-      Math.abs(bb1.x-bb0.x)+u*.2,Math.abs(bb1.y-bb0.y)+u*.2);
+    /* pocket is fully hollow: NO fill, NO shading bed — turf
+       shows through the triangle, only thin strings cross it
+       (the old light bed + bright runners merged into a solid
+       pale paddle at match scale) */
+    ctx.save();headPath();ctx.clip();
     /* woven pocket: diamond mesh + lengthwise runners, same grade
        as the foreground stick (never a white hollow outline) */
     if(p._miniDetail){
-      ctx.strokeStyle="rgba(226,238,250,.42)";
+      ctx.strokeStyle="rgba(226,238,250,.30)";
       ctx.lineWidth=Math.max(.8*Math.min(1,u/26),u*.0085);ctx.lineCap="round";
       for(var dm=-4;dm<=4;dm++){
         var d1=hp(headLen*(.10+dm*.11),-headHalfW*1.05),
@@ -8613,9 +8641,9 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     /* lengthwise runners: 5 at mini scale, only 3 dimmer ones at
        match scale — five bright lines in a .18m head merged into
        solid white (the lollipop). Pocket must stay dark netting. */
-    ctx.strokeStyle="rgba(248,252,255,.52)";
-    ctx.lineWidth=Math.max(.8*Math.min(1,u/26),u*.0075);ctx.lineCap="round";
-    (p._miniDetail?[-.72,-.36,0,.36,.72]:[-.48,0,.48]).forEach(function(f2){
+    ctx.strokeStyle="rgba(248,252,255,.34)";
+    ctx.lineWidth=Math.max(.7*Math.min(1,u/26),u*.006);ctx.lineCap="round";
+    (p._miniDetail?[-.72,-.36,0,.36,.72]:[-.42,.42]).forEach(function(f2){
       var a1=hp(headLen*.04,headHalfW*f2*.18),
           a2=hp(headLen*.97,headHalfW*f2*.62);
       ctx.beginPath();ctx.moveTo(a1.x,a1.y);ctx.lineTo(a2.x,a2.y);ctx.stroke()});
@@ -8627,7 +8655,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
         ctx.beginPath();ctx.moveTo(a1.x,a1.y);ctx.lineTo(a2.x,a2.y);ctx.stroke()});
     }
     /* shooting strings run LENGTHWISE in kit colour */
-    ctx.strokeStyle="rgba(245,249,255,.38)";
+    ctx.strokeStyle="rgba(245,249,255,.26)";
     ctx.lineWidth=Math.max(.8*Math.min(1,u/26),u*.0065);
     [-.30,.30].forEach(function(f2){
       var a1=hp(headLen*.30,headHalfW*f2),a2=hp(headLen*.94,headHalfW*f2*.8);
@@ -8663,7 +8691,6 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   /* far side first, then torso, then near side: body stays layered whole */
   drawLeg(hipFar,legFar,footFar,true);
   drawShortsLeg(hipFar,legFar,true);
-  drawArm(shoFar,elbFar,gripBot,true);
   /* torso capsule */
   var hipP=P(hip.x,hip.y),shoP=P(sho.x,sho.y);
   var tw=(chibi?.262:.212)*bulk*(0.84+.22*front)*(p._miniDetail?1.04:1),
@@ -8798,11 +8825,14 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   }
   drawLeg(hipNear,legNear,footNear,false);
   drawShortsLeg(hipNear,legNear,false);
-  seg(elbFar,gripBot,(chibi?.138:.114)*bulk,(chibi?.102:.086)*bulk,shade(skin,.80));
-  drawStick();
+  /* both arms over the torso, stick over the forearms, gloves
+     last over the shaft: shoulder->elbow->fist is one visible
+     chain for BOTH hands in every pose */
+  drawArm(shoFar,elbFar,gripBot,true);
   drawArm(shoNear,elbNear,gripTop,false);
-  drawGlove(gripBot);
-  drawGlove(gripTop);
+  drawStick();
+  drawGlove(gripBot,true);
+  drawGlove(gripTop,false);
   /* ---- head: mini-game chibi language at match scale ----
      Face first: big skin face, two readable eyes in 3/4 view,
      helmet is a team-colour cap over the crown only (never a
@@ -9106,12 +9136,15 @@ function syncHud(g){
     else if(phHolder&&phHolder.role==="gk")
       phTxt=TEAM_NAME[phTeam]+"守門員持球 · 準備 outlet 長傳 · "+phDir(phTeam);
     else if(g.clearTimer>0&&!g.crossed)
-      phTxt=TEAM_NAME[phTeam]+"清場 Clear "+Math.ceil(g.clearTimer)+"s · "+
+      phTxt=TEAM_NAME[phTeam]+"清場 Clear · "+
         (humanSlots.indexOf(phTeam)>=0?"沿綠線傳／帶過中線":"Ride 壓迫")+" · "+phDir(phTeam);
     else if((g.transitionT||0)>0.6)
       phTxt=TEAM_NAME[phTeam]+"快攻轉換 · "+phDir(phTeam);
     else phTxt=TEAM_NAME[phTeam]+"進攻 · "+phDir(phTeam);
   }
+  var commEl=$("commentary");
+  if((g.bannerT>0&&g.banner)||(commEl&&commEl.classList.contains("show")))
+    phTxt=""; /* one event banner owns the top slot */
   hudText("phaseChip",phTxt);
   var phKey=phTeam+":"+!!g.drawPending;
   if(_hudCache.phKey!==phKey){_hudCache.phKey=phKey;
@@ -11910,8 +11943,7 @@ function hintFor(slot,g){
   var active=teamPlayers(g,slot)[g.activeIdx[slot]];
   if(g.drawPending)return{text:"等哨聲，反應窗內"+actionName("check",slot)+"搶球（太早按＝違例）",glow:["btnCheck"]};
   if(g.possTeam===slot&&g.clearTimer>0&&!g.crossed&&holder&&holder.team===slot&&holder.role!=="gk")
-    return{text:"清場：沿綠色路線"+actionName("pass",slot)+"給前方接應，或帶過中線（剩 "+
-      Math.ceil(g.clearTimer)+" 秒）",glow:["btnPass"]};
+    return{text:"清場：沿綠色路線"+actionName("pass",slot)+"給前方接應，或帶過中線",glow:["btnPass"]};
   if(g.ball.state==="pass"&&g.ball.target&&g.ball.target.team===slot)
     return{text:"傳球中：接球後自動切換操控接球者，準備下一步",glow:["btnPass","btnShoot"]};
   if(holder&&holder.team===slot&&holder.role==="gk")
@@ -14782,7 +14814,7 @@ function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
     c.fillRect(-w1*.54,y1-headW*.014,w1*1.08,headW*.028);
   }
   tapeZone(.15,.35,kitCol,kitDark||kitCol);   /* top hand, kit tape */
-  tapeZone(.60,.86,"#232c38","#0c1118");       /* bottom hand, black tape */
+  tapeZone(.60,.86,"#eef3f8",kitDark||kitCol); /* bottom hand, white tape */
   /* butt cap */
   var bcg=c.createLinearGradient(-shaftBotW*.6,0,shaftBotW*.6,0);
   bcg.addColorStop(0,kitDark||kitCol);bcg.addColorStop(.45,kitCol);
@@ -14819,28 +14851,25 @@ function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
   c.lineWidth=Math.max(5,headW*.062);c.lineJoin="round";c.stroke();
   c.shadowBlur=0;c.shadowOffsetX=0;c.shadowOffsetY=0;
   /* pocket bed: shaded bowl, deepest low-centre where the ball rests */
-  var pg=c.createRadialGradient(0,headH*.06,headW*.06,0,headH*.02,headW*.95);
-  pg.addColorStop(0,"rgba(238,245,252,.34)");
-  pg.addColorStop(.55,"rgba(196,216,238,.20)");
-  pg.addColorStop(1,"rgba(120,150,185,.30)");
-  headPath(1);c.fillStyle=pg;c.fill();
+  /* pocket fully hollow: no bed fill, scene shows through */
+  headPath(1);c.fillStyle="rgba(238,245,252,0)";c.fill();
   c.save();headPath(.93);c.clip();
   var bowl=c.createRadialGradient(0,headH*.14,headW*.04,0,headH*.14,headW*.72);
-  bowl.addColorStop(0,"rgba(10,20,36,.50)");
-  bowl.addColorStop(.6,"rgba(10,20,36,.22)");
+  bowl.addColorStop(0,"rgba(10,20,36,.20)");
+  bowl.addColorStop(.6,"rgba(10,20,36,.08)");
   bowl.addColorStop(1,"rgba(10,20,36,0)");
   c.fillStyle=bowl;c.fillRect(-headW,-headH,headW*2,headH*2);
   /* diamond mesh pocket: lengthwise runners + cross laces both ways */
   c.lineCap="round";
   var meshStep=headW*.175;
-  c.strokeStyle="rgba(24,40,62,.52)";c.lineWidth=Math.max(1.1,headW*.011);
+  c.strokeStyle="rgba(24,40,62,.34)";c.lineWidth=Math.max(1,headW*.009);
   c.beginPath();
   for(var md=-headH;md<headH;md+=meshStep){
     c.moveTo(-hw,md);c.lineTo(hw,md+headH*.62);
     c.moveTo(hw,md);c.lineTo(-hw,md+headH*.62);
   }
   c.stroke();
-  c.strokeStyle="rgba(255,255,255,.50)";c.lineWidth=Math.max(.8,headW*.0075);
+  c.strokeStyle="rgba(255,255,255,.30)";c.lineWidth=Math.max(.7,headW*.006);
   c.beginPath();
   for(var me=-headH+2;me<headH;me+=meshStep){
     c.moveTo(-hw,me);c.lineTo(hw,me+headH*.62);
@@ -14848,11 +14877,11 @@ function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
   }
   c.stroke();
   /* lengthwise runners, heavier, fanning throat -> scoop */
-  c.strokeStyle="rgba(20,34,54,.72)";c.lineWidth=Math.max(1.4,headW*.015);
+  c.strokeStyle="rgba(20,34,54,.55)";c.lineWidth=Math.max(1.2,headW*.012);
   [-.80,-.44,0,.44,.80].forEach(function(f){
     c.beginPath();c.moveTo(hw*f*.15,headH*.47);
     c.quadraticCurveTo(hw*f*.42,0,hw*f*.56,-headH*.48);c.stroke()});
-  c.strokeStyle="rgba(255,255,255,.62)";c.lineWidth=Math.max(1,headW*.009);
+  c.strokeStyle="rgba(255,255,255,.40)";c.lineWidth=Math.max(.9,headW*.007);
   [-.80,-.44,0,.44,.80].forEach(function(f){
     c.beginPath();c.moveTo(hw*f*.15+2,headH*.47);
     c.quadraticCurveTo(hw*f*.42+2,0,hw*f*.56+2,-headH*.48);c.stroke()});
@@ -14918,8 +14947,8 @@ function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
     c.shadowColor="rgba(0,0,0,.5)";c.shadowBlur=headW*.045;
     c.shadowOffsetY=headW*.028;
     var gg2=c.createLinearGradient(-gw2/2,-gl2/2,gw2/2,gl2/2);
-    gg2.addColorStop(0,shade(kitCol,1.38));gg2.addColorStop(.52,kitCol);
-    gg2.addColorStop(1,kitDark||kitCol);
+    gg2.addColorStop(0,"#ffffff");gg2.addColorStop(.52,"#f2f6fa");
+    gg2.addColorStop(1,"#ccd8e4");
     c.fillStyle=gg2;
     c.beginPath();
     c.moveTo(-gw2*.46,-gl2*.34);
@@ -14956,7 +14985,7 @@ function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
     /* knuckle padding along the top edge */
     for(var ki=0;ki<4;ki++){
       var kx=-gw2*.33+ki*gw2*.22;
-      c.fillStyle=shade(kitCol,1.18);
+      c.fillStyle=kitCol;
       c.beginPath();c.ellipse(kx,-gl2*.47,gw2*.115,gl2*.075,0,Math.PI,0);
       c.fill();
       c.strokeStyle="rgba(5,10,18,.35)";
@@ -14967,13 +14996,13 @@ function drawFpStick(c,W,H,headX,headY,tilt,kitCol,kitDark,headW,wide){
     c.beginPath();c.ellipse(-gw2*.16,-gl2*.16,gw2*.26,gl2*.20,-.5,0,7);
     c.fill();
     /* thumb: small oval tucked along the near side */
-    c.fillStyle=shade(kitCol,1.16);
+    c.fillStyle="#f8fbfd";
     c.beginPath();c.ellipse(gw2*.40,-gl2*.30,gw2*.13,gl2*.17,.42,0,7);
     c.fill();
     c.strokeStyle="rgba(5,10,18,.5)";c.lineWidth=Math.max(1,headW*.010);
     c.stroke();
     /* cuff */
-    c.fillStyle=kitDark||kitCol;
+    c.fillStyle=kitCol;
     c.fillRect(-gw2*.44,gl2*.42,gw2*.84,gl2*.15);
     c.fillStyle="rgba(255,255,255,.88)";
     c.fillRect(-gw2*.44,gl2*.42,gw2*.84,Math.max(1.4,headW*.015));
@@ -15107,12 +15136,12 @@ function drawMiniChibi(c,p,x,ground,eff,role,holding){
      never merges with the helmet. gripF = hand positions along
      the shaft (0 throat, 1 butt); dejected poses slide both
      hands down a planted stick instead of dragging it sideways. */
-  var HC,a,gripF=gk?[.24,.68]:[.26,.72]; /* a>0 leans toward dir */
+  var HC,a,gripF=gk?[.18,.80]:[.16,.92]; /* a>0 leans toward dir; top hand near throat, bottom on butt */
   if(gk){
     /* goalie stick reads BIG at a glance: head centre pushed out
        and up so the wide head clears the helmet silhouette and
        the longer shaft still ends above the turf */
-    HC={x:dir*.54,y:-.90};a=dir*.15;
+    HC={x:dir*.56,y:-.92};a=dir*.32;
     if(gkKind==="dive"){HC={x:gkSide*(.52+.12*gkK),y:-.90-.26*gkK};
       a=gkSide*(.15+.50*gkK)}
     else if(gkKind==="kneel"){HC={x:gkSide*(.54+.14*gkK),y:-.90+.50*gkK};
@@ -15122,19 +15151,19 @@ function drawMiniChibi(c,p,x,ground,eff,role,holding){
     else if(gkKind==="stick"){HC={x:gkSide*(.54+.16*gkK),y:-.90+.34*gkK};
       a=gkSide*(.15+1.05*gkK)}
     if(joy){HC={x:dir*.46,y:-1.18};a=dir*.40}
-    if(frust){HC={x:dir*.50,y:-.88};a=dir*.16;gripF=[.40,.76]}
-    if(relief){HC={x:dir*.52,y:-.88};a=dir*.12;gripF=[.34,.78]}
+    if(frust){HC={x:dir*.52,y:-.88};a=dir*.24;gripF=[.34,.86]}
+    if(relief){HC={x:dir*.54,y:-.90};a=dir*.26;gripF=[.26,.86]}
   }else{
-    HC={x:dir*.45,y:-.82};a=dir*.14;
-    if(coiling){HC={x:dir*(.45+.08*charge),y:-.82-.20*charge};
-      a=dir*(.14+.30*charge)}
-    if(fake){HC={x:dir*.55,y:-.74};a=dir*.52}
+    HC={x:dir*.50,y:-.86};a=dir*.38;
+    if(coiling){HC={x:dir*(.50+.06*charge),y:-.86-.18*charge};
+      a=dir*(.38+.10*charge);gripF=[.16+.18*charge,.92]}
+    if(fake){HC={x:dir*.56,y:-.78};a=dir*.55}
     if(swingF>=0&&!settled){var sf=swingF*swingF*(3-2*swingF);
       HC={x:dir*(.56-.94*Math.pow(sf,1.55)),
         y:-1.04+.12*sf-Math.sin(sf*Math.PI)*.24};
       a=dir*(.44-.92*sf)}
     if(joy){HC={x:dir*.40,y:-1.14};a=dir*.42}
-    if(frust){HC={x:dir*.44,y:-.66};a=dir*.16;gripF=[.52,.88]}
+    if(frust){HC={x:dir*.46,y:-.70};a=dir*.26;gripF=[.38,.90]}
   }
   var shaftLen=gk?.72:.58,headLen=gk?.44:.29,headHalfW=gk?.150:.066;
   var axis={x:Math.sin(a),y:-Math.cos(a)}; /* butt -> head */
@@ -15412,10 +15441,10 @@ function drawMiniChibi(c,p,x,ground,eff,role,holding){
     .008,"rgba(52,72,96,.75)");
   /* tape wraps at the grips, kit colour on top hand; they extend
      past the gloves so the grip zones read along the shaft */
-  [[gripTop,kit],[gripBot,"#232c38"]].forEach(function(tp){
-    var tpA=pt(tp[0].x+axis.x*.078,tp[0].y+axis.y*.078);
-    var tpB=pt(tp[0].x-axis.x*.078,tp[0].y-axis.y*.078);
-    seg(tpA,tpB,gk?.064:.045,tp[1]);
+  [[gripTop,kit],[gripBot,"#eef3f8"]].forEach(function(tp){
+    var tpA=pt(tp[0].x+axis.x*.055,tp[0].y+axis.y*.055);
+    var tpB=pt(tp[0].x-axis.x*.055,tp[0].y-axis.y*.055);
+    seg(tpA,tpB,gk?.052:.038,tp[1]);
     c.strokeStyle="rgba(0,0,0,.4)";c.lineWidth=Math.max(1,Ht*.006);
     for(var wi=0;wi<5;wi++){var wf=-.064+wi*.032;
       var gA=pt(tp[0].x+axis.x*wf+perp.x*.023,
@@ -15425,15 +15454,15 @@ function drawMiniChibi(c,p,x,ground,eff,role,holding){
       c.beginPath();c.moveTo(gA.x,gA.y);c.lineTo(gB.x,gB.y);c.stroke()}
   });
   /* butt cap */
-  ell(pButt,.031,.031,kit,0);
-  ell(pButt,.014,.014,"rgba(255,255,255,.85)",0);
+  ell(pButt,.022,.022,kit,0);
+  ell(pButt,.010,.010,"rgba(255,255,255,.85)",0);
   /* head frame */
   var scoopL=headPt(headLen*.52,-headHalfW),scoopR=headPt(headLen*.52,headHalfW),
       midL=headPt(headLen*.10,-headHalfW*.88),
       midR=headPt(headLen*.10,headHalfW*.88),
       thrL=headPt(-headLen*.46,-headHalfW*.30),
       thrR=headPt(-headLen*.46,headHalfW*.30);
-  c.fillStyle="rgba(226,240,252,.16)";c.beginPath();
+  c.fillStyle="rgba(226,240,252,0)";c.beginPath(); /* hollow pocket: no fill */
   c.moveTo(scoopL.x,scoopL.y);
   c.quadraticCurveTo(headPt(headLen*.60,0).x,headPt(headLen*.60,0).y,
     scoopR.x,scoopR.y);
@@ -15441,8 +15470,8 @@ function drawMiniChibi(c,p,x,ground,eff,role,holding){
   c.lineTo(thrL.x,thrL.y);c.lineTo(midL.x,midL.y);c.closePath();c.fill();
   /* woven pocket: diamond mesh clipped to the head */
   c.save();c.clip();
-  c.strokeStyle="rgba(245,250,255,.72)";
-  c.lineWidth=Math.max(.8,Ht*.006);
+  c.strokeStyle="rgba(245,250,255,.38)";
+  c.lineWidth=Math.max(.7,Ht*.005);
   for(var mi=-4;mi<=4;mi++){
     var mA=headPt(headLen*.55,mi*headHalfW*.34),
         mB=headPt(-headLen*.48,mi*headHalfW*.10);
@@ -15453,7 +15482,7 @@ function drawMiniChibi(c,p,x,ground,eff,role,holding){
   }
   /* pocket shadow where the ball sits */
   var pkS=headPt(-headLen*.08,0);
-  ell(pkS,headHalfW*.62,headLen*.20,"rgba(10,20,34,.28)",a);
+  ell(pkS,headHalfW*.50,headLen*.15,"rgba(10,20,34,.12)",a);
   c.restore();
   c.strokeStyle="rgba(8,14,24,.85)";c.lineCap="round";c.lineJoin="round";
   c.lineWidth=Math.max(2.6,Ht*(gk?.041:.029));c.beginPath();
@@ -15462,8 +15491,8 @@ function drawMiniChibi(c,p,x,ground,eff,role,holding){
     scoopR.x,scoopR.y);
   c.lineTo(midR.x,midR.y);c.lineTo(thrR.x,thrR.y);
   c.lineTo(thrL.x,thrL.y);c.lineTo(midL.x,midL.y);c.closePath();c.stroke();
-  c.strokeStyle="#f2f7fc";c.lineCap="round";c.lineJoin="round";
-  c.lineWidth=Math.max(2,Ht*(gk?.029:.020));c.beginPath();
+  c.strokeStyle=kit;c.lineCap="round";c.lineJoin="round";
+  c.lineWidth=Math.max(2,Ht*(gk?.026:.018));c.beginPath();
   c.moveTo(scoopL.x,scoopL.y);
   c.quadraticCurveTo(headPt(headLen*.60,0).x,headPt(headLen*.60,0).y,
     scoopR.x,scoopR.y);
@@ -15479,39 +15508,46 @@ function drawMiniChibi(c,p,x,ground,eff,role,holding){
      axis (the old near-spherical gloves read as loose balls and
      swallowed the shaft and the shoes behind them) --- */
   function glove(gp,big,farSide){
-    var gcol=farSide?shade(kit,.82):kit;
-    var grx=big?.070:.060,gry=big?.082:.072,rot=a+lean;
-    var gg=c.createRadialGradient(gp.x-Ht*.02,gp.y-Ht*.03,2,
-      gp.x,gp.y,Ht*gry*1.3);
-    gg.addColorStop(0,farSide?kit:kitLite);gg.addColorStop(.55,gcol);
-    gg.addColorStop(1,kitDeep);
-    ell(gp,grx,gry,gg,rot);
+    /* compact white fist wrapped on the shaft: kit finger band
+       and cuff, finger seams across, thumb on the upper side —
+       same language as the main match, never a dark ball */
+    var grx=big?.052:.044,gry=big?.064:.056,rot=a+lean;
+    var base=farSide?"#f4f8fc":"#ffffff";
+    var gcol=farSide?shade(kit,.85):kit;
+    ell(gp,grx,gry,base,rot);
     c.strokeStyle=ink;c.lineWidth=Math.max(1,Ht*.007);
     c.beginPath();c.ellipse(gp.x,gp.y,Ht*grx,Ht*gry,rot,0,7);c.stroke();
-    /* shaft re-emerging over the fingers: the grip is explicit —
-       fingers wrap behind, shaft passes across the mitt */
-    var sA=pt((farSide?gripBot:gripTop).x+axis.x*.055,
-      (farSide?gripBot:gripTop).y+axis.y*.055);
-    var sB=pt((farSide?gripBot:gripTop).x-axis.x*.055,
-      (farSide?gripBot:gripTop).y-axis.y*.055);
-    seg(sA,sB,.020,"rgba(226,238,248,.95)");
-    /* padded finger rolls across the mitt */
-    c.strokeStyle="rgba(8,14,24,.45)";c.lineWidth=Math.max(1,Ht*.008);
-    c.lineCap="round";
     var down={x:-Math.sin(rot),y:Math.cos(rot)},
         side2={x:Math.cos(rot),y:Math.sin(rot)};
-    [-.45,-.12,.22].forEach(function(ff){
+    /* kit finger band across the middle of the fist */
+    c.save();
+    c.beginPath();c.ellipse(gp.x,gp.y,Ht*grx,Ht*gry,rot,0,7);c.clip();
+    c.fillStyle=gcol;
+    c.beginPath();
+    c.ellipse(gp.x+down.x*Ht*gry*.05,gp.y+down.y*Ht*gry*.05,
+      Ht*grx*1.05,Ht*gry*.30,rot,0,7);c.fill();
+    c.restore();
+    /* finger seams */
+    c.strokeStyle="rgba(8,14,24,.42)";c.lineWidth=Math.max(1,Ht*.007);
+    c.lineCap="round";
+    [-.42,.38].forEach(function(ff){
       var cx2=gp.x+down.x*Ht*gry*ff,cy2=gp.y+down.y*Ht*gry*ff;
       c.beginPath();
-      c.moveTo(cx2-side2.x*Ht*grx*.78,cy2-side2.y*Ht*grx*.78);
-      c.quadraticCurveTo(cx2+down.x*Ht*.012,cy2+down.y*Ht*.012,
-        cx2+side2.x*Ht*grx*.78,cy2+side2.y*Ht*grx*.78);c.stroke()});
-    /* cuff at the wrist end of the mitt, along the shaft */
-    var cuf={x:gp.x+down.x*Ht*gry*.88,y:gp.y+down.y*Ht*gry*.88};
-    ell(cuf,grx*.82,.020,"rgba(255,255,255,.9)",rot);
-    ell({x:gp.x-side2.x*Ht*grx*.35-down.x*Ht*gry*.4,
-      y:gp.y-side2.y*Ht*grx*.35-down.y*Ht*gry*.4},
-      grx*.34,gry*.24,"rgba(255,255,255,.35)",rot);
+      c.moveTo(cx2-side2.x*Ht*grx*.80,cy2-side2.y*Ht*grx*.80);
+      c.quadraticCurveTo(cx2+down.x*Ht*.010,cy2+down.y*Ht*.010,
+        cx2+side2.x*Ht*grx*.80,cy2+side2.y*Ht*grx*.80);c.stroke()});
+    /* shaft re-emerging above/below the fist */
+    var sA=pt((farSide?gripBot:gripTop).x+axis.x*.070,
+      (farSide?gripBot:gripTop).y+axis.y*.070);
+    var sB=pt((farSide?gripBot:gripTop).x-axis.x*.070,
+      (farSide?gripBot:gripTop).y-axis.y*.070);
+    seg(sA,sB,.014,"rgba(226,238,248,.55)");
+    /* cuff at the wrist end */
+    var cuf={x:gp.x+down.x*Ht*gry*.92,y:gp.y+down.y*Ht*gry*.92};
+    ell(cuf,grx*.80,.016,gcol,rot);
+    ell({x:gp.x-side2.x*Ht*grx*.30-down.x*Ht*gry*.42,
+      y:gp.y-side2.y*Ht*grx*.30-down.y*Ht*gry*.42},
+      grx*.30,gry*.20,"rgba(255,255,255,.5)",rot);
   }
   glove(pt(farHand.x,farHand.y),gk,true);
   glove(pt(nearHand.x,nearHand.y),gk,false);
