@@ -3458,7 +3458,7 @@ html,body{height:var(--vvh,100dvh)}
       <div><b>稽核通過（照 World Lacrosse Sixes）</b>：6v6（5＋守門員）；球場 70×36m、球門距中線 25m、門後 10m；crease 半徑 3m；球門 1.83×1.83m；4 節 × 8 分鐘、延長 3 分鐘＋黃金進球、進球 1 分；30 秒 shot clock；10 秒 clear 過中線；over-and-back 回場違例；守門員不越中線、crease 內持球 5 秒；進球後守門員快速重啟、不回中場；出界由非造成出界隊取得球權、界內 2m 裁判哨重啟，射門打柱出界進攻保留並重置進攻時間；draw 僅每節／延長開始，男子貼地、女子空中背對背上揮；男女皆禁止身體衝撞；區域防守僅人數劣勢罰時；術語 cradle／scoop／clear／ride／check／dodge／pick／slide／switch／X／empty crease／GLE 中英對照。</div>
       <div><b>本次修正</b>：GLE 以下出手打中門柱／被守門員彈回不再重置 shot clock（有效射門才重置，進攻方搶回反彈球時鐘續走）；守門員帶球離開 crease 後 5 秒計時歸零、再入圈重新計；新增慢哨 Flag Down——危險抄截丟旗、進攻繼續，球權易主或進球後執行 30 秒罰時形成 man-up。</div>
       <div><b>戰術對照</b>：進攻用國家／職業 Sixes 常見系統——自由流動 cycling、雙人遊戲 two-man game、invert 反打、skip pass 打弱邊、X 牽動；防守人盯人＋slide／recover、掩護 switch／stay、ride 前場壓迫；區域僅罰時人數劣勢。</div>
-      <div><b>比例對照表（單一比例尺）</b>：球場 70×36m；球門 1.83×1.83m、距中線 25m（門後 10m）；crease 半徑 3m／直徑 6m，球門寬約圈直徑 30.5%，門柱遠在圈內；draw 圈半徑 5m；球員身高約 1.81m、裁判約 1.78m（長褲）；球棍男子 1.06m（100–110cm）、女子 1.02m（90–110cm）、守門員 1.28m；球徑 6.4cm；場地線寬約 10cm。主賽人物不相對場地放大，靠預設轉播 tracking 約 35–36m 寬視野（近半場同框、持球者保持畫面核心區、長傳再拉遠、持球近景約 27.2m、全場戰術才看全場）兼顧動作清晰與傳球預判；速度感靠球拖尾、衝刺線條與傳球風聲，不靠窄視野追球；僅球標記、光圈、標籤與 HUD 為可讀性放大（球標記約真實 2 倍），小遊戲透視壓縮深度但保持球門／crease／守門員相對寬度。</div>
+      <div><b>比例對照表（單一比例尺）</b>：球場 70×36m；球門 1.83×1.83m、距中線 25m（門後 10m）；crease 半徑 3m／直徑 6m，球門寬約圈直徑 30.5%，門柱遠在圈內；draw 圈半徑 5m；球員身高約 1.81m、裁判約 1.78m（長褲）；球棍男子 1.06m（100–110cm）、女子 1.02m（90–110cm）、守門員 1.28m；球徑 6.4cm；場地線寬約 10cm。主賽人物不相對場地放大，靠預設轉播 tracking 約 24–26m 跟隨球權集群（人物填滿畫面、持球者與主要對位同框、傳球提前往接球點移動並依距離短暫放寬、攻守轉換短暫拉寬約 32m 看清方向再收回、持球近景約 21.5m、全場戰術才看全場）兼顧動作清晰與傳球預判；速度感維持實戰節奏，靠球拖尾、衝刺線條與傳球風聲呈現；僅球標記、光圈、標籤與 HUD 為可讀性放大（球標記約真實 2 倍），小遊戲透視壓縮深度但保持球門／crease／守門員相對寬度。</div>
       <div><b>遊戲化簡化（標明非正式規則）</b>：計時器約 2 倍速（顯示照正式 4×8 分鐘、30 秒 shot clock）；一般犯規多以球權易主處理，罰時以 30 秒計；抄截／撲救機率判定；蓄力慢動作、體力條、指針射門為遊戲設定；換人滾動進行。</div>
     </div>
   </div>
@@ -3782,7 +3782,7 @@ function setCamera(v,quiet){settings.camera=clamp(v,0,2);
     Array.prototype.forEach.call(el.children,function(c){
       c.classList.toggle("on",parseInt(c.dataset.v,10)===settings.camera)})});
   var b=$("btnCam");if(b)b.textContent="鏡頭："+CAM_NAMES[settings.camera];
-  if(!quiet)toast("鏡頭："+["全場戰術（看全場跑位）","轉播跟隨（寬視野穩鏡頭，傳球預判平滑不晃眼）","持球近景（瞄準清楚、仍保留周邊跑位）"][settings.camera])}
+  if(!quiet)toast("鏡頭："+["全場戰術（看全場跑位）","轉播跟隨（24–26m 跟球權集群，傳球預判、轉換短暫拉寬）","持球近景（瞄準清楚、仍保留周邊跑位）"][settings.camera])}
 var tutorialSeen=false,tutTimer=null,currentPadEl=null,joinCodeStr="",lastRemoteHint=null,lastHintKey="";
 function divLabel(){return settings.division==="women"?"女子賽":"男子賽"}
 function isWomen(){return settings.division==="women"}
@@ -4061,7 +4061,8 @@ function autoSwitch(g,team){
   var cur=ps[g.activeIdx[team]];
   if(cur&&cur.role!=="gk"&&!isBenched(g,cur)&&best.idx!==cur.idx){
     var curScore=typeof switchScore==="function"?switchScore(g,team,cur):dist(cur,g.ball);
-    if(bs>curScore-1.25)return; // stay: avoids flicker / far jumps
+    var hyst=(g.ball.state==="held"&&g.ball.holder&&g.ball.holder.team!==team)?.8:1.25;
+    if(bs>curScore-hyst)return; // stay: avoids flicker / far jumps; live threat switches sooner
   }
   g.activeIdx[team]=best.idx;
 }
@@ -5589,7 +5590,12 @@ function update(g,dt){
          速度感維持實戰、靠跑位到位而不是鏡頭拉遠等拖尾。 */
       if(p.role!=="gk"&&!(g.ball.state==="held"&&g.ball.holder===p)){
         var td=len(t.x-p.x,t.y-p.y);
-        if(td>5)t.speed=Math.min(7.4,t.speed*clamp(.82+td/13,1.05,1.5));
+        /* 電腦對手遠距離補位速度受難度上限約束：入門/一般不准
+           用 7.4m/s 從畫面外衝來壓迫，玩家要有思考空間；自己
+           隊友維持全速補位幫忙。 */
+        var spdCap=(humanSlots.length===1&&p.team!==humanSlots[0])?
+          diffFor(p.team).aiSpeed*1.22:7.4;
+        if(td>5)t.speed=Math.min(spdCap,t.speed*clamp(.82+td/13,1.05,1.5));
       }
       var stamF=p.role==="gk"?1:(0.82+p.stamina*.18);
       if(p.beatT>0)stamF*=.38;                      // wrong-footed: slide must come
@@ -5676,7 +5682,13 @@ function handleHumanButtons(g,p,inp,dt){
     inp.pPass=inp.pass;inp.pShoot=inp.shoot;inp.pCheck=inp.check;inp.pSw=inp.sw;inp.pDodge=inp.dodge;
     return;
   }
-  if(inp.pass&&!inp.pPass&&holder===p)doPass(g,p,inp); /* pass only passes */
+  /* 預輸入：接球前先按傳球不吃掉——佇列保留 650ms，接球切換到
+     你手上那一幀就傳出（方向用當下搖桿，可最後修正）。第一次玩
+     的人提前按是本能，遊戲要接得住。 */
+  if(inp.pass&&!inp.pPass&&holder!==p&&g.ball.state==="pass"&&
+     g.ball.target&&g.ball.target.team===p.team)inp._passQ=performance.now()+650;
+  if(holder===p&&(inp.pass&&!inp.pPass||inp._passQ&&performance.now()<=inp._passQ)){
+    inp._passQ=0;doPass(g,p,inp)} /* pass only passes */
   if(holder===p&&inp.shoot){p.chargeT=(p.chargeT<0?0:p.chargeT)+(dt||.016);
     /* 指針進甜蜜區的觸覺/聽覺刻度：不用盯儀表也知道力量到位 */
     var nvNow=needleValue(g,p),szNow=sweetZone(p);
@@ -5687,7 +5699,13 @@ function handleHumanButtons(g,p,inp,dt){
     if(p.chargeT>2.4){var pwA=needleValue(g,p);p._lastCharge=p.chargeT;p.chargeT=-1;p._inSweet=false;doShoot(g,p,inp,false,pwA)}}
   else if(p.chargeT>=0){var pw=needleValue(g,p);p._lastCharge=p.chargeT;p.chargeT=-1;p._inSweet=false;
     if(holder===p)doShoot(g,p,inp,false,pw)}
-  if(inp.check&&!inp.pCheck)doCheck(g,p,false,inp); /* check/scoop only here; shoot only shoots */
+  /* 抄截同理：還沒貼身先按，佇列 500ms，進入距離就出手，
+     不因早按一拍而空揮進冷卻、覺得按了沒反應。 */
+  var checkReady=g.ball.state==="loose"||
+    (holder&&holder.team!==p.team&&dist(p,holder)<2.3);
+  if(inp.check&&!inp.pCheck&&!checkReady)inp._checkQ=performance.now()+500;
+  if(checkReady&&(inp.check&&!inp.pCheck||inp._checkQ&&performance.now()<=inp._checkQ)){
+    inp._checkQ=0;doCheck(g,p,false,inp)} /* check/scoop only here; shoot only shoots */
   if(inp.sw&&!inp.pSw)switchPlayer(g,p.team);
   inp.pPass=inp.pass;inp.pShoot=inp.shoot;inp.pCheck=inp.check;inp.pSw=inp.sw;inp.pDodge=inp.dodge;
 }
@@ -6183,7 +6201,7 @@ var camCX=null,camCY=null;
    freeze／draw 出現＝哨聲重啟，鏡頭第一幀直接到位不追趕；
    possTeam 翻轉＝live 轉換（攔截／撿球／撲救），第一秒預判方向加速到位。 */
 var camPrev={freeze:false,draw:false,poss:-1,holderKey:""};
-var camBoostT=0,camSnapFrame=false;
+var camBoostT=0,camSnapFrame=false,camTransWideT=0;
 var reduceMotion=false;
 try{var _rmq=window.matchMedia("(prefers-reduced-motion: reduce)");
   reduceMotion=!!_rmq.matches;
@@ -6270,6 +6288,8 @@ function draw(g){
      see both teams' lanes + break direction, then settle back;
      clear/ride: keep midline + both sides in frame. */
   var transW=smooth01(clamp((g.transitionT||0)/2.8,0,1));
+  camTransWideT=Math.max(0,camTransWideT-dtF);
+  var transWideW=smooth01(clamp(camTransWideT/1.15,0,1));
   var clearing=g.clearTimer>0&&!g.crossed&&g.possTeam>=0;
   var gkOutlet=(b.state==="held"&&b.holder&&b.holder.role==="gk")||
     (b.state==="pass"&&b.fromTeam>=0&&fin(b.ox)*dirOf(b.fromTeam)<-13);
@@ -6317,7 +6337,7 @@ function draw(g){
        留在場內、場地填滿畫面，持球者落在畫面下／上段但不貼緣，
        不再半屏場外空草、球員擠在另一段。 */
     var edgeP=smooth01((Math.abs(fin(b.holder.y))-7.5)/7);
-    focus.y=fin(b.holder.y)*(.88-.34*edgeP)+clamp(fin(b.holder.vy)*.14,-1.2,1.2);
+    focus.y=fin(b.holder.y)*(.97-.42*edgeP)+clamp(fin(b.holder.vy)*.14,-1.2,1.2);
     if(settings.camera===1&&g.players&&!restartFrame){
       /* 預判下一傳：往最可能接球的空檔隊友偏 6%（重啟不偏，
          構圖先穩住持球者），傳出去之前接球員就已入鏡 */
@@ -6365,29 +6385,30 @@ function draw(g){
     var upfield=clearing||transW>.25||gkOutlet;
     g.players.forEach(function(pl){
       if(pl.benched)return;
-      var dd=len(pl.x-b.x,pl.y-b.y);
-      /* 弱邊／遠端跑位也要拉得動構圖；權重放平（26m 尺度），
-         質心代表全員分佈而不是持球者身邊一小圈，中心才會
-         落在人群中間、兩翼同框而不是半屏空草。 */
-      var w=1/(1+Math.pow(dd/(upfield?34:26),2));
-      if(pl.role==="gk")w*=.45;
-      if(upfield&&g.possTeam>=0&&pl.team===g.possTeam&&
-         dirOf(pl.team)*(pl.x-b.x)>4)w*=1.5;
+      var dd=len(pl.x-anchorPt.x,(pl.y-anchorPt.y)*1.4); // 縱向距離加重：上下翼跑位不拉偏中心
+      /* 構圖錨點＝球權集群，不是全場質心：24–26m 視野只框持球者／
+         接球者與主要對位，遠端跑位交給小地圖。權重以約 10m 衰減，
+         12m 外的人幾乎拉不動中心，人物因此填滿畫面而不是被全場
+         分佈稀釋成大片空草。轉換拉寬時才把前方跑道納入。 */
+      var w=1/(1+Math.pow(dd/(transWideW>.25?15:10.5),2));
+      if(pl.role==="gk")w*=.3;
+      if(upfield&&g.possTeam>=0&&pl.team===g.possTeam&&dd<18&&
+         dirOf(pl.team)*(pl.x-anchorPt.x)>3)w*=1.45;
       addW(pl.x,pl.y,w)});
-    addW(b.x,b.y,1.4);
-    if(holder)addW(holder.x,holder.y,1.2);
+    addW(b.x,b.y,.8);
+    if(holder)addW(holder.x,holder.y,1.7);
     if(b.state==="pass"&&b.target)
-      addW(b.target.x+fin(b.target.vx)*.45,b.target.y+fin(b.target.vy)*.45,2.6);
+      addW(b.target.x+fin(b.target.vx)*.45,b.target.y+fin(b.target.vy)*.45,2.9);
     var leadDir=g.possTeam>=0?dirOf(g.possTeam):holder?dirOf(holder.team):0;
-    if(leadDir)addW(anchorPt.x+leadDir*(clearing?9:transW>.25?6:3.4),
-      anchorPt.y*.7,upfield?1.2:.7);
+    if(leadDir)addW(anchorPt.x+leadDir*(transWideW>.25?5.2:clearing?4.2:2.6),
+      anchorPt.y*.78,transWideW>.25?.85:.45);
     if(wSum>0){distX=wx/wSum;distY=wy/wSum}
     /* 分佈範圍（動態變焦依據）：離球最近 10 人的 10–90 百分位
        跨度，遠端守門員與單一落單者不撐爆視野。集群→跨度小→
        收緊讓人物變大填滿；分散拉開→跨度大→拉寬同框。 */
     var core10=g.players.filter(function(pl){return !pl.benched})
       .sort(function(a2,b2){return len(a2.x-anchorPt.x,a2.y-anchorPt.y)-
-        len(b2.x-anchorPt.x,b2.y-anchorPt.y)}).slice(0,10);
+        len(b2.x-anchorPt.x,b2.y-anchorPt.y)}).slice(0,8);
     if(core10.length>=4){
       var xs=core10.map(function(pl){return pl.x}).sort(function(a2,b2){return a2-b2});
       var ys=core10.map(function(pl){return pl.y}).sort(function(a2,b2){return a2-b2});
@@ -6403,68 +6424,57 @@ function draw(g){
   camWideW=damp(camWideW,inFlight?1:0,inFlight?3.2:1.1,dtF); // 緩呼吸，不隨每傳泵動變焦
   var camViewW=null;
   if(settings.camera===1){
-    /* 轉播鏡頭（~34.8m 手機 / ~36.2m 桌面，近半場跟隨）：
-       舊 21.6-22.6m 太聚焦小範圍，快傳時球與鏡頭一起橫掃畫面、
-       眼睛看得花。拉寬後同樣球速在畫面上的角速度降約三成，
-       傳球線、接球員、協防與弱邊跑位同框；精彩與速度感改由
-       球拖尾、衝刺線條、傳球風聲與動作本身呈現，不靠窄視野。
-       動態變焦帶收窄（26.5-35m）且增量減半，不隨每傳泵動。 */
-    /* 動態視野依球員分佈：橫向跨度＋邊距、縱向跨度換算成
-       視寬（橫屏縱向才是瓶頸），取大者。集群約 29m 人物變大
-       填滿畫面；ABC 拉開／快攻填翼約 42–46m 全員同框。
-       camDistW 平滑呼吸（1.35/s），不隨每傳泵動變焦。 */
+    /* 轉播鏡頭新構圖（PM 定調）：預設 24–26m 跟隨球權集群，人物
+       變大填滿畫面、空草不超過三分之一；不再用 34m 半場視野硬撐。
+       傳球依距離短暫放寬（上限 32m）並提前往接球點移動，攻守
+       轉換短暫拉寬至約 32m 看清方向後收回 24–26m。戰術全場
+       鏡頭（camera 0）保留給玩家主動切換。速度感維持實戰節奏，
+       可讀性靠提前到位與集群構圖，不靠把遊戲做慢。 */
     var aspect=W/Math.max(1,H);
-    var desiredW=clamp(Math.max(spreadX+6.5,(spreadY+3.0)*aspect),27.5,aspect>1.9?42:34.5); // 手機橫屏縱向窄，視寬上限放寬保翼側入鏡
-    if(reduceMotion)desiredW=clamp(desiredW+3.5,32,48);
-    camDistW=camDistW?damp(camDistW,desiredW,(g.freeze||0)>.04?6:1.35,dtF):desiredW;
+    var desiredW=24.2
+      +clamp((spreadX-12)*.10,0,1.1)
+      +clamp((spreadY-8.5)*.09,0,.9)
+      +(aspect>1.95?.45:0);              // 手機超寬屏略放寬保上下對位
+    desiredW=clamp(desiredW,24,26.5);
+    if(reduceMotion)desiredW=clamp(desiredW+1.6,25.5,28);
+    camDistW=camDistW?damp(camDistW,desiredW,(g.freeze||0)>.04?8:2.3,dtF):desiredW;
     var viewW=camDistW;
-    var hSpeed=holder?len(holder.vx||0,holder.vy||0):0;
-    viewW+=1.2*clamp((hSpeed-4.6)/3.4,0,1)*clamp((g.transitionT||0)/1.2,0,1); // true fast break
-    viewW+=camWideW*(.7+1.0*clamp((ballSpd-12)/14,0,1)); // 球速越快只小幅拉遠
-    viewW+=.8*transW;                            // 轉換小幅拉遠（分佈跨度已反映跑位拉開）
-    /* 清場中線只在接近時入鏡：深角落硬塞中線會把持球者擠到畫面
-       邊緣＋中央空草（距離交給小地圖與過中線倒數） */
-    if(clearing&&Math.abs(b.x)<18)viewW=Math.max(viewW,Math.min(2*(Math.abs(b.x)+5),37));
-    if(clearing)viewW+=1.0;                      // 清場看出口跑道（跨度已含出口跑位）
-    if(gkOutlet)viewW-=1.0;                      // outlet 收緊：門後空草不入鏡，出口跑道填滿畫面
-    if(b.state==="loose")viewW+=.8;              // 爭搶圈全入鏡（集群時收緊人物變大）
-    if(b.state==="pass"&&b.target){              // 傳球同框：球路＋接球者核心區
+    if(b.state==="loose")viewW+=.7;      // 爭搶圈入鏡，仍以集群為主體
+    if(b.state==="shot")viewW=Math.max(viewW,27.5); // 射門短暫看清球門方向
+    if(clearing)viewW=Math.max(viewW,Math.min(27.5,25+Math.abs(b.x)*.1));
+    if(gkOutlet&&holder)viewW=Math.max(viewW,25.8); // outlet 看出口跑道
+    if(b.state==="pass"&&b.target){
+      /* 傳球預判：短傳維持緊構圖；中長傳依距離放寬到最多 32m，
+         中心同時提前往接球者移（見下方 want），接球者先入鏡、
+         鏡頭等球，不追著球橫掃。 */
       var passSpan=len(b.target.x-fin(b.ox),b.target.y-fin(b.oy));
-      viewW=Math.max(viewW,Math.min(passSpan+16.5,gkOutlet?46:44.5));
+      if(passSpan>10.5)viewW=Math.max(viewW,Math.min(32,17.5+passSpan*.74));
     }
-    if(myActive&&myActive.role!=="gk"&&
-       len(myActive.x-b.x,myActive.y-b.y)<16)      // 自己在核心區附近才同框，遠處不把持球者擠到邊緣
-      viewW=Math.max(viewW,Math.min(len(myActive.x-b.x,myActive.y-b.y)*.8+11,39.5));
-    viewW-=.2*smooth01((Math.abs(b.x)-15)/6);      // attacking third: tighten a little
-    if(holder)viewW-=.15*smooth01((Math.abs(holder.x)-20)/5); // crease battle
-    /* 重啟／節間開球視野固定，不吃轉換拉遠疊加：哨聲第一幀就是
-       最終構圖（持球重啟 35.2m 看出口跑位、draw 37.5m 看雙方列陣），
-       不邊追邊變焦留半屏空草 */
-    if((g.freeze||0)>.04)viewW=holder?clamp(camDistW,34,41.5):(g.drawPending?38.5:viewW);
-    /* 貼上下邊線（持球／接球落點／爭搶）依貼邊程度收緊視野：
-       中心往場內移＋視野收緊，場地填滿畫面、球員佔主體；
-       深角落同樣收緊。邊線重啟 35.2→約 28.6m。 */
+    if(myActive&&myActive.role!=="gk"){
+      var myDist=len(myActive.x-anchorPt.x,myActive.y-anchorPt.y);
+      if(myDist>9&&myDist<17)viewW=Math.max(viewW,Math.min(28,19+myDist*.55));
+    }
+    /* 攻守轉換：翻轉後約 1.5 秒拉寬至約 32m 看清新進攻方向與
+       兩隊跑道，之後平滑收回集群構圖（camTransWideT 衰減）。 */
+    if(transWideW>0)viewW=viewW+(32-viewW)*transWideW*.94;
+    /* 重啟構圖同樣緊：持球重啟約 26.5m、draw 約 28m，哨聲第一幀
+       就是最終構圖，不邊追邊變焦。 */
+    if((g.freeze||0)>.04&&transWideW<.35)
+      viewW=holder?26.5:(g.drawPending?28:viewW);
     var edgeHolder=holder&&(Math.abs(holder.y)>11.5||Math.abs(holder.x)>24);
-    viewW-=(2.0+4.6*edgeProx)*edgeProx;
-    if(edgeHolder&&Math.abs(holder.x)>24)viewW-=1.6;
-    /* 分佈離球太遠（深角落／轉換落位未完成／清場跑道拉長）拉寬
-       到質心同框：收緊只會剩半屏空草＋持球者貼緣。分佈收攏後
-       平滑收回正常視野。 */
-    var distDx=Math.abs(distX-anchorPt.x),distDy=Math.abs(distY-anchorPt.y);
-    if(distDx>9)viewW=Math.max(viewW,Math.min(48,2.0*distDx+14));
-    if(distDy>11)viewW=Math.max(viewW,Math.min(48,(2.0*distDy+12)*(W/Math.max(1,H))));
-    viewW=clamp(viewW,edgeProx>.4||edgeHolder?28.4:29,48); // 集群收緊下限 29，不再被 33m 底線撐出空草
+    viewW-=1.1*edgeProx;                 // 貼邊線再收一點，場地填滿畫面
+    viewW=clamp(viewW,23.8,reduceMotion?33:32);
     camViewW=viewW;
     zoom=clamp((W/viewW)/scale,1.05,7.5);
   }
-  if(settings.camera===2){camViewW=reduceMotion?29:27.2;zoom=clamp((W/camViewW)/scale,1.2,8.5)}
+  if(settings.camera===2){camViewW=reduceMotion?24:21.5;zoom=clamp((W/camViewW)/scale,1.2,8.5)}
   if(g.introT>0&&settings.camera>0){var ip=clamp(1-g.introT/(g.introDur||6),0,1);
     /* Both lines start either side of centre: begin wide enough to see
        the entrance, then push to the draw. No empty-grass opening. */
-    camViewW=40-5.4*smooth01(ip); // 入場緩推，不急推近
+    camViewW=34-6*smooth01(ip); // 入場緩推至 draw 集群構圖，不留空草開場
     zoom=clamp((W/camViewW)/scale,1,7.5);
     focus={x:0,y:0}}
-  if(g.endT>0&&settings.camera>0){camViewW=36;zoom=clamp((W/36)/scale,1.1,7.5);focus={x:0,y:0}}
+  if(g.endT>0&&settings.camera>0){camViewW=30;zoom=clamp((W/30)/scale,1.1,7.5);focus={x:0,y:0}}
   /* 哨聲重啟（有持球者）期間特寫讓位：進球特寫不准把守門重啟
      構圖拉回球門貼臉，出口跑位與進攻方向優先入鏡 */
   var closeSuppressed=(g.freeze||0)>.04&&!!holder;
@@ -6474,7 +6484,7 @@ function draw(g){
     focus.x=focus.x+(closeup.x-focus.x)*closeW;
     focus.y=focus.y+(closeup.y-focus.y)*closeW;
     var rawZ=closeup.z/1.55;                       // trigger strength 2.15-2.65
-    var closeViewW=clamp(42-rawZ*4.2,29,32.5); // 特寫只小推，不突然貼臉
+    var closeViewW=clamp(27-rawZ*2.2,21,23.5); // 特寫比預設再推近一級，不突然貼臉
     var closeZoom=clamp((W/closeViewW)/scale,zoom,8.5);
     zoom=zoom+(closeZoom-zoom)*closeW;
   }
@@ -6501,9 +6511,10 @@ function draw(g){
     camX=damp(camX,focus.x,11,dtF);camY=damp(camY,focus.y,11,dtF);
     focusSX=camX;focusSY=camY;camVX=camVY=0;
   }
-  /* 變焦雙向都放慢（拉遠略快於推近）：不隨傳球泵動，寬視野已保證不跟丟 */
+  /* 變焦：傳球／轉換拉寬要快（先到位等球），收回集群平滑但不拖
+     （約半秒回到 24–26m），不隨每傳泵動、也不跟玩家操作打架。 */
   var sdZ=smoothDamp(camZ,zoom,camVZ,
-    (zoom<camZ?(transW>.25||clearing?.26:.38):.85)*(reduceMotion?1.6:1),dtF,2.2);
+    (zoom<camZ?(transWideW>.2||b.state==="pass"?.22:.34):.55)*(reduceMotion?1.6:1),dtF,2.6);
   camZ=sdZ.value;camVZ=sdZ.vel;
   var halfWm=W/(2*scale*camZ),halfHm=H/(2*scale*camZ);
   window.__cam={mode:settings.camera,viewWm:+(2*halfWm).toFixed(2),
@@ -6531,18 +6542,11 @@ function draw(g){
     if(clearing&&Math.abs(b.x)<14)keepPts.push({x:0,y:b.y}); /* midline in frame when near */
     else if(inFlight)keepPts.push({x:b.x+fin(b.vx)*.22,y:b.y+fin(b.vy)*.22});
     if(myActive&&myActive.role!=="gk"&&len(myActive.x-b.x,myActive.y-b.y)<13)keepPts.push(myActive);
-    /* 核心圈只收真正跟球有關的人（持球、貼身防守、近援），
-       周邊跑位只影響拉遠、不准把持球者擠到邊緣。 */
-    if(g.players){
-      /* draw 只框爭球圈＋兩翼（舊版全員入核心把視野撐到 56m，
-         節間開球整片空草）；入場列隊才全員入鏡 */
-      var core=g.introT>0?g.players.slice():
-        g.players.filter(function(pl){
-          return !pl.benched&&len(pl.x-b.x,pl.y-b.y)<(g.drawPending?13:transW>.25||clearing?10.5:7.8)}).sort(function(a2,b2){
-          return len(a2.x-b.x,a2.y-b.y)-len(b2.x-b.x,b2.y-b.y)}).slice(0,g.drawPending?8:transW>.25||clearing?7:5);
-      core.forEach(function(pl){keepPts.push(pl)});
-      if(holder&&keepPts.indexOf(holder)<0)keepPts.push(holder);
-    }
+    /* 入鏡保證只給必要點：球、持球者、接球者、自己操控的人。
+       周邊對位靠集群中心自然入鏡，不再把一圈人塞進 fit 計算
+       把視野撐回 40m+（那正是空草的來源）；集群外的人被裁掉
+       是 24–26m 構圖的本意，位置交給小地圖。 */
+    if(holder&&keepPts.indexOf(holder)<0)keepPts.push(holder);
     var minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
     keepPts.forEach(function(pt){
       minX=Math.min(minX,pt.x);maxX=Math.max(maxX,pt.x);
@@ -6551,14 +6555,14 @@ function draw(g){
        scorebug strip on top; feet plus the touch-pad strip at the
        bottom, so the core never sits under HUD or buttons. */
     var pxM=1/Math.max(1,scale*camZ);
-    var topM=2.15+88*pxM,botM=.85+(padVisible?118:26)*pxM,sideM=3.2;
+    var topM=2.0+44*pxM,botM=.7+(padVisible?74:22)*pxM,sideM=2.2;
     var spanX=(maxX-minX)+sideM*2,spanY=(maxY-minY)+topM+botM;
     var fitZ=Math.min(W/(spanX*scale),H/(spanY*scale));
     /* zoom out to fit the core, capped for readability (wider only
        for the entrance establishing frame; freeze restart stays tight
        so the composed frame never breathes out into empty grass) */
     var freezeNow=(g.freeze||0)>.04;
-    fitZ=Math.max(fitZ,(W/(g.introT>0?56:freezeNow?38:45))/scale);
+    fitZ=Math.max(fitZ,(W/(g.introT>0?34:freezeNow?27.5:(transWideW>.2||b.state==="pass"?32.5:27.5)))/scale);
     if(fitZ<camZ){camZ=damp(camZ,Math.max(.5,fitZ),9,dtF);
       halfWm=W/(2*scale*camZ);halfHm=H/(2*scale*camZ);
       window.__cam.viewWm=+(2*halfWm).toFixed(2)}
@@ -6576,26 +6580,29 @@ function draw(g){
          持球者／接球者只設不貼緣上限，不再把中心鎖在持球者旁邊
          留半屏無人草地。垂直上限放寬到 .68 半高：邊線持球者落在
          畫面外段、其餘球員填滿中段與內段。 */
-      var blendX=.65+.12*transW,blendY=.68+.20*edgeProx; // 中心落在人群分佈上，縱向尤其
+      var blendX=.58+.14*transWideW,blendY=.66+.14*edgeProx; // 中心貼近球權集群（縱向權重已衰減遠端跑位），集群填滿畫面
       if(Math.abs(anchorPt.x)>27)blendX=Math.min(.8,blendX+.18); // 深角落中心更靠前場分佈
       if(clearing)blendX=Math.min(.82,blendX+.18);  // 清場中心往出口跑道靠
       /* 分佈離球越遠、混合越重：中心追向球員分佈，持球者靠邊
          也不能留半屏無人草地（上限保護持球者不貼緣） */
-      blendX=Math.min(.85,blendX+.25*smooth01((Math.abs(distX-anchorPt.x)-7)/12));
-      blendY=Math.min(.9,blendY+.3*smooth01((Math.abs(distY-anchorPt.y)-6)/10));
+      blendX=Math.min(.82,blendX+.2*smooth01((Math.abs(distX-anchorPt.x)-7)/12));
+      blendY=Math.min(.84,blendY+.14*smooth01((Math.abs(distY-anchorPt.y)-6)/10));
       if(settings.camera===2){blendX*=.45;blendY*=.6}   // 持球近景仍以持球者為主
       blendX*=1-closeW*.7;blendY*=1-closeW*.7;          // 特寫推鏡不被質心拉走
       wantX=focus.x*(1-blendX)+distX*blendX;
       wantY=focus.y*(1-blendY)+distY*blendY;
-      if(b.state==="pass"&&b.target){ /* 長傳同框：中心取球與接球者中點，
-           傳球者不被分佈質心擠出畫面邊緣 */
-        wantX=((b.x+b.target.x)/2)*.58+wantX*.42;
-        wantY=((b.y+b.target.y)/2)*.58+wantY*.42;
+      if(b.state==="pass"&&b.target){ /* 傳球提前到位：中心偏向接球者，
+           距離越長越偏（傳球者可以出畫面，接球者不行），鏡頭先到
+           落點等球，操作切換時人不迷失。 */
+        var pSpan=len(b.target.x-fin(b.ox),b.target.y-fin(b.oy));
+        var recvW=clamp(.54+pSpan*.011,.56,.78);
+        wantX=(b.target.x*recvW+b.x*(1-recvW))*.74+wantX*.26;
+        wantY=(b.target.y*recvW+b.y*(1-recvW))*.74+wantY*.26;
       }
       var capHX=(clearing||transW>.25)?.80:.66; // 清場／轉換持球者在後、跑道填前場
       /* 球員分佈在對側時放寬持球垂直上限：中心回場內讓對側球員
          入鏡，持球者靠邊但仍在畫面內，不留半屏空草 */
-      var capHY=holder?.80+.08*smooth01((Math.abs(distY-holder.y)-8)/10):.80;
+      var capHY=holder?.64+.06*smooth01((Math.abs(distY-holder.y)-8)/10):.64;
       if(holder){
         wantX=clamp(wantX,holder.x-halfWm*capHX,holder.x+halfWm*capHX);
         wantY=clamp(wantY,holder.y-halfHm*capHY,holder.y+halfHm*capHY);
@@ -6606,10 +6613,12 @@ function draw(g){
                     :Math.min(wantX,holder.x-halfWm*.42)}
       }
       if(b.state==="pass"&&b.target){
-        wantX=clamp(wantX,b.target.x-halfWm*.68,b.target.x+halfWm*.68);
-        wantY=clamp(wantY,b.target.y-halfHm*.78,b.target.y+halfHm*.78);
-        wantX=clamp(wantX,b.x-halfWm*.80,b.x+halfWm*.80);
-        wantY=clamp(wantY,b.y-halfHm*.80,b.y+halfHm*.80);
+        wantX=clamp(wantX,b.target.x-halfWm*.62,b.target.x+halfWm*.62);
+        wantY=clamp(wantY,b.target.y-halfHm*.72,b.target.y+halfHm*.72);
+        /* 球本身只設寬鬆上限：長傳初期球可暫在畫面外緣，中心
+           不被球拉回去跟接球者打架。 */
+        wantX=clamp(wantX,b.x-halfWm*1.02,b.x+halfWm*1.02);
+        wantY=clamp(wantY,b.y-halfHm*1.02,b.y+halfHm*1.02);
       }
     }
     /* 場外容許量壓到最小：垂直只留 1.5m 邊線＋廣告板細條、水平
@@ -6631,7 +6640,7 @@ function draw(g){
     wantX=fieldClampX(wantX);wantY=fieldClampY(wantY);
     if(holder&&!g.drawPending){
       var capHX2=(clearing||transW>.25)?.82:.68;
-      var capHY2=.80+.08*smooth01((Math.abs(distY-holder.y)-8)/10);
+      var capHY2=.64+.06*smooth01((Math.abs(distY-holder.y)-8)/10);
       wantX=clamp(wantX,holder.x-halfWm*capHX2,holder.x+halfWm*capHX2);
       wantY=clamp(wantY,holder.y-halfHm*capHY2,holder.y+halfHm*capHY2);
       wantX=fieldClampX(wantX);wantY=fieldClampY(wantY);
@@ -6659,6 +6668,7 @@ function draw(g){
       camBoostT=Math.max(camBoostT,.9);camSnapFrame=true;
     }else if(possFlip||freezeEnd){
       camBoostT=Math.max(camBoostT,1.0);
+      camTransWideT=Math.max(camTransWideT,1.7); // 轉換拉寬約 32m 看方向，之後收回
       focusSX=focus.x;focusSY=focus.y;
       if(holder){camVX=fin(holder.vx);camVY=fin(holder.vy)}
       var curCx=camCX===null?cx:camCX,curCy=camCY===null?cy:camCY;
@@ -6719,7 +6729,7 @@ function draw(g){
     var kk=1-camKick.t/camKick.dur;kk*=kk;
     cx+=camKick.x*kk;cy+=camKick.y*kk}
   window.__cam.cx=+cx.toFixed(2);window.__cam.cy=+cy.toFixed(2);
-  window.__cam.phase=camPhase;window.__cam.transW=+transW.toFixed(2);
+  window.__cam.phase=camPhase;window.__cam.transW=+transW.toFixed(2);window.__cam.transWide=+transWideW.toFixed(2);
   window.__cam.fullFit=settings.camera===0&&Math.abs(camZ-1)<.02;
   var eff=scale,u=eff; // TRUE SCALE: 1u = 1 metre on the field plane
   function SX(x){return W/2+(X(x)-X(cx))*camZ}
@@ -6823,7 +6833,16 @@ function draw(g){
       ctx.strokeStyle="rgba("+laneCol+",.98)";ctx.lineWidth=eff*.04;
       ctx.setLineDash([eff*.3,eff*.24]);
       ctx.beginPath();ctx.ellipse(X(openMate.x),Y(openMate.y),u*.50,u*.18,0,0,7);ctx.stroke();
-      ctx.setLineDash([])}
+      ctx.setLineDash([]);
+      /* 緊構圖下接球者可能在畫面外：邊緣指示牌告訴玩家球會傳
+         去哪個方向，按下傳球不迷失。 */
+      if(settings.camera>0&&(Math.abs(openMate.x-cx)>halfWm-1.2||
+         Math.abs(openMate.y-cy)>halfHm-1.2)){
+        var ex2=clamp(openMate.x,cx-halfWm+2.4,cx+halfWm-2.4);
+        var ey2=clamp(openMate.y,cy-halfHm+1.6,cy+halfHm-1.6);
+        pill(ctx,X(ex2),Y(ey2),"接球點 "+(openMate.x>cx?"→":openMate.x<cx?"←":openMate.y>cy?"↓":"↑"),
+          "rgba(5,13,24,.88)","#ffe1a1",13/camZ);
+      }}
   }
   /* 射門衝擊環＋植腳塵土（傳球無） */
   for(var rfi=releaseFx.length-1;rfi>=0;rfi--){var rfx=releaseFx[rfi];
