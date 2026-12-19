@@ -2278,7 +2278,7 @@ body.forceLand .sheetHead h3{font-size:20px}
    Gauge sits directly above the shoot button (thumb below it, never
    covering it, never stranded on the left under the stick/minimap). */
 #shotGaugeCv{position:absolute;left:50%;bottom:calc(100% + 4px);
-  transform:translateX(-50%);width:168px;height:124px;z-index:3;
+  transform:translateX(-50%);width:128px;height:94px;z-index:3;
   pointer-events:none;opacity:0;transition:opacity .12s}
 #shotGaugeCv.on{opacity:1}
 body.noSubs #commentary{display:none!important}
@@ -2321,7 +2321,7 @@ input,textarea,select{font-size:16px}
      buttons stay full-size touch targets */
   #padbtns{transform:none;right:max(14px,env(safe-area-inset-right));
     bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-  #shotGaugeCv{width:140px;height:103px;bottom:calc(100% - 6px)}
+  #shotGaugeCv{width:112px;height:82px;bottom:calc(100% - 6px)}
   .pbtn{width:52px;height:52px}
   #btnShoot{left:58px;top:0}#btnPass{left:0;top:58px}
   #btnCheck{left:116px;top:58px}#btnSwitch{left:58px;top:116px}
@@ -2340,7 +2340,7 @@ input,textarea,select{font-size:16px}
   .hudbtn{min-height:36px}
 }
 @media(max-height:420px){
-  #shotGaugeCv{width:124px;height:92px;bottom:calc(100% - 10px)}
+  #shotGaugeCv{width:100px;height:74px;bottom:calc(100% - 10px)}
 }
 body.forceLand #resultOverlay{padding:8px}
 body.forceLand #resultOverlay .sheet{padding:12px 18px;
@@ -2356,7 +2356,7 @@ body.forceLand #resultOverlay .lobbyBtns{margin-top:10px;gap:8px;flex-wrap:nowra
 body.forceLand #resultOverlay .bigBtn,body.forceLand #resultOverlay .ghostBtn{
   min-height:44px;padding:0 18px;font-size:15px;white-space:nowrap}
 body.forceLand #padbtns{transform:none;right:14px;bottom:12px}
-body.forceLand #shotGaugeCv{width:140px;height:103px;bottom:calc(100% - 6px)}
+body.forceLand #shotGaugeCv{width:112px;height:82px;bottom:calc(100% - 6px)}
 body.forceLand .pbtn{width:52px;height:52px}
 body.forceLand #btnShoot{left:58px;top:0}body.forceLand #btnPass{left:0;top:58px}
 body.forceLand #btnCheck{left:116px;top:58px}body.forceLand #btnSwitch{left:58px;top:116px}
@@ -3799,6 +3799,23 @@ setInterval(function(){
     if(typeof ballTrail!=="undefined"&&ballTrail.length>24)ballTrail.splice(0,ballTrail.length-24);
     if(typeof replayBuf!=="undefined"&&replayBuf.length>170)replayBuf.splice(0,replayBuf.length-170);
     if(typeof frameRing!=="undefined"&&frameRing.length>240)frameRing.splice(0,frameRing.length-240);
+    if(typeof moveFx!=="undefined"&&moveFx.length>12)moveFx.splice(0,moveFx.length-12);
+    if(typeof releaseFx!=="undefined"&&releaseFx.length>4)releaseFx.splice(0,releaseFx.length-4);
+    /* long-play leak ledger: every accumulator in one place for QC;
+       audioLive must return to ~0 between cues, never climb */
+    window.__leakStats={
+      audioLive:(typeof _audioLive!=="undefined"?_audioLive:0),
+      confetti:(typeof confetti!=="undefined"?confetti.length:0),
+      ballTrail:(typeof ballTrail!=="undefined"?ballTrail.length:0),
+      replayBuf:(typeof replayBuf!=="undefined"?replayBuf.length:0),
+      moveFx:(typeof moveFx!=="undefined"?moveFx.length:0),
+      releaseFx:(typeof releaseFx!=="undefined"?releaseFx.length:0),
+      frameRing:(typeof frameRing!=="undefined"?frameRing.length:0),
+      shadeKeys:(typeof _shadeN!=="undefined"?_shadeN:0),
+      audioLog:(typeof audioLog!=="undefined"?audioLog.length:0),
+      domNodes:document.getElementsByTagName("*").length,
+      heapMB:(performance.memory?
+        Math.round(performance.memory.usedJSHeapSize/1048576):null)};
     if(typeof net!=="undefined"&&net.spectators)
       net.spectators=net.spectators.filter(function(c){return c&&c.open!==false});
     if(window.__connQC&&window.__connQC.history&&window.__connQC.history.length>20)
@@ -3829,6 +3846,9 @@ function toast(msg){
   if((bnT&&bnT.classList.contains("show"))||
      (cmT&&cmT.classList.contains("show")&&cmT.textContent)||
      (hnT&&hnT.classList.contains("show")&&hnT.textContent))return;
+  var phT=$("phaseChip");
+  if(phT&&phT.textContent){phT.textContent="";
+    if(typeof _hudCache!=="undefined")_hudCache.phaseChip=""}
   var t=$("toast");t.textContent=msg;t.classList.add("show");
   clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show")},2600)}
 
@@ -4738,6 +4758,7 @@ function sfxMove(kind,success,fail){
       gn.gain.linearRampToValueAtTime(vol,t0+(delay||0)+.018);
       gn.gain.exponentialRampToValueAtTime(.0001,t0+(delay||0)+dur);
       ns.connect(bp);bp.connect(gn);gn.connect(masterGain);
+      audioReap(ns,bp,gn);
       ns.start(t0+(delay||0));ns.stop(t0+(delay||0)+dur+.03);
     }
     function tone(f0,f1,dur,vol,type,delay){
@@ -4748,6 +4769,7 @@ function sfxMove(kind,success,fail){
       gn.gain.setValueAtTime(vol,t0+(delay||0));
       gn.gain.exponentialRampToValueAtTime(.0001,t0+(delay||0)+dur);
       o.connect(gn);gn.connect(masterGain);
+      audioReap(o,gn);
       o.start(t0+(delay||0));o.stop(t0+(delay||0)+dur+.03);
     }
     if(fail){noise(.12,420,140,1.1,.10);tone(210,120,.14,.05,"sine");return}
@@ -5466,7 +5488,7 @@ function aiDecide(g,p,dt){
   if(holder&&holder.team!==p.team&&dist(p,holder)<(humanAssist(holder.team)>0?1.65:1.95)&&
      Math.random()<(humanAssist(holder.team)===2?.30:humanAssist(holder.team)===1?.48:
        lvl===0&&humanSlots.length===1&&humanSlots[0]!==p.team?.42:.82))doCheck(g,p,true);
-  if(b.state==="loose"&&dist(p,b)<2.6)p.scoopT=.3;
+  if(b.state==="loose"&&dist(p,b)<1.15)p.scoopT=.3; /* 追球不低桿，撿到才彎 */
 }
 
 /* ================= update ================= */
@@ -5823,14 +5845,16 @@ function update(g,dt){
     var pa=g.players[a],pb=g.players[b2],dx=pb.x-pa.x,dy=pb.y-pa.y,dd=len(dx,dy);
     if(isBenched(g,pa)||isBenched(g,pb))continue;
     var sameTeam=pa.team===pb.team&&pa.role!=="gk"&&pb.role!=="gk";
-    var minD=(sameTeam&&g.ball.state!=="loose")?2.9:1.15; // 同隊保持 ABC 間距，不擠成一團
+    var minD=sameTeam?(g.ball.state==="loose"?1.95:2.9):1.6; // 拉開間距，不擠成一團重疊
     if(dd<=.01){ /* 完全重疊時以編號方向確定性分開，永不穿模卡住 */
       var ang=(pa.team*6+pa.idx)*1.7;dx=Math.cos(ang);dy=Math.sin(ang);dd=1;
       pa.x-=dx*.3;pa.y-=dy*.3;pb.x+=dx*.3;pb.y+=dy*.3;
       clampToField(g,pa);clampToField(g,pb);continue}
-    if(dd<minD){var push=(minD-dd)/2*(sameTeam?.9:1)*Math.min(1,dt*14);
-      pa.x-=dx/dd*push;pa.y-=dy/dd*push;
-      pb.x+=dx/dd*push;pb.y+=dy/dd*push;
+    if(dd<minD){var push=(minD-dd)/2*(sameTeam?.9:1)*Math.min(1,dt*30);
+      var wa=(humanSlots.indexOf(pa.team)>=0&&g.activeIdx[pa.team]===pa.idx)?.32:1;
+      var wb=(humanSlots.indexOf(pb.team)>=0&&g.activeIdx[pb.team]===pb.idx)?.32:1;
+      pa.x-=dx/dd*push*wa*2/(wa+wb);pa.y-=dy/dd*push*wa*2/(wa+wb);
+      pb.x+=dx/dd*push*wb*2/(wa+wb);pb.y+=dy/dd*push*wb*2/(wa+wb);
       var sepV=(minD-dd)*2.2*(sameTeam?.4:1);
       pa.vx-=dx/dd*sepV*dt*3;pa.vy-=dy/dd*sepV*dt*3;
       pb.vx+=dx/dd*sepV*dt*3;pb.vy+=dy/dd*sepV*dt*3;
@@ -6978,8 +7002,8 @@ function draw(g){
     ctx.beginPath();ctx.moveTo(X(b.x),Y(b.y));ctx.lineTo(X(b.target.x),Y(b.target.y));ctx.stroke();
     ctx.setLineDash([]);ctx.lineDashOffset=0;
     /* receiver gets the same hollow ring language, nothing yellow */
-    ctx.strokeStyle="rgba(255,255,255,.95)";ctx.lineWidth=eff*.05;
-    ctx.beginPath();ctx.ellipse(X(b.target.x),Y(b.target.y),u*.60,u*.22,0,0,7);ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.95)";ctx.lineWidth=eff*.065;
+    ctx.beginPath();ctx.ellipse(X(b.target.x),Y(b.target.y),u*.82,u*.30,0,0,7);ctx.stroke();
   }
   /* 持球者＝實心圓盤（隊色填滿＋白邊），一眼跟空心圈分開。
      操控者＝更大的空心亮圈；兩者重疊時＝實心盤＋空心外圈。 */
@@ -6987,18 +7011,18 @@ function draw(g){
     var hx0=X(holder.x),hy0=Y(holder.y);
     var hPulse=1+Math.sin(tNow*5)*.035;
     ctx.fillStyle="rgba(2,16,8,.35)"; /* 盤下壓影，貼地不浮 */
-    ctx.beginPath();ctx.ellipse(hx0,hy0+u*.035,u*.56*hPulse,u*.205*hPulse,0,0,7);ctx.fill();
-    var hg3=ctx.createRadialGradient(hx0-u*.16,hy0-u*.07,u*.06,hx0,hy0,u*.56);
+    ctx.beginPath();ctx.ellipse(hx0,hy0+u*.045,u*.74*hPulse,u*.27*hPulse,0,0,7);ctx.fill();
+    var hg3=ctx.createRadialGradient(hx0-u*.20,hy0-u*.09,u*.08,hx0,hy0,u*.74);
     hg3.addColorStop(0,TEAM_COLOR[holder.team]);
     hg3.addColorStop(.72,TEAM_COLOR[holder.team]);
     hg3.addColorStop(1,TEAM_DARK[holder.team]);
     ctx.globalAlpha=.92;ctx.fillStyle=hg3;
-    ctx.beginPath();ctx.ellipse(hx0,hy0,u*.54*hPulse,u*.198*hPulse,0,0,7);ctx.fill();
+    ctx.beginPath();ctx.ellipse(hx0,hy0,u*.72*hPulse,u*.26*hPulse,0,0,7);ctx.fill();
     ctx.globalAlpha=1;
-    ctx.strokeStyle="#ffffff";ctx.lineWidth=eff*.042;
-    ctx.beginPath();ctx.ellipse(hx0,hy0,u*.54*hPulse,u*.198*hPulse,0,0,7);ctx.stroke();
-    ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=eff*.02;
-    ctx.beginPath();ctx.ellipse(hx0,hy0,u*.40*hPulse,u*.145*hPulse,0,0,7);ctx.stroke();
+    ctx.strokeStyle="#ffffff";ctx.lineWidth=eff*.055;
+    ctx.beginPath();ctx.ellipse(hx0,hy0,u*.72*hPulse,u*.26*hPulse,0,0,7);ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=eff*.026;
+    ctx.beginPath();ctx.ellipse(hx0,hy0,u*.54*hPulse,u*.19*hPulse,0,0,7);ctx.stroke();
   }
   // controlled players: gold double ring + direction arrow (both slots equal)
   humanSlots.forEach(function(slot){
@@ -7009,10 +7033,10 @@ function draw(g){
     var ax=X(ap.x),ay=Y(ap.y);
     var pulse=1+Math.sin(tNow*4.4)*.04;
     /* 操控者（無球）＝空心圓：只描邊不填色，跟持球實心盤同一套語言 */
-    ctx.strokeStyle="rgba(2,16,8,.5)";ctx.lineWidth=eff*.085;
-    ctx.beginPath();ctx.ellipse(ax,ay+u*.02,u*.72*pulse,u*.26*pulse,0,0,7);ctx.stroke();
-    ctx.strokeStyle="#ffffff";ctx.lineWidth=eff*.062;
-    ctx.beginPath();ctx.ellipse(ax,ay,u*.72*pulse,u*.26*pulse,0,0,7);ctx.stroke();
+    ctx.strokeStyle="rgba(2,16,8,.5)";ctx.lineWidth=eff*.11;
+    ctx.beginPath();ctx.ellipse(ax,ay+u*.025,u*.95*pulse,u*.34*pulse,0,0,7);ctx.stroke();
+    ctx.strokeStyle="#ffffff";ctx.lineWidth=eff*.082;
+    ctx.beginPath();ctx.ellipse(ax,ay,u*.95*pulse,u*.34*pulse,0,0,7);ctx.stroke();
   });
   // 傳球線預覽：與實際傳球同一套選人（方向＋空檔＋傳球線風險），
   // 綠＝線通、黃＝可傳、紅＝線被堵；看到的線就是會傳的那條。
@@ -7026,16 +7050,16 @@ function draw(g){
     teamPlayers(g,holder.team).forEach(function(mate){
       if(mate===holder||mate.role==="gk"||mate.benched)return;
       var sel=mate===openMate;
-      ctx.strokeStyle="rgba(2,16,8,.5)";ctx.lineWidth=eff*(sel?.075:.055);
+      ctx.strokeStyle="rgba(2,16,8,.5)";ctx.lineWidth=eff*(sel?.10:.075);
       ctx.beginPath();
-      ctx.ellipse(X(mate.x),Y(mate.y)+u*.015,u*(sel?.64:.58),u*(sel?.235:.21),0,0,7);
+      ctx.ellipse(X(mate.x),Y(mate.y)+u*.02,u*(sel?.88:.78),u*(sel?.32:.28),0,0,7);
       ctx.stroke();
       ctx.strokeStyle=sel?"rgba(255,255,255,.98)":"rgba(255,255,255,.72)";
-      ctx.lineWidth=eff*(sel?.068:.034);
-      ctx.setLineDash(sel?[]:[eff*.26,eff*.20]); /* 選中＝實線空心圈，未選＝虛線空心圈 */
+      ctx.lineWidth=eff*(sel?.09:.045);
+      ctx.setLineDash(sel?[]:[eff*.32,eff*.24]); /* 選中＝實線空心圈，未選＝虛線空心圈 */
       ctx.lineDashOffset=-tNow*eff*1.4;
       ctx.beginPath();
-      ctx.ellipse(X(mate.x),Y(mate.y),u*(sel?.64:.58),u*(sel?.235:.21),0,0,7);
+      ctx.ellipse(X(mate.x),Y(mate.y),u*(sel?.88:.78),u*(sel?.32:.28),0,0,7);
       ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
     });
     if(openMate){
@@ -7046,18 +7070,13 @@ function draw(g){
       ctx.beginPath();ctx.moveTo(X(holder.x),Y(holder.y)-u*.9);
       ctx.lineTo(X(openMate.x),Y(openMate.y)-u*.9);ctx.stroke();
       ctx.setLineDash([]);
-      var la=Math.atan2(Y(openMate.y)-Y(holder.y),X(openMate.x)-X(holder.x));
-      ctx.fillStyle="rgba("+laneCol+",.95)";
-      ctx.beginPath();
-      ctx.moveTo(X(openMate.x)-Math.cos(la)*u*.55,Y(openMate.y)-u*.9-Math.sin(la)*u*.55);
-      ctx.lineTo(X(openMate.x)-Math.cos(la-.5)*u*.95,Y(openMate.y)-u*.9-Math.sin(la-.5)*u*.95);
-      ctx.lineTo(X(openMate.x)-Math.cos(la+.5)*u*.95,Y(openMate.y)-u*.9-Math.sin(la+.5)*u*.95);
-      ctx.closePath();ctx.fill();
+      /* 無箭頭三角：虛線＋接球者空心圈就是全部指示 */
       if(humanAssist(holder.team)>0)safeMate=openMate;
       /* short label drawn later in the decluttered label pass */
       /* 緊構圖下接球者可能在畫面外：邊緣指示牌告訴玩家球會傳
          去哪個方向，按下傳球不迷失。 */
-      if(settings.camera>0&&(Math.abs(openMate.x-cx)>halfWm-1.2||
+      if(settings.camera>0&&!(g.bannerT>0&&g.banner)&&
+         (Math.abs(openMate.x-cx)>halfWm-1.2||
          Math.abs(openMate.y-cy)>halfHm-1.2)){
         var ex2=clamp(openMate.x,cx-halfWm+2.4,cx+halfWm-2.4);
         var ey2=clamp(openMate.y,cy-halfHm+1.6,cy+halfHm-1.6);
@@ -7377,9 +7396,10 @@ function draw(g){
     }
   });
   var domMsgOn=(g.bannerT>0&&g.banner)||
-    (function(){var ce=$("commentary"),he=$("hint");
+    (function(){var ce=$("commentary"),he=$("hint"),te=$("toast");
       return (ce&&ce.classList.contains("show")&&ce.textContent)||
-             (he&&he.classList.contains("show")&&he.textContent)})();
+             (he&&he.classList.contains("show")&&he.textContent)||
+             (te&&te.classList.contains("show")&&te.textContent)})();
   var willCallout=mode!=="host2"&&mySlot>=0&&
     (tacticArrowT[mySlot]>0||coachFreeze)&&g.callout&&holder;
   if(eventPill&&!willCallout&&!domMsgOn)
@@ -7485,7 +7505,7 @@ function draw(g){
       var pdpr=Math.max(cvDpr||1,.75);
       var pmw=Math.min(W*.088,116*pdpr),pmh=pmw*FIELD_W/FIELD_L;
       var px0=8*pdpr,py0=(document.body.classList.contains("bigscreen")?76:58)*pdpr+pmh+8*pdpr;
-      var pw2=158*pdpr,ph2=86*pdpr;
+      var pw2=104*pdpr,ph2=56*pdpr; /* 罰時面板縮小，不擋畫面 */
       ctx.save();
       ctx.fillStyle="rgba(8,16,30,.88)";
       roundRect(px0,py0,pw2,ph2,10*pdpr);ctx.fill();
@@ -7493,15 +7513,15 @@ function draw(g){
       ctx.fillStyle=TEAM_COLOR[g.penalty.team];
       ctx.fillRect(px0,py0,5*pdpr,ph2);
       var savedPose=bp2.pose;bp2.pose="sad";
-      drawPlayer(bp2,px0+34*pdpr,py0+ph2-8*pdpr,36*pdpr,false,false,g);
+      drawPlayer(bp2,px0+22*pdpr,py0+ph2-5*pdpr,23*pdpr,false,false,g);
       bp2.pose=savedPose;
       ctx.textAlign="left";ctx.textBaseline="middle";
       ctx.fillStyle="#fff";
-      ctx.font="900 "+Math.round(15*pdpr)+"px 'Noto Sans TC',sans-serif";
-      ctx.fillText("罰時 "+TEAM_NAME[g.penalty.team],px0+62*pdpr,py0+26*pdpr);
+      ctx.font="900 "+Math.round(11*pdpr)+"px 'Noto Sans TC',sans-serif";
+      ctx.fillText("罰時 "+TEAM_NAME[g.penalty.team],px0+40*pdpr,py0+17*pdpr);
       ctx.fillStyle="#ffd54f";
-      ctx.font="900 "+Math.round(24*pdpr)+"px 'Barlow Condensed',sans-serif";
-      ctx.fillText(Math.ceil(g.penalty.t)+"s",px0+62*pdpr,py0+56*pdpr);
+      ctx.font="900 "+Math.round(17*pdpr)+"px 'Barlow Condensed',sans-serif";
+      ctx.fillText(Math.ceil(g.penalty.t)+"s",px0+40*pdpr,py0+37*pdpr);
       ctx.restore();
     }
   }
@@ -7511,7 +7531,7 @@ function draw(g){
   if(!padGaugeOn&&holder&&holder.chargeT>=0&&humanSlots.indexOf(holder.team)>=0&&
      g.activeIdx[holder.team]===holder.idx){
     var gdpr=Math.max(cvDpr||1,.75);
-    var gR=clamp(Math.min(W,H)*.11,46*gdpr,92*gdpr);
+    var gR=clamp(Math.min(W,H)*.078,34*gdpr,66*gdpr); /* 儀表縮小不擋畫面 */
     var panelHalf=gR*1.24;
     var gcx=(mode==="host2"&&holder.team===0)?panelHalf+14*gdpr:W-panelHalf-14*gdpr;
     var gcy=H-14*gdpr-gR*.82;
@@ -7522,7 +7542,7 @@ function draw(g){
     lastGauge={x:gcx,y:gcy,R:gR};
   }else if(padGaugeOn)lastGauge=null;
   if(!holder||holder.chargeT<0)lastGauge=null;
-  if(shotFx&&shotFx.t>0){
+  if(shotFx&&shotFx.t>0&&!(g.bannerT>0&&g.banner)){
     shotFx.t-=dtF;
     var fk=1-Math.max(0,shotFx.t)/.55;
     ctx.save();ctx.globalAlpha=1-fk;
@@ -7537,47 +7557,8 @@ function draw(g){
     ctx.restore();
     if(shotFx.t<=0)shotFx=null;
   }
-  if(settings.camera>=1&&started&&g.introT<=0&&g.endT<=0){
-    var adpr=Math.max(cvDpr||1,.75); /* canvas px per CSS px */
-    function edgeArrow(pl,col,label,big){
-      var sx=SX(pl.x),sy=SY(pl.y);
-      if(sx>44*adpr&&sx<W-44*adpr&&sy>44*adpr&&sy<H-44*adpr)return;
-      var ex=clamp(sx,58*adpr,W-(padVisible?218:58)*adpr),ey=clamp(sy,96*adpr,H-(padVisible?205:64)*adpr);
-      var ang=Math.atan2(sy-ey,sx-ex),as=(big?15:11)*adpr;
-      ctx.save();ctx.translate(ex,ey);ctx.rotate(ang);
-      ctx.fillStyle=col;ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=1.6*adpr;
-      ctx.beginPath();ctx.moveTo(as,0);ctx.lineTo(-as*.55,-as*.72);ctx.lineTo(-as*.55,as*.72);
-      ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-    }
-    if(openMate)edgeArrow(openMate,"#35d07f","空檔",true);
-    /* nearest two opponents off-screen: know where pressure comes from */
-    teamPlayers(g,1-myTeam).filter(function(pl){return pl.role!=="gk"&&!pl.benched})
-      .sort(function(a,b){return dist(myActive||a,a)-dist(myActive||b,b)})
-      .filter(function(pl){return !myActive||dist(myActive,pl)<22}).slice(0,2).forEach(function(pl){
-        edgeArrow(pl,"rgba(239,68,68,.92)","防",false)});
-    if(g.ball.state==="loose"&&!g.drawPending){
-      var bsx=SX(g.ball.x),bsy=SY(g.ball.y);
-      if(bsx<50||bsx>W-50||bsy<60||bsy>H-50){
-        var bex=clamp(bsx,62*adpr,W-(padVisible?218:62)*adpr),bey=clamp(bsy,96*adpr,H-(padVisible?205:64)*adpr);
-        var bang=Math.atan2(bsy-bey,bsx-bex);
-        ctx.save();ctx.translate(bex,bey);ctx.rotate(bang);
-        ctx.fillStyle="#ffd54f";ctx.strokeStyle="rgba(0,0,0,.6)";ctx.lineWidth=1.6*adpr;
-        ctx.beginPath();ctx.moveTo(16*adpr,0);ctx.lineTo(-9*adpr,-11*adpr);
-        ctx.lineTo(-9*adpr,11*adpr);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-      }
-    }
-    // attack-goal direction arrow when the goal is off-screen
-    var agp=attackGoal(myTeam),gsx=SX(agp.x),gsy=SY(0);
-    if(gsx<50||gsx>W-50||gsy<60||gsy>H-50){
-      var gex=clamp(gsx,62*adpr,W-(padVisible?218:62)*adpr),gey=clamp(gsy,96*adpr,H-(padVisible?205:64)*adpr);
-      var gang=Math.atan2(gsy-gey,gsx-gex);
-      ctx.save();ctx.translate(gex,gey);ctx.rotate(gang);
-      ctx.fillStyle="rgba(255,140,0,.95)";ctx.strokeStyle="rgba(255,255,255,.9)";
-      ctx.lineWidth=1.6*adpr;
-      ctx.beginPath();ctx.moveTo(11*adpr,0);ctx.lineTo(-6*adpr,-7.5*adpr);
-      ctx.lineTo(-6*adpr,7.5*adpr);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-    }
-  }
+  /* 邊緣三角箭頭全移除（MIKE：橘三角到處都是看不懂）：方向看
+     phaseChip 攻向＋小地圖，場上只留空心/實心指示圈。 */
   if(replay.t>0&&replay.frames){
     replay.t-=dtF;replay.idx+=dtF*(replay.slow?13:38);
     var fi=Math.min(replay.frames.length-1,Math.floor(replay.idx));
@@ -7639,7 +7620,12 @@ function draw(g){
       if(settings.subs&&g.bannerSub){var s2=document.createElement("small");s2.textContent=g.bannerSub;bn.appendChild(s2)}
       bn.classList.add("show");
       var ce2=$("commentary");if(ce2)ce2.classList.remove("show");
-      var he2=$("hint");if(he2)he2.classList.remove("show");
+      var he2=$("hint");if(he2){he2.classList.remove("show");he2.textContent=""}
+      var te2=$("toast");if(te2)te2.classList.remove("show");
+      var pe2=$("phaseChip");
+      if(pe2&&pe2.textContent){pe2.textContent="";_hudCache.phaseChip=""}
+      var cbe2=$("clearbox");
+      if(cbe2&&cbe2.textContent){cbe2.textContent="";_hudCache.clearbox=""}
     }else bn.classList.remove("show")}
   var sk=$("btnSkip");
   if(sk)sk.style.display=(g.introT>0||g.endT>0)?"":"none";
@@ -7964,9 +7950,10 @@ function drawReferee(x,y,eff,g){
    feet plant instead of skating. Draw order is layered (far leg -> stick
    behind back when rolling/spinning -> torso -> stick/arms -> head) so
    the shaft never clips through the face or torso. */
-var _shadeCache={};
+var _shadeCache={},_shadeN=0;
 function shade(hex,f){
   var _k=hex+"|"+f;if(_shadeCache[_k])return _shadeCache[_k];
+  if(++_shadeN>600){_shadeCache={};_shadeN=0}
   var r,g,b;
   if(hex.charAt(0)==="#"){var n=parseInt(hex.slice(1),16);
     r=(n>>16)&255;g=(n>>8)&255;b=n&255}
@@ -8376,13 +8363,13 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
   }
   var legNear=kneeFor(hipNear,footNear),legFar=kneeFor(hipFar,footFar);
   /* ---- stick pose (relative to shoulder frame) ---- */
-  var shaftLen=gk?1.0:(womenField?.78:.85);
+  var shaftLen=gk?1.12:(womenField?.94:1.02); /* 長桿斜持，不再像小球拍 */
   /* Real proportions (MIKE: 白色棒棒糖): total stick ~1.14 field /
      1.36 GK, head .36 long x .18 wide — a narrow triangle clearly
      wider than the shaft but never a paddle. The old .50 head with
      a ball as wide as the head + white frame + bright mesh merged
      into one solid white oval; length now lives in the shaft. */
-  var headLen=gk?.50:.44,headHalfW=p._miniDetail?(gk?.155:.095):(gk?.168:.110);
+  var headLen=gk?.46:.40,headHalfW=p._miniDetail?(gk?.155:.095):(gk?.150:.088);
   /* cradle 是手腕畫的 8 字：左右擺＋上下沉＋桿面滾動同相位，
      不是整支桿左右平移 */
   var cradle=Math.sin(ph)*(.06+.09*runW)*(holding?1:0);
@@ -8411,7 +8398,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
     var ext=q3<.35?smooth01(q3/.35):1-smooth01((q3-.35)/.65);
     pose(dir*(.46+.30*ext),.10-.16*ext,dir*(.48+.42*ext),.88-.46*ext)}
   else if(scoop>.25)pose(dir*.52,-(sho.y-.27),dir*.86,-.40);
-  else if(fakeS>.03)pose(dir*(.48+.18*fakeS),.24+.22*fakeS,dir*.52,.85);
+  else if(fakeS>.03)pose(dir*(.56+.14*fakeS),.18+.20*fakeS,dir*.66,.75);
   else if(gk&&gkKind==="dive"){
     var gs=p._miniGk?(gkSide||1):dir;
     pose(gs*(.34+.24*gkW),.30+.22*gkW,gs*.52,.85)}
@@ -8436,14 +8423,30 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
          movePh<.38?dir*.88:dir*.60,movePh<.38?.48:.80);
   else if(moveKind==="inout")
     pose(dir*.48,-.14,dir*.76,.66);
-  else if(gk)pose(dir*.52,.30,dir*.42,.91);
-  else if(holding)pose(dir*.54+cradle,.32+Math.cos(ph)*.035*runW+cradleY,
-                       dir*(.48+cradle*1.5),.88-Math.abs(cradle)*.35);
+  else if(gk)pose(dir*.60,.16,dir*.62,.78);
+  else if(holding)pose(dir*.62+cradle,.16+Math.cos(ph)*.035*runW+cradleY,
+                       dir*(.72+cradle*1.5),.70-Math.abs(cradle)*.35);
   else if(beat>.18)pose(dir*.60,-.44,dir*.94,.34); /* 被晃開：桿子甩低失衡 */
-  else if(slideW>.25)pose(dir*.56,-.06-slideW*.10,dir*.72,.70); /* 滑步：桿壓低封傳球線 */
-  else pose(dir*.50+stickPump,.28+Math.cos(ph)*.028*runW,
-            dir*(.45+stickPump*1.1),.89);
+  else if(slideW>.25)pose(dir*.58,-.02-slideW*.08,dir*.72,.70); /* 滑步：桿壓低封傳球線 */
+  else pose(dir*.58+stickPump,.14+Math.cos(ph)*.028*runW,
+            dir*(.68+stickPump*1.1),.74);
   th.x+=sideS*dir*.045*(holding?1:.5);
+  /* 正面朝鏡頭時 dir 塌縮會讓桿變直立貼頭盔：往持桿側推開斜持 */
+  if(front>.45&&moveKind!=="spin"&&!drawMen&&!drawWomen){
+    th.x+=latS*front*.22;sv.x+=latS*front*.34;
+    var _fl=len(sv.x,sv.y)||1;sv.x/=_fl;sv.y/=_fl;
+  }
+  /* 拖地防護（MIKE 影片：有人桿朝下用滑的）：只要在移動，任何
+     狀態（sad/beat/crossover假晃/scoop追球/卡住的 pose）都不得
+     桿頭朝下拖地——桿身強制回斜持 cradle 角度，雙腿照常交替。
+     只有開球 draw 與近距離真正撿球的瞬間可以低桿。 */
+  if(speed>.55&&!drawMen&&!drawWomen&&p.swing<=0.02&&coil<=0&&
+     !(scoop>.25&&speed<1.6)){
+    if(th.y<sho.y-.14)th.y=sho.y-.14;
+    if(sv.y<.58){var _dsgn=sv.x>=0?1:-1;
+      sv.x=_dsgn*.80;sv.y=.60;
+      var _dl=len(sv.x,sv.y)||1;sv.x/=_dl;sv.y/=_dl}
+  }
   /* grips along shaft; pull stick in until both within arm reach */
   var topF=gk?.64:(holding?.62:.58),botF=gk?.14:(holding?.10:.14);
   if(p.swing>0.02&&p.swingKind==="pass"){
@@ -8478,7 +8481,7 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
      shaft, so the gloves stay on it. */
   if(th.y>sho.y-.12&&moveKind!=="spin"){
     var sepSide=(th.x-headC.x)>=0?1:-1;
-    var minSep=chibi?(gk?.54:.50):(gk?.40:.34);
+    var minSep=chibi?(gk?.58:.56):(gk?.40:.34);
     if(Math.abs(th.x-headC.x)<minSep){
       th.x=headC.x+sepSide*minSep;gr=grips();
     }
@@ -8648,8 +8651,8 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
        white-to-grey gradient, knuckle bumps, seams and highlight
        ellipses merged into a mottled grey-silver blob at match
        scale; flat colour reads as a glove gripping the shaft. */
-    var gl=u*(gk?.215:(womenField?.168:.192)),
-        gw=u*(gk?.156:(womenField?.120:.142));
+    var gl=u*(gk?.23:(womenField?.185:.212)),
+        gw=u*(gk?.168:(womenField?.134:.158));
     ctx.save();ctx.translate(Gp.x,Gp.y);
     ctx.rotate(Math.atan2(-sv.y,sv.x));
     var fist=farSide?shade(kit,.78):kit;
@@ -8686,9 +8689,9 @@ function drawPlayer(p,x,y,eff,isActive,holding,g){
        Drawn butt->throat in one run; gloves land on it after, so
        the shaft visibly enters/exits both fists. */
     ctx.strokeStyle="rgba(6,10,20,.88)";
-    ctx.lineWidth=Math.max(2.2*Math.min(1,u/26),u*(gk?.034:.028));
+    ctx.lineWidth=Math.max(2.4*Math.min(1,u/26),u*(gk?.038:.034));
     ctx.beginPath();ctx.moveTo(B.x,B.y);ctx.lineTo(T.x,T.y);ctx.stroke();
-    ctx.strokeStyle="#c9d8e8"; /* flat steel shaft */ctx.lineWidth=Math.max(1.5*Math.min(1,u/26),u*(gk?.024:.019));
+    ctx.strokeStyle="#c9d8e8"; /* flat steel shaft */ctx.lineWidth=Math.max(1.7*Math.min(1,u/26),u*(gk?.028:.024));
     ctx.beginPath();ctx.moveTo(B.x,B.y);ctx.lineTo(T.x,T.y);ctx.stroke();
     /* tape wrap above the top hand + butt cap in team colour */
     var tw1=P(gr.top.x+sv.x*.075,gr.top.y+sv.y*.075),
@@ -9273,7 +9276,10 @@ function hudText(id,val){if(_hudCache[id]!==val){_hudCache[id]=val;
   var el=$(id);if(el)el.textContent=val}}
 function hudClass(id,val){if(_hudCache["c:"+id]!==val){_hudCache["c:"+id]=val;
   var el=$(id);if(el)el.className=val}}
+var _syncHudAt=0;
 function syncHud(g){
+  var _nowH=performance.now();
+  if(_nowH-_syncHudAt<66)return;_syncHudAt=_nowH;
   hudText("scoreB",String(g.score[0]));hudText("scoreR",String(g.score[1]));
   hudText("qlabel",g.golden?"黃金進球":g.ot?"延長賽":"第 "+g.quarter+" 節");
   hudText("gclock",g.golden?"—":fmtClock(g.clock));
@@ -9309,10 +9315,12 @@ function syncHud(g){
       phTxt=TEAM_NAME[phTeam]+"快攻轉換 · "+phDir(phTeam);
     else phTxt=TEAM_NAME[phTeam]+"進攻 · "+phDir(phTeam);
   }
-  var commEl=$("commentary"),hintEl=$("hint");
-  if((g.bannerT>0&&g.banner)||(commEl&&commEl.classList.contains("show"))||
-     (hintEl&&hintEl.classList.contains("show")&&hintEl.textContent))
-    phTxt=""; /* 單一訊息層：事件橫幅／字幕／操作提示／phase 同時只留一個 */
+  var commEl=$("commentary"),hintEl=$("hint"),toastEl=$("toast");
+  var bannerOnH=!!(g.bannerT>0&&g.banner);
+  if(bannerOnH||(commEl&&commEl.classList.contains("show"))||
+     (hintEl&&hintEl.classList.contains("show")&&hintEl.textContent)||
+     (toastEl&&toastEl.classList.contains("show")&&toastEl.textContent))
+    phTxt=""; /* 單一訊息層：事件橫幅／字幕／操作提示／toast／phase 同時只留一個 */
   hudText("phaseChip",phTxt);
   var phKey=phTeam+":"+!!g.drawPending;
   if(_hudCache.phKey!==phKey){_hudCache.phKey=phKey;
@@ -9320,11 +9328,12 @@ function syncHud(g){
     if(phEl)phEl.style.borderLeftColor=
       phTeam>=0?TEAM_COLOR[phTeam]:"#ffc94d"}
   /* manpower only during a penalty: 5v6/6v5 + penalised team + countdown */
-  var manKey=g.penalty?g.penalty.team+":"+Math.ceil(g.penalty.t):"";
+  var manKey=(g.penalty?g.penalty.team+":"+Math.ceil(g.penalty.t):"")+
+    (bannerOnH?"|banner":"");
   if(_hudCache.man!==manKey){_hudCache.man=manKey;
     var manEl=$("hudMan");
     if(manEl){
-      if(g.penalty){
+      if(g.penalty&&!bannerOnH){
         var pt=g.penalty.team;
         manEl.style.display="grid";
         manEl.style.background="linear-gradient(160deg,"+TEAM_COLOR[pt]+","+TEAM_DARK[pt]+")";
@@ -9355,6 +9364,26 @@ function audioGate(cue,minMs,maxVoices){
   audioCueAt[cue]=now;audioVoices++;
   setTimeout(function(){audioVoices=Math.max(0,audioVoices-1)},900);
   return true;
+}
+/* ===== audio node reaping (fps 隨時間劣化根治) =====
+   Every cue builds source->filter->gain->masterGain. Only beep used
+   to disconnect; the rest stayed wired into the graph forever, so
+   after minutes of pass/catch/move cues thousands of biquad+gain
+   chains rendered silence every audio quantum and fps collapsed
+   38 -> 7-8. audioReap disconnects the whole chain on ended;
+   __audioLiveNodes is the QC counter (must stay near zero). */
+var _audioLive=0;
+function audioReap(src){
+  if(!src)return;
+  var nodes=Array.prototype.slice.call(arguments,1);
+  _audioLive++;window.__audioLiveNodes=_audioLive;
+  src.onended=function(){
+    _audioLive=Math.max(0,_audioLive-1);
+    window.__audioLiveNodes=_audioLive;
+    try{src.disconnect()}catch(e){}
+    for(var i=0;i<nodes.length;i++)
+      try{nodes[i].disconnect()}catch(e){}
+  };
 }
 var _noiseCache={};
 function noiseBuffer(ac,dur){
@@ -9404,7 +9433,7 @@ function beep(f,dur){if(!audioGate("beep"+f,25,24))return;
   o.connect(gn);gn.connect(masterGain);o.start();
   gn.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+dur);
   o.stop(ac.currentTime+dur+.02);
-  o.onended=function(){try{o.disconnect();gn.disconnect()}catch(e){}};}catch(e){}}
+  audioReap(o,gn);}catch(e){}}
 function whistleBlast(ac,t0,dur){
   var o=ac.createOscillator();o.type="triangle";
   o.frequency.setValueAtTime(2350,t0);
@@ -9424,7 +9453,9 @@ function whistleBlast(ac,t0,dur){
   var ns=ac.createBufferSource();ns.buffer=nb;
   var bp=ac.createBiquadFilter();bp.type="bandpass";bp.frequency.value=2600;bp.Q.value=2.2;
   var ng=ac.createGain();ng.gain.value=.028;
-  ns.connect(bp);bp.connect(ng);ng.connect(masterGain);ns.start(t0);
+  ns.connect(bp);bp.connect(ng);ng.connect(masterGain);
+  audioReap(o,gn);audioReap(am,amG);audioReap(ns,bp,ng);
+  ns.start(t0);
 }
 function whistle(kind){
   pushAudioLog("whistle:"+kind);
@@ -9442,14 +9473,15 @@ function stickClack(){pushAudioLog("check");if(!audioGate("clack",90,20))return;
   var ns=ac.createBufferSource();ns.buffer=noiseBuffer(ac,.07);
   var hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.value=1400;
   var gn=ac.createGain();gn.gain.value=.16;
-  ns.connect(hp);hp.connect(gn);gn.connect(masterGain);ns.start();
+  ns.connect(hp);hp.connect(gn);gn.connect(masterGain);
+  audioReap(ns,hp,gn);ns.start();
   beep(740,.06);}catch(e){}}
 function postPing(){pushAudioLog("post");if(!audioGate("post",200,20))return;
   var ac=audioCtx();if(!ac)return;try{
   [2093,2960,4186].forEach(function(f,i){
     var o=ac.createOscillator(),gn=ac.createGain();
     o.type="sine";o.frequency.value=f;gn.gain.value=.07/(i+1);
-    o.connect(gn);gn.connect(masterGain);o.start();
+    o.connect(gn);gn.connect(masterGain);audioReap(o,gn);o.start();
     gn.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.55);
     o.stop(ac.currentTime+.6)});}catch(e){}}
 var crowdGain=null;
@@ -9464,6 +9496,7 @@ function goalHorn(){pushAudioLog("horn");if(!audioGate("horn",900,20))return;
       gn.gain.setValueAtTime(.045,t+.75);
       gn.gain.exponentialRampToValueAtTime(.0001,t+1.25);
       o.connect(fl);fl.connect(gn);gn.connect(masterGain);
+      audioReap(o,fl,gn);
       o.start(t);o.stop(t+1.3)});
   }catch(e){}}
 function uiTick(){beep(1180,.035)}
@@ -9480,20 +9513,23 @@ function shotWhoosh(sp,power){pushAudioLog("shot");if(!audioGate("whoosh",110,20
   gn.gain.setValueAtTime(0,t0);
   gn.gain.linearRampToValueAtTime(.05+.09*k,t0+.03);
   gn.gain.exponentialRampToValueAtTime(.0001,t0+.28);
-  ns.connect(bp);bp.connect(gn);gn.connect(masterGain);ns.start();
+  ns.connect(bp);bp.connect(gn);gn.connect(masterGain);
+  audioReap(ns,bp,gn);ns.start();
   var cr=ac.createBufferSource();cr.buffer=noiseBuffer(ac,.06);
   var hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.value=1700;
   var cg=ac.createGain();
   cg.gain.setValueAtTime(.10+.12*k,t0);
   cg.gain.exponentialRampToValueAtTime(.0001,t0+.055);
-  cr.connect(hp);hp.connect(cg);cg.connect(masterGain);cr.start();
+  cr.connect(hp);hp.connect(cg);cg.connect(masterGain);
+  audioReap(cr,hp,cg);cr.start();
   var th=ac.createOscillator();th.type="sine";
   th.frequency.setValueAtTime(150+50*k,t0);
   th.frequency.exponentialRampToValueAtTime(52,t0+.17);
   var tg=ac.createGain();
   tg.gain.setValueAtTime(.06+.11*k,t0);
   tg.gain.exponentialRampToValueAtTime(.0001,t0+.19);
-  th.connect(tg);tg.connect(masterGain);th.start(t0);th.stop(t0+.22);
+  th.connect(tg);tg.connect(masterGain);audioReap(th,tg);
+  th.start(t0);th.stop(t0+.22);
 }catch(e){}}
 function passWhoosh(sp,dl){pushAudioLog("pass");if(!audioGate("pass",110,18))return;
   var ac=audioCtx();if(!ac)return;try{
@@ -9508,7 +9544,8 @@ function passWhoosh(sp,dl){pushAudioLog("pass");if(!audioGate("pass",110,18))ret
   gn.gain.setValueAtTime(0,t0);
   gn.gain.linearRampToValueAtTime(.010+.026*k,t0+dur*.35);
   gn.gain.exponentialRampToValueAtTime(.0001,t0+dur);
-  ns.connect(bp);bp.connect(gn);gn.connect(masterGain);ns.start();
+  ns.connect(bp);bp.connect(gn);gn.connect(masterGain);
+  audioReap(ns,bp,gn);ns.start();
 }catch(e){}}
 function catchSnap(sp){if(!audioGate("catch",120,18))return;
   var ac=audioCtx();if(!ac)return;try{
@@ -9517,7 +9554,8 @@ function catchSnap(sp){if(!audioGate("catch",120,18))return;
   var gn=ac.createGain();var t0=ac.currentTime;
   gn.gain.setValueAtTime(.05,t0);
   gn.gain.exponentialRampToValueAtTime(.0001,t0+.06);
-  ns.connect(hp);hp.connect(gn);gn.connect(masterGain);ns.start();
+  ns.connect(hp);hp.connect(gn);gn.connect(masterGain);
+  audioReap(ns,hp,gn);ns.start();
 }catch(e){}}
 function crowdSwell(level){
   pushAudioLog("cheer");if(!audioGate("cheer",800,16))return;
@@ -9526,7 +9564,8 @@ function crowdSwell(level){
     var src=ac.createBufferSource();src.buffer=noiseBuffer(ac,1.6);
     var f=ac.createBiquadFilter();f.type="bandpass";f.frequency.value=900;f.Q.value=.6;
     var gn=ac.createGain();gn.gain.value=clamp(level,0,1.2)*.05;
-    src.connect(f);f.connect(gn);gn.connect(masterGain);src.start();
+    src.connect(f);f.connect(gn);gn.connect(masterGain);
+    audioReap(src,f,gn);src.start();
   }catch(e){}
 }
 function netSwish(){pushAudioLog("net");if(!audioGate("net",300,20))return;
@@ -9541,7 +9580,8 @@ function netSwish(){pushAudioLog("net");if(!audioGate("net",300,20))return;
   gn.gain.setValueAtTime(0,t0);
   gn.gain.linearRampToValueAtTime(.075,t0+.035);
   gn.gain.exponentialRampToValueAtTime(.0001,t0+.52);
-  ns.connect(bp);bp.connect(gn);gn.connect(masterGain);ns.start();
+  ns.connect(bp);bp.connect(gn);gn.connect(masterGain);
+  audioReap(ns,bp,gn);ns.start();
 }catch(e){}}
 function gloveThump(){pushAudioLog("thump");if(!audioGate("thump",200,20))return;
   var ac=audioCtx();if(!ac)return;try{
@@ -9552,13 +9592,15 @@ function gloveThump(){pushAudioLog("thump");if(!audioGate("thump",200,20))return
   var gn=ac.createGain();
   gn.gain.setValueAtTime(.16,t0);
   gn.gain.exponentialRampToValueAtTime(.0001,t0+.20);
-  o.connect(gn);gn.connect(masterGain);o.start(t0);o.stop(t0+.24);
+  o.connect(gn);gn.connect(masterGain);audioReap(o,gn);
+  o.start(t0);o.stop(t0+.24);
   var ns=ac.createBufferSource();ns.buffer=noiseBuffer(ac,.09);
   var hp=ac.createBiquadFilter();hp.type="highpass";hp.frequency.value=1100;
   var ng=ac.createGain();
   ng.gain.setValueAtTime(.07,t0);
   ng.gain.exponentialRampToValueAtTime(.0001,t0+.085);
-  ns.connect(hp);hp.connect(ng);ng.connect(masterGain);ns.start();
+  ns.connect(hp);hp.connect(ng);ng.connect(masterGain);
+  audioReap(ns,hp,ng);ns.start();
 }catch(e){}}
 /* ================= local input: keyboard ================= */
 var keys={};
