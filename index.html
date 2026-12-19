@@ -3963,7 +3963,7 @@ function teamPlayers(g,t){return g.players.filter(function(p){return p.team===t}
 function goalPos(t){return{x:t===0?-GOAL_X:GOAL_X,y:0}}       // goal defended by team t
 function attackGoal(t){return goalPos(1-t)}
 function dirOf(t){return t===0?1:-1}
-var FORM=[[-19,0],[-13,-9],[-13,9],[-4,-8],[-4,8]]; // runner homes rel. center, blue orientation
+var FORM=[[-20,0],[-14,-9.5],[-14,9.5],[-3,-8.5],[-3,8.5]]; // runner homes rel. center, blue orientation
 function setFormation(g,draw){
   for(var t=0;t<2;t++){var d=dirOf(t),ps=teamPlayers(g,t);
     ps[0].x=-GOAL_X*d+0.6*d;ps[0].y=0;ps[0].home={x:ps[0].x,y:0};
@@ -4298,7 +4298,7 @@ function pickPassTarget(g,p,inp){
     score+=(dx*d)*(early?1.5:1.0);                        // prefer forward / outlet
     if(hasAim)score+=((dx/dd)*aimx+(dy/dd)*aimy)*(len(aimx,aimy)>.6?24:16); // direction+pass picks the lane
     var nearOpp=openness(g,q);
-    score+=Math.min(nearOpp,8)*1.7-dd*.22;                // feed the open man
+    score+=Math.min(nearOpp,8)*1.7-dd*.22-Math.max(0,dd-14)*1.2; // feed open man, no frame-stretching diagonals
     score-=Math.max(0,2.2-laneRisk(g,p,q))*3.4;           // don't throw through sticks
     var isSkip=Math.sign(q.y)!==Math.sign(p.y)&&Math.abs(q.y-p.y)>14&&axOf(q)>7;
     if(isSkip&&nearOpp>3.4)score+=7;                      // skip to weak-side open
@@ -4358,9 +4358,9 @@ function doPass(g,p,inp){
     var side=p.y>=0?1:-1,ax=axOf(p);
     if(ax>14){var cut=slotXY(p.team,21.4,-side*1.6);
       p.act={kind:"cut",t:1.5,tx:cut.x,ty:cut.y};}
-    else if(ax>4){var scr=slotXY(p.team,ax+2.5,clamp(p.y-side*4,-13,13));
+    else if(ax>4){var scr=slotXY(p.team,ax+2.5,clamp(p.y-side*4.5,-13,13));
       p.act={kind:"screen",t:1.3,tx:scr.x,ty:scr.y};}
-    else{var fill=slotXY(p.team,ax+6,side*11);
+    else{var fill=slotXY(p.team,ax+6,side*10);
       p.act={kind:"fill",t:1.4,tx:fill.x,ty:fill.y};}
   }
   /* 出手不切：飛行中仍操控傳球者，接球成功後 switchBoth 才切給接球者；
@@ -4796,23 +4796,41 @@ function laneRisk(g,from,to){var o=teamPlayers(g,1-from.team),m=1e9;
   return m}
 function axOf(p){return p.x*dirOf(p.team)}              // + toward attack goal (25)
 function slotXY(team,ax,ay){return{x:ax*dirOf(team),y:clamp(ay,-15.5,15.5)}}
-function shapeSlots(kind,side){
-  if(kind==="32")return[[9,-11],[9,0],[9,11],[18,-8.5],[18,8.5]];
-  return[[10.5,-9],[10.5,9],[17.5,-12],[17.5,12],[20,0]];   // 2-3
+function shapeSlots(kind,side,hAx){
+  /* ABC 寬間距：翼側拉到 ±12、深度 8→21 拉開，弱邊永遠有人
+     站在協防看不到的寬度。深度依持球者位置連動：球還在中場
+     時整形往回縮，不讓隊友全擠在門前、持球者孤立後場留空草。 */
+  var ds=hAx===undefined?0:clamp((11-hAx)*.65,0,7);
+  var base=kind==="32"?[[9,-9.8],[9,0],[9,9.8],[16,-7.5],[16,7.5]]:
+    [[10,-9.5],[10,9.5],[15.5,-9.8],[15.5,9.8],[20,0]];   // 2-3
+  return base.map(function(sl){return[sl[0]-ds,sl[1]]});
 }
 function assignToSlots(g,team,slots,excludeIdx){
   var ps=runners(g,team).filter(function(p){return p.idx!==excludeIdx});
   var free=slots.map(function(sl,i){return{i:i,ax:sl[0],ay:sl[1]}});
+  /* 持球者自己佔一個點：先移除離他最近的 slot，其餘四人必須
+     覆蓋剩下的寬度與深度（兩翼永遠有人），不再貪心就近把
+     遠翼空著、全員擠在持球者身邊的中央窄帶。 */
+  var excl=excludeIdx>=0?teamPlayers(g,team)[excludeIdx]:null;
+  while(free.length>ps.length&&excl){
+    var wi=0,wd=1e9;
+    free.forEach(function(f,i){var d=dist(excl,slotXY(team,f.ax,f.ay));
+      if(d<wd){wd=d;wi=i}});
+    free.splice(wi,1);
+  }
   var out={};
-  // greedy nearest, deterministic; keeps spacing, avoids crossing/clumping
+  // greedy nearest + sticky discount: keep your slot, no crossing/clumping
   while(ps.length&&free.length){
     var bp=null,bf=null,bd=1e9;
     ps.forEach(function(pl){free.forEach(function(f){
       var t=slotXY(team,f.ax,f.ay),d=dist(pl,t);
+      if(pl._slotAx!==undefined&&Math.abs(pl._slotAx-f.ax)<2.2&&
+         Math.abs(pl._slotAy-f.ay)<2.2)d-=2.6;   // 黏住自己的點，不換位打架
       if(d<bd){bd=d;bp=pl;bf=f}})});
     if(!bp||!bf)break;
+    bp._slotAx=bf.ax;bp._slotAy=bf.ay;
     out[bp.idx]=slotXY(team,bf.ax,bf.ay);
-    out[bp.idx].speed=diffFor(team).aiSpeed*.5;
+    out[bp.idx].speed=diffFor(team).aiSpeed*.68;
     ps=ps.filter(function(x){return x!==bp});
     free=free.filter(function(x){return x!==bf});
   }
@@ -4857,10 +4875,16 @@ function offenseTarget(g,p,holder){
   }
   var role=null;
   Object.keys(pl.roles||{}).forEach(function(k){if(pl.roles[k]===p.idx)role=k});
-  function T(ax,ay,mult){var q=slotXY(team,ax,ay);q.speed=spd*.55*(mult||1);return q}
+  var hAx=holder?axOf(holder):9;
+  function T(ax,ay,mult){
+    if(ax>10&&ax<=22)ax-=clamp((11-hAx)*.6,0,6.5); // 形狀深度跟著球走
+    var q=slotXY(team,ax,ay);q.speed=spd*.68*(mult||1);return q}
   if(tac==="early"||(g.transitionT>0&&g.possTeam===team)){
-    // sprint lanes wide, trailer middle; attack before defence sets
-    var lanes=[[19,-13],[19,13],[7,0],[15,-8],[15,8]];
+    /* 快攻填滿兩翼＋中路 trailer，但深度依持球者連動：球在中場
+       翼側先到 13m 接應區，球推進才沉到 20m，不全員衝門前
+       把持球者丟在後場、畫面中間整片空草。 */
+    var wAx=clamp(hAx+9.5,10,18),mAx=clamp(hAx+6,6,13),tAx=clamp(hAx-3,1.5,8);
+    var lanes=[[wAx,-10],[wAx,10],[mAx,-6],[mAx,6],[tAx,0]];
     var asg=assignToSlots(g,team,lanes,holder?holder.idx:-1);
     if(asg[p.idx]){asg[p.idx].speed=spd*1.0;return asg[p.idx]}
   }
@@ -4869,30 +4893,30 @@ function offenseTarget(g,p,holder){
       if(t<1.15||dist(p,holder)>2.4)return{x:holder.x+d*.4,y:holder.y-side*1.9,speed:spd*1.05}; // E-W screen
       return T(21.5,side*1.2,1.1);                                   // roll to empty crease
     }
-    if(role==="cutter")return T(17,-side*12);
-    if(role==="weak")return T(11,-side*10.5);
+    if(role==="cutter")return T(16,-side*10);
+    if(role==="weak")return T(10,-side*10);
     if(role==="xman")return T(28.5,-side*3);
-    return T(13,-side*7);
+    return T(12,-side*7.5);
   }
   if(tac==="side"){
     if(role==="screener"){ // slip early, before contact
       if(t<.65)return{x:holder.x-d*1.5,y:clamp(holder.y-side*2.2,-15,15),speed:spd*1.02};
       return T(21.3,side*2.2,1.12);
     }
-    if(role==="cutter")return T(17,-side*12);
-    if(role==="weak")return T(10.5,-side*9);
+    if(role==="cutter")return T(16,-side*10);
+    if(role==="weak")return T(10,-side*10);
     if(role==="xman")return T(20.5,-side*2);
-    return T(11,side*2);
+    return T(10.5,side*5);
   }
   if(tac==="backdoor"){
     if(role==="cutter"){
-      if(t<1.0)return T(15.5,-side*13.5);                            // fake out
+      if(t<1.0)return T(15,-side*10);                            // fake out
       return T(21.6,-side*.8,1.14);                                  // backdoor
     }
-    if(role==="screener")return T(15,-side*9.5);
-    if(role==="weak")return T(18,side*11.5);
+    if(role==="screener")return T(14.5,-side*9.8);
+    if(role==="weak")return T(17,side*10);
     if(role==="xman")return T(20,side*1.5);
-    return T(11,side*8);
+    return T(10,side*7.5);
   }
   if(tac==="seal"){
     if(role==="sealer"){
@@ -4904,38 +4928,39 @@ function offenseTarget(g,p,holder){
       }
       return T(21.8,side*.6,1.08);                                   // roll / present
     }
-    var asg2=assignToSlots(g,team,shapeSlots("23",side),holder?holder.idx:-1);
+    var asg2=assignToSlots(g,team,shapeSlots("23",side,holder?axOf(holder):9),holder?holder.idx:-1);
     if(asg2[p.idx])return asg2[p.idx];
   }
   if(tac==="skip"){
-    if(role==="cutter")return (holder&&Math.abs(holder.y)<4.5)?T(19.5,-side*6,1.06):T(17.5,-side*12.5);
-    if(role==="weak")return T(10.5,-side*11);
-    if(role==="screener")return T(17,side*12);
+    if(role==="cutter")return (holder&&Math.abs(holder.y)<4.5)?T(19.5,-side*6,1.06):T(16,-side*10);
+    if(role==="weak")return T(9.5,-side*10);
+    if(role==="screener")return T(16,side*10);
     if(role==="xman")return T(20,side*3);
-    return T(11,side*7);
+    return T(10,side*8.5);
   }
   if(tac==="x"){
     if(role==="xman"&&holder!==p)return T(28.6,side*(2+Math.sin(t*1.4)*2.4));
     if(holder&&pl.roles.xman===holder.idx){ // X has it: crease + wing cuts
       if(role==="sealer"||role==="cutter")return T(21.4,(p.y>=0?1:-1)*2,1.1);
-      if(role==="screener")return T(17.5,-side*11.5);
-      return T(11.5,p.y>=0?8.5:-8.5);
+      if(role==="screener")return T(16,-side*10);
+      return T(10.5,p.y>=0?9:-9);
     }
-    var asg3=assignToSlots(g,team,[[11,-8.5],[11,8.5],[17.5,-11.5],[17.5,11.5],[20,0]],holder?holder.idx:-1);
+    var dsX=clamp((11-hAx)*.6,0,6.5);
+    var asg3=assignToSlots(g,team,[[10-dsX,-9.5],[10-dsX,9.5],[16-dsX,-9.8],[16-dsX,9.8],[20-dsX,0]],holder?holder.idx:-1);
     if(asg3[p.idx])return asg3[p.idx];
   }
   // shape + cycle default: five above GLE, swing shifts slots, weak side stretches
   var kind=(tac==="shape"&&g.shotClock<12)?"32":"23";
-  var slots=shapeSlots(kind,side).map(function(sl){
+  var slots=shapeSlots(kind,side,holder?axOf(holder):9).map(function(sl){
     var ay=sl[1];
     if(holder){ // shift toward ball side a touch, weak side stays wide
-      ay+=clamp(holder.y*.14,-1.6,1.6)*(Math.sign(ay)===side?1:.35);
+      ay+=clamp(holder.y*.14,-1.6,1.6)*(Math.sign(ay)===side?1:-.3); // 弱邊反向再拉開
     }
     return[sl[0],ay];
   });
   if(manUp)slots[4]=[20.5,side*2.5];
   var asg4=assignToSlots(g,team,slots,holder?holder.idx:-1);
-  if(asg4[p.idx]){asg4[p.idx].speed=spd*(tac==="cycle"?.56:.52);return asg4[p.idx]}
+  if(asg4[p.idx]){asg4[p.idx].speed=spd*(tac==="cycle"?.72:.66);return asg4[p.idx]}
   return T(12,p.home.y);
 }
 function carrierTarget(g,p){
@@ -4944,7 +4969,7 @@ function carrierTarget(g,p){
   var opps=teamPlayers(g,1-team),nd=null,ndd=1e9;
   for(var i=1;i<=5;i++){if(isBenched(g,opps[i]))continue;
     var dd=dist(p,opps[i]);if(dd<ndd){ndd=dd;nd=opps[i]}}
-  var tx=goal.x-d*3,ty=clamp(p.y*.35,-6,6);
+  var tx=goal.x-d*3,ty=clamp(p.y*.5,-8.5,8.5);
   if(g.clearTimer>0&&!g.crossed&&g.possTeam===team){
     var laneY=Math.abs(p.y)>7?clamp(p.y*.72,-11,11):(p.y>=0?7.5:-7.5);
     return{x:d*5.5,y:laneY,speed:spd*1.14};
@@ -4956,7 +4981,7 @@ function carrierTarget(g,p){
   }else if(tac==="x"&&pl.roles.xman===p.idx){
     tx=goal.x+d*2.2;ty=side*(4.5+Math.sin((pl.t||0)*2)*2); // dodge out either side
   }else if(tac==="early"||g.transitionT>0){
-    tx=goal.x-d*4;ty=clamp(p.y*.55,-9,9);
+    tx=goal.x-d*4;ty=clamp(p.y*.65,-11,11);
   }else if(nd&&ndd<4.6){
     ty=p.y+(p.y>=nd.y?5.5:-5.5);tx=p.x+d*5;                    // dodge away from pressure
   }
@@ -4965,7 +4990,8 @@ function carrierTarget(g,p){
   return{x:clamp(tx,-33,33),y:clamp(ty,-15,15),speed:spd*(urgent?1.0:.82)};
 }
 function defenseAssignments(g,team){
-  var holder=g.ball.state==="held"?g.ball.holder:null;
+  var holder=g.ball.state==="held"?g.ball.holder:
+    (g.ball.state==="pass"&&g.ball.target?g.ball.target:null); // 傳球中先對接球者落位
   var defs=runners(g,team);
   var atks=holder&&holder.team!==team?runners(g,1-team):[];
   var cur=g.defAssign[team]||{},out={},used={};
@@ -5004,15 +5030,15 @@ function defenseTarget(g,p,holder){
     var rank2=mates2.indexOf(p),side=holder.y>=0?1:-1;
     if(rank2===0)return{x:holder.x-d*1.2,y:holder.y-side*1.6,speed:spd*1.08}; // force to sideline
     if(rank2===1)return{x:holder.x+d*4.5,y:clamp(holder.y+side*2.5,-15,15),speed:spd*1.05}; // sideline trap lane
-    if(rank2===2)return{x:holder.x+d*7,y:holder.y*.25,speed:spd};              // lock middle outlet
+    if(rank2===2)return{x:holder.x+d*8,y:-side*6.5,speed:spd};                 // lock weak-side outlet lane
     var asg=defenseAssignments(g,team),man=teamPlayers(g,1-team)[asg[p.idx]];
-    if(man)return{x:man.x-d*1.4,y:man.y*.8,speed:spd};
+    if(man)return{x:man.x-d*1.4,y:man.y*.92,speed:spd};
     return{x:own.x+d*10,y:p.home.y,speed:spd};
   }
   if(tac==="getback"&&g.transitionT>0){
     var mates3=runners(g,team).slice().sort(function(a,b){return dist(a,holder)-dist(b,holder)});
     if(mates3[0]===p)return{x:holder.x,y:holder.y,speed:spd*1.1};      // delay ball
-    return{x:own.x+d*(7+(p.idx%3)*2.5),y:clamp(p.home.y*.75,-11,11),speed:spd*1.12}; // sprint home
+    return{x:own.x+d*(6+(p.idx%3)*3.5),y:clamp(p.home.y*1.25,-12.5,12.5),speed:spd*1.12}; // sprint home, spread lanes
   }
   var assign=defenseAssignments(g,team);
   var myMan=teamPlayers(g,1-team)[assign[p.idx]];
@@ -5034,12 +5060,14 @@ function defenseTarget(g,p,holder){
   if(!myMan)return{x:clamp(p.home.x,-32,32),y:p.home.y,speed:spd*.92};
   // off-ball: sag toward crease/middle; stay home on a hot man (no free catch)
   var weak=Math.sign(myMan.y)!==Math.sign(holder.y);
-  var sag=weak?.26:.15;
-  if(slideId>0)sag=.3;
+  /* sag 收斂但不把防守全吸進中央窄帶：弱邊只收 16%，
+     跟著寬邊的人站，畫面各區都有人、skip 才有代價可讀。 */
+  var sag=weak?.16:.10;
+  if(slideId>0)sag=.22;
   sag*=1-Math.min(.5,hotLevel(myMan)*.17);
-  return{x:myMan.x+(own.x-myMan.x)*sag*.55,
+  return{x:myMan.x+(own.x-myMan.x)*sag*.45,
     y:clamp(myMan.y+(0-myMan.y)*sag,-15.5,15.5),
-    speed:spd*(slideId>0?.98:.6)*(1+Math.min(.08,hotLevel(myMan)*.03))};
+    speed:spd*(slideId>0?.98:.74)*(1+Math.min(.08,hotLevel(myMan)*.03))};
 }
 function shotQuality(g,p){
   // xG-style estimate (concept adapted from shot-quality research;
@@ -5193,22 +5221,47 @@ function aiTarget(g,p){
     if(b.state==="loose"&&rank===2){ // third man boxes out, goal-side support
       return{x:b.x-dirOf(p.team)*2.2,y:b.y+(p.y>=b.y?1.6:-1.6),
         speed:diffFor(p.team).aiSpeed*1.08}}
+    /* 傳球飛行中無球者保持戰術形狀（舊版 holder=null 掉進 home
+       fallback，每傳一次全員往中央收一次，正是擠成窄帶的根因）：
+       進攻方以接球者為新持球點繼續 cycling 拉開，防守方提前
+       對接球者落位。射門後進攻搶籃板點、防守卡位拉開。 */
+    if(b.state==="pass"&&b.target){
+      if(b.target.team===p.team)return offenseTarget(g,p,b.target);
+      return defenseTarget(g,p,b.target);
+    }
+    if(b.state==="shot"){
+      var reb=g.possTeam===p.team?
+        [[19,-9],[19,9],[13.5,-12],[13.5,12],[21.5,0]]:
+        [[-19,-8.5],[-19,8.5],[-13.5,-11.5],[-13.5,11.5],[-21.5,0]];
+      var chaseIdx=-1,chaseD=1e9;
+      runners(g,p.team).forEach(function(m){var dd2=dist(m,b);
+        if(dd2<chaseD){chaseD=dd2;chaseIdx=m.idx}});
+      var asgR=assignToSlots(g,p.team,reb,chaseIdx);
+      if(asgR[p.idx]){asgR[p.idx].speed=diffFor(p.team).aiSpeed*1.02;return asgR[p.idx]}
+    }
     if(myBall||g.possTeam===p.team)return offenseTarget(g,p,holder||p);
     if(holder)return defenseTarget(g,p,holder);
-    return{x:clamp(p.home.x,-32,32),y:p.home.y*1.15,speed:diffFor(p.team).aiSpeed*.92};
+    return{x:clamp(p.home.x,-32,32),y:clamp(p.home.y*1.3,-14,14),speed:diffFor(p.team).aiSpeed*.95};
   }
+  if(b.state==="pass"&&b.target&&b.target.team===p.team)
+    return offenseTarget(g,p,b.target);   // 接球前就拉開，不等接穩才跑位
   if(g.possTeam===p.team&&g.clearTimer>0&&!g.crossed&&p.role!=="gk"){
     /* Clear support: sprint beyond midline into wide outlets so the
        carrier always has a forward pass before the 10-second count. */
-    var lanes=[[7,-12],[7,12],[3,0],[11,-7],[11,7]];
+    /* 出口跑道依持球者進度連動：球還深在後場時接應在傳球距離內
+       拉開寬度，球推進跑道才往前沉；不再全員衝過中線把持球者
+       孤立在角落、畫面中央空草。 */
+    var cAx=holder?axOf(holder):-10;
+    var lanes=[[clamp(cAx+10,-5,7),-10],[clamp(cAx+10,-5,7),10],
+      [clamp(cAx+5.5,-9,2),0],[clamp(cAx+12,0,10),-6.5],[clamp(cAx+12,0,10),6.5]];
     var asgClear=assignToSlots(g,p.team,lanes,holder?holder.idx:-1);
     if(asgClear[p.idx]){asgClear[p.idx].speed=diffFor(p.team).aiSpeed*1.13;return asgClear[p.idx]}
   }
   if(myBall)return offenseTarget(g,p,holder);
   if(oppBall)return defenseTarget(g,p,holder);
   var shift=clamp(b.x*.42,-13,13);
-  return{x:clamp(p.home.x+shift+(p.idx-3)*1.2,-32,32),y:p.home.y*1.2,
-    speed:diffFor(p.team).aiSpeed*.9};
+  return{x:clamp(p.home.x+shift+(p.idx-3)*1.6,-32,32),y:clamp(p.home.y*1.3,-14,14),
+    speed:diffFor(p.team).aiSpeed*.95};
 }
 function aiDecide(g,p,dt){
   p.think-=dt;if(p.think>0)return;
@@ -5531,6 +5584,13 @@ function update(g,dt){
     }else{
       aiDecide(g,p,dt);
       var t=aiTarget(g,p);
+      /* 無球跟進速度依距離：落後 10m+ 全速衝刺補位（兩翼／弱邊
+         盡快到位填滿畫面），接近站位才降回巡航。持球者不加速，
+         速度感維持實戰、靠跑位到位而不是鏡頭拉遠等拖尾。 */
+      if(p.role!=="gk"&&!(g.ball.state==="held"&&g.ball.holder===p)){
+        var td=len(t.x-p.x,t.y-p.y);
+        if(td>5)t.speed=Math.min(7.4,t.speed*clamp(.82+td/13,1.05,1.5));
+      }
       var stamF=p.role==="gk"?1:(0.82+p.stamina*.18);
       if(p.beatT>0)stamF*=.38;                      // wrong-footed: slide must come
       if(p.burstT>0)stamF*=1.16;
@@ -5572,12 +5632,12 @@ function update(g,dt){
     var pa=g.players[a],pb=g.players[b2],dx=pb.x-pa.x,dy=pb.y-pa.y,dd=len(dx,dy);
     if(isBenched(g,pa)||isBenched(g,pb))continue;
     var sameTeam=pa.team===pb.team&&pa.role!=="gk"&&pb.role!=="gk";
-    var minD=(sameTeam&&g.ball.state==="held")?2.2:1.15;
+    var minD=(sameTeam&&g.ball.state!=="loose")?2.9:1.15; // 同隊保持 ABC 間距，不擠成一團
     if(dd<=.01){ /* 完全重疊時以編號方向確定性分開，永不穿模卡住 */
       var ang=(pa.team*6+pa.idx)*1.7;dx=Math.cos(ang);dy=Math.sin(ang);dd=1;
       pa.x-=dx*.3;pa.y-=dy*.3;pb.x+=dx*.3;pb.y+=dy*.3;
       clampToField(g,pa);clampToField(g,pb);continue}
-    if(dd<minD){var push=(minD-dd)/2*(sameTeam?.7:1)*Math.min(1,dt*14);
+    if(dd<minD){var push=(minD-dd)/2*(sameTeam?.9:1)*Math.min(1,dt*14);
       pa.x-=dx/dd*push;pa.y-=dy/dd*push;
       pb.x+=dx/dd*push;pb.y+=dy/dd*push;
       var sepV=(minD-dd)*2.2*(sameTeam?.4:1);
@@ -6117,7 +6177,7 @@ function drawFieldWorld(c,X,Y,scale,vis){
 }
 /* ===== broadcast camera / markers / ball visibility ===== */
 var camX=0,camY=0,camZ=1,camInit=false,lastDrawNow=0;
-var camVX=0,camVY=0,camVZ=0,focusSX=0,focusSY=0,closeW=0,camWideW=0;
+var camVX=0,camVY=0,camVZ=0,focusSX=0,focusSY=0,closeW=0,camWideW=0,camDistW=0;
 var camCX=null,camCY=null;
 /* 重啟／攻守轉換偵測（主機與手機同步畫面共用 draw，兩邊同構圖）：
    freeze／draw 出現＝哨聲重啟，鏡頭第一幀直接到位不追趕；
@@ -6298,7 +6358,7 @@ function draw(g){
      平滑，不會跳鏡。 */
   var anchorPt=holder||(b.state==="pass"&&b.target?b.target:b);
   var edgeProx=smooth01((Math.abs(fin(anchorPt.y))-7.5)/7);
-  var distX=focus.x,distY=focus.y;
+  var distX=focus.x,distY=focus.y,spreadX=0,spreadY=0;
   if(g.players&&settings.camera>0){
     var wSum=0,wx=0,wy=0;
     function addW(px,py,w){wx+=px*w;wy+=py*w;wSum+=w}
@@ -6306,12 +6366,13 @@ function draw(g){
     g.players.forEach(function(pl){
       if(pl.benched)return;
       var dd=len(pl.x-b.x,pl.y-b.y);
-      /* 弱邊／遠端跑位也要拉得動構圖；清場／轉換／outlet 時權重
-         更平、前場接應加重，鏡頭看向跑道而不是只盯持球者身邊 */
-      var w=1/(1+Math.pow(dd/(upfield?30:18),2));
-      if(pl.role==="gk")w*=.7;
+      /* 弱邊／遠端跑位也要拉得動構圖；權重放平（26m 尺度），
+         質心代表全員分佈而不是持球者身邊一小圈，中心才會
+         落在人群中間、兩翼同框而不是半屏空草。 */
+      var w=1/(1+Math.pow(dd/(upfield?34:26),2));
+      if(pl.role==="gk")w*=.45;
       if(upfield&&g.possTeam>=0&&pl.team===g.possTeam&&
-         dirOf(pl.team)*(pl.x-b.x)>4)w*=1.6;
+         dirOf(pl.team)*(pl.x-b.x)>4)w*=1.5;
       addW(pl.x,pl.y,w)});
     addW(b.x,b.y,1.4);
     if(holder)addW(holder.x,holder.y,1.2);
@@ -6319,8 +6380,20 @@ function draw(g){
       addW(b.target.x+fin(b.target.vx)*.45,b.target.y+fin(b.target.vy)*.45,2.6);
     var leadDir=g.possTeam>=0?dirOf(g.possTeam):holder?dirOf(holder.team):0;
     if(leadDir)addW(anchorPt.x+leadDir*(clearing?9:transW>.25?6:3.4),
-      anchorPt.y*.7,upfield?1.6:1.0);
+      anchorPt.y*.7,upfield?1.2:.7);
     if(wSum>0){distX=wx/wSum;distY=wy/wSum}
+    /* 分佈範圍（動態變焦依據）：離球最近 10 人的 10–90 百分位
+       跨度，遠端守門員與單一落單者不撐爆視野。集群→跨度小→
+       收緊讓人物變大填滿；分散拉開→跨度大→拉寬同框。 */
+    var core10=g.players.filter(function(pl){return !pl.benched})
+      .sort(function(a2,b2){return len(a2.x-anchorPt.x,a2.y-anchorPt.y)-
+        len(b2.x-anchorPt.x,b2.y-anchorPt.y)}).slice(0,10);
+    if(core10.length>=4){
+      var xs=core10.map(function(pl){return pl.x}).sort(function(a2,b2){return a2-b2});
+      var ys=core10.map(function(pl){return pl.y}).sort(function(a2,b2){return a2-b2});
+      var lo=Math.floor(xs.length*.1),hi=xs.length-1-lo;
+      spreadX=xs[hi]-xs[lo];spreadY=ys[hi]-ys[lo];
+    }
   }
   /* 全場戰術＝完整 fit：zoom 恆為 1，70×36m 全場＋邊框一次看完，
      不被 closeup／入場／結算推鏡偷走。方向固定：藍隊永遠在左、
@@ -6336,18 +6409,25 @@ function draw(g){
        傳球線、接球員、協防與弱邊跑位同框；精彩與速度感改由
        球拖尾、衝刺線條、傳球風聲與動作本身呈現，不靠窄視野。
        動態變焦帶收窄（26.5-35m）且增量減半，不隨每傳泵動。 */
-    var viewW=smallScr?34.8:36.2;
-    if(reduceMotion)viewW+=3.5;
+    /* 動態視野依球員分佈：橫向跨度＋邊距、縱向跨度換算成
+       視寬（橫屏縱向才是瓶頸），取大者。集群約 29m 人物變大
+       填滿畫面；ABC 拉開／快攻填翼約 42–46m 全員同框。
+       camDistW 平滑呼吸（1.35/s），不隨每傳泵動變焦。 */
+    var aspect=W/Math.max(1,H);
+    var desiredW=clamp(Math.max(spreadX+6.5,(spreadY+3.0)*aspect),27.5,aspect>1.9?42:34.5); // 手機橫屏縱向窄，視寬上限放寬保翼側入鏡
+    if(reduceMotion)desiredW=clamp(desiredW+3.5,32,48);
+    camDistW=camDistW?damp(camDistW,desiredW,(g.freeze||0)>.04?6:1.35,dtF):desiredW;
+    var viewW=camDistW;
     var hSpeed=holder?len(holder.vx||0,holder.vy||0):0;
-    viewW+=1.6*clamp((hSpeed-4.6)/3.4,0,1)*clamp((g.transitionT||0)/1.2,0,1); // true fast break
-    viewW+=camWideW*(1.1+1.5*clamp((ballSpd-12)/14,0,1)); // 球速越快只小幅拉遠
-    viewW+=1.8*transW;                           // 轉換小幅拉遠看跑位（質心構圖已填滿畫面，不再拉出空草）
+    viewW+=1.2*clamp((hSpeed-4.6)/3.4,0,1)*clamp((g.transitionT||0)/1.2,0,1); // true fast break
+    viewW+=camWideW*(.7+1.0*clamp((ballSpd-12)/14,0,1)); // 球速越快只小幅拉遠
+    viewW+=.8*transW;                            // 轉換小幅拉遠（分佈跨度已反映跑位拉開）
     /* 清場中線只在接近時入鏡：深角落硬塞中線會把持球者擠到畫面
        邊緣＋中央空草（距離交給小地圖與過中線倒數） */
     if(clearing&&Math.abs(b.x)<18)viewW=Math.max(viewW,Math.min(2*(Math.abs(b.x)+5),37));
-    if(clearing)viewW+=2.2;                      // 清場看出口跑道（中心已往前場靠，不留空草）
+    if(clearing)viewW+=1.0;                      // 清場看出口跑道（跨度已含出口跑位）
     if(gkOutlet)viewW-=1.0;                      // outlet 收緊：門後空草不入鏡，出口跑道填滿畫面
-    if(b.state==="loose")viewW+=1.6;             // 爭搶圈全入鏡
+    if(b.state==="loose")viewW+=.8;              // 爭搶圈全入鏡（集群時收緊人物變大）
     if(b.state==="pass"&&b.target){              // 傳球同框：球路＋接球者核心區
       var passSpan=len(b.target.x-fin(b.ox),b.target.y-fin(b.oy));
       viewW=Math.max(viewW,Math.min(passSpan+16.5,gkOutlet?46:44.5));
@@ -6360,7 +6440,7 @@ function draw(g){
     /* 重啟／節間開球視野固定，不吃轉換拉遠疊加：哨聲第一幀就是
        最終構圖（持球重啟 35.2m 看出口跑位、draw 37.5m 看雙方列陣），
        不邊追邊變焦留半屏空草 */
-    if((g.freeze||0)>.04)viewW=holder?35.2:(g.drawPending?37.5:viewW);
+    if((g.freeze||0)>.04)viewW=holder?clamp(camDistW,34,41.5):(g.drawPending?38.5:viewW);
     /* 貼上下邊線（持球／接球落點／爭搶）依貼邊程度收緊視野：
        中心往場內移＋視野收緊，場地填滿畫面、球員佔主體；
        深角落同樣收緊。邊線重啟 35.2→約 28.6m。 */
@@ -6373,7 +6453,7 @@ function draw(g){
     var distDx=Math.abs(distX-anchorPt.x),distDy=Math.abs(distY-anchorPt.y);
     if(distDx>9)viewW=Math.max(viewW,Math.min(48,2.0*distDx+14));
     if(distDy>11)viewW=Math.max(viewW,Math.min(48,(2.0*distDy+12)*(W/Math.max(1,H))));
-    viewW=clamp(viewW,edgeProx>.4||edgeHolder?28.4:33,48);
+    viewW=clamp(viewW,edgeProx>.4||edgeHolder?28.4:29,48); // 集群收緊下限 29，不再被 33m 底線撐出空草
     camViewW=viewW;
     zoom=clamp((W/viewW)/scale,1.05,7.5);
   }
@@ -6496,7 +6576,7 @@ function draw(g){
          持球者／接球者只設不貼緣上限，不再把中心鎖在持球者旁邊
          留半屏無人草地。垂直上限放寬到 .68 半高：邊線持球者落在
          畫面外段、其餘球員填滿中段與內段。 */
-      var blendX=.42+.20*transW,blendY=.42+.36*edgeProx;
+      var blendX=.65+.12*transW,blendY=.68+.20*edgeProx; // 中心落在人群分佈上，縱向尤其
       if(Math.abs(anchorPt.x)>27)blendX=Math.min(.8,blendX+.18); // 深角落中心更靠前場分佈
       if(clearing)blendX=Math.min(.82,blendX+.18);  // 清場中心往出口跑道靠
       /* 分佈離球越遠、混合越重：中心追向球員分佈，持球者靠邊
@@ -6507,10 +6587,15 @@ function draw(g){
       blendX*=1-closeW*.7;blendY*=1-closeW*.7;          // 特寫推鏡不被質心拉走
       wantX=focus.x*(1-blendX)+distX*blendX;
       wantY=focus.y*(1-blendY)+distY*blendY;
-      var capHX=(clearing||transW>.25)?.74:.58; // 清場／轉換持球者在後、跑道填前場
+      if(b.state==="pass"&&b.target){ /* 長傳同框：中心取球與接球者中點，
+           傳球者不被分佈質心擠出畫面邊緣 */
+        wantX=((b.x+b.target.x)/2)*.58+wantX*.42;
+        wantY=((b.y+b.target.y)/2)*.58+wantY*.42;
+      }
+      var capHX=(clearing||transW>.25)?.80:.66; // 清場／轉換持球者在後、跑道填前場
       /* 球員分佈在對側時放寬持球垂直上限：中心回場內讓對側球員
          入鏡，持球者靠邊但仍在畫面內，不留半屏空草 */
-      var capHY=holder?.72+.14*smooth01((Math.abs(distY-holder.y)-8)/10):.72;
+      var capHY=holder?.80+.08*smooth01((Math.abs(distY-holder.y)-8)/10):.80;
       if(holder){
         wantX=clamp(wantX,holder.x-halfWm*capHX,holder.x+halfWm*capHX);
         wantY=clamp(wantY,holder.y-halfHm*capHY,holder.y+halfHm*capHY);
@@ -6521,10 +6606,10 @@ function draw(g){
                     :Math.min(wantX,holder.x-halfWm*.42)}
       }
       if(b.state==="pass"&&b.target){
-        wantX=clamp(wantX,b.target.x-halfWm*.60,b.target.x+halfWm*.60);
-        wantY=clamp(wantY,b.target.y-halfHm*.70,b.target.y+halfHm*.70);
-        wantX=clamp(wantX,b.x-halfWm*.72,b.x+halfWm*.72);
-        wantY=clamp(wantY,b.y-halfHm*.72,b.y+halfHm*.72);
+        wantX=clamp(wantX,b.target.x-halfWm*.68,b.target.x+halfWm*.68);
+        wantY=clamp(wantY,b.target.y-halfHm*.78,b.target.y+halfHm*.78);
+        wantX=clamp(wantX,b.x-halfWm*.80,b.x+halfWm*.80);
+        wantY=clamp(wantY,b.y-halfHm*.80,b.y+halfHm*.80);
       }
     }
     /* 場外容許量壓到最小：垂直只留 1.5m 邊線＋廣告板細條、水平
@@ -6545,8 +6630,8 @@ function draw(g){
     if(fitLoY<=fitHiY)wantY=clamp(clamp(wantY,fitLoY,fitHiY),wantY-bandY,wantY+bandY);
     wantX=fieldClampX(wantX);wantY=fieldClampY(wantY);
     if(holder&&!g.drawPending){
-      var capHX2=(clearing||transW>.25)?.76:.60;
-      var capHY2=.72+.14*smooth01((Math.abs(distY-holder.y)-8)/10);
+      var capHX2=(clearing||transW>.25)?.82:.68;
+      var capHY2=.80+.08*smooth01((Math.abs(distY-holder.y)-8)/10);
       wantX=clamp(wantX,holder.x-halfWm*capHX2,holder.x+halfWm*capHX2);
       wantY=clamp(wantY,holder.y-halfHm*capHY2,holder.y+halfHm*capHY2);
       wantX=fieldClampX(wantX);wantY=fieldClampY(wantY);
@@ -6611,6 +6696,8 @@ function draw(g){
       window.__cam.offY=+((Math.max(0,Math.abs(cy)+halfHm-FIELD_W/2))/(2*halfHm)).toFixed(3);
       window.__cam.offX=+((Math.max(0,Math.abs(cx)+halfWm-FIELD_L/2))/(2*halfWm)).toFixed(3);
       window.__cam.distX=+distX.toFixed(1);window.__cam.distY=+distY.toFixed(1);
+      window.__cam.spreadX=+spreadX.toFixed(1);window.__cam.spreadY=+spreadY.toFixed(1);
+      window.__cam.distViewW=+camDistW.toFixed(1);
       window.__cam.edgeProx=+edgeProx.toFixed(2);
     }
     window.__cam.anchorDx=+((anchor.x-cx)/halfWm).toFixed(2);
